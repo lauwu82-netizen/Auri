@@ -3000,4 +3000,7 @@ window.I18N = { en: {
   "Se puede reembolsar una compra si no usaste nada de ella y hubo un error de cobro o un cobro doble, dentro de los 7 días siguientes.": "A purchase can be refunded if you haven't used any of it and there was a billing error or a double charge, within the following 7 days.",
   "¿Qué compraste y cuándo? (por ejemplo: 500 gemas, 20 de noviembre)": "What did you buy and when? (for example: 500 gems, November 20)",
   "Al aprobar o rechazar, quien lo pidió recibe un aviso. El dinero se devuelve desde tu cuenta de PayPal.": "When you approve or reject, the person gets a notice. The money is returned from your PayPal account.",
+  "Abriendo…": "Opening…",
+  "Está tardando demasiado. Revisa tu conexión y vuelve a abrir la tienda para ver si se compró.": "It's taking too long. Check your connection and reopen the shop to see if it went through.",
+  "No se pudo completar. Revisa tu conexión.": "Couldn't complete. Check your connection.",
 } };

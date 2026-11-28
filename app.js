@@ -7778,10 +7778,14 @@ function spriteGacha(done) {
       : `<button type="button" class="button" data-go>${t('Probar suerte')} · 100 <i class="coin sm" aria-hidden="true"></i></button><button type="button" class="button ghost" data-no>${t('Ahora no')}</button>`}</div>`;
   m.addEventListener('click', async ev => {
     if (ev.target === m || ev.target.closest('[data-no]')) { m.remove(); return; }
-    const g = ev.target.closest('[data-go]'); if (!g) return; g.disabled = true;
-    const r = await sbApi('/rest/v1/rpc/sprite_gacha', { method: 'POST', body: {} });
-    m.remove(); if (!r.ok) { toast(rpcMsg(r)); return; }
-    const k = r.data && r.data.key; await passRefresh(); if (k) vnReveal([k]); if (done) done();
+    const g = ev.target.closest('[data-go]'); if (!g || g.disabled) return; g.disabled = true; g.textContent = t('Abriendo…');
+    try {
+      const r = await Promise.race([sbApi('/rest/v1/rpc/sprite_gacha', { method: 'POST', body: {} }), new Promise(res => setTimeout(() => res({ ok: false, timeout: true }), 20000))]);   // si tarda demasiado, no se queda pegado
+      m.remove();
+      if (!r.ok) { toast(r.timeout ? t('Está tardando demasiado. Revisa tu conexión y vuelve a abrir la tienda para ver si se compró.') : rpcMsg(r)); passRefresh().catch(() => {}); return; }
+      const k = r.data && r.data.key; if (k) vnReveal([k]);          // primero se muestra el premio; lo demás se actualiza detrás
+      passRefresh().then(() => { if (done) done(); }).catch(() => { if (done) done(); });
+    } catch (e) { m.remove(); toast(t('No se pudo completar. Revisa tu conexión.')); }
   });
   document.body.appendChild(m);
 }
