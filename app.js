@@ -7715,6 +7715,14 @@ const VN_SIL = {
 const vnSil = k => { const s = VN_SIL[k] || VN_SIL.neutral; return `<svg class="vn-sil" viewBox="0 0 60 80" aria-hidden="true"><g class="sg"><path class="s" d="M5 80C5 60 18 55 30 55s25 5 25 25z"/><rect class="s" x="25" y="44" width="10" height="13" rx="4"/><circle class="s" cx="30" cy="32" r="17"/><g class="s">${s[0]}</g></g><g class="f">${s[1]}</g></svg>`; };
 const RARITY = { basic: ['Básico', ''], common: ['Común', 'r-c'], uncommon: ['Poco común', 'r-u'], epic: ['Épico', 'r-e'], legendary: ['Legendario', 'r-l'], special: ['De temporada', 'r-s'] };
 const vnMine = l => l.filter(e => !e.rarity || e.rarity === 'basic' || e.free || hasItem(S.user, 'sprite:' + e.key));   // solo los sprites que la cuenta tiene (la Owner los tiene todos para probar)
+/** Sonido suave del sorteo: un toque corto en cada cambio y un acorde al final (más alto cuanto más rara) */
+const REV_NOTES = [523, 587, 659, 784, 880];
+function revSnd(rarity, fin) {
+  try { sndUnlock2(); if (!SND_CTX) return; const t0 = SND_CTX.currentTime + .01, up = { common: 0, uncommon: 1, epic: 2, legendary: 3 }[rarity] || 0;
+    const notes = fin ? [[REV_NOTES[0] * 1, 0, .5, .05], [REV_NOTES[2], .1, .5, .045], [REV_NOTES[3] * (up >= 2 ? 1 : .5) * (up >= 3 ? 1.5 : 1), .2, .7, .04]] : [[REV_NOTES[Math.floor(Math.random() * 5)], 0, .16, .028]];
+    for (const [f, st, d, g] of notes) { const o = SND_CTX.createOscillator(), a = SND_CTX.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t0 + st); a.gain.setValueAtTime(.0001, t0 + st); a.gain.exponentialRampToValueAtTime(g, t0 + st + .015); a.gain.exponentialRampToValueAtTime(.0001, t0 + st + d); o.connect(a); a.connect(SND_CTX.destination); o.start(t0 + st); o.stop(t0 + st + d + .03); } } catch (e) { /* sin audio */ }
+}
+function sndUnlock2() { try { if (!SND_CTX) { const A = window.AudioContext || window.webkitAudioContext; if (A) SND_CTX = new A(); } if (SND_CTX && SND_CTX.state === 'suspended') SND_CTX.resume(); } catch (e) { /* sin audio */ } }
 function vnReveal(keys) {                               // aviso tranquilo al ganar un sprite
   if (!keys || !keys.length) return;
   const go = () => {
@@ -7726,8 +7734,13 @@ function vnReveal(keys) {                               // aviso tranquilo al ga
     if (reduceMotion() || document.documentElement.classList.contains('lite')) return;
     const pool = (VN_EM && VN_EM.length ? VN_EM.map(e => e.key) : VN_KEYS.map(e => e[0])).filter(Boolean);                    // ruleta tranquila: empieza rápida y se frena hasta el sprite ganado
     m.querySelectorAll('.vn-rev-c').forEach((c, i) => {
-      const box = c.querySelector('.vn-spr'), fin = box.innerHTML, name = c.querySelector('b'), nm = name.innerHTML; let step = 0, d = 70; c.classList.add('rolling'); name.innerHTML = '&nbsp;';
-      const tick = () => { if (!m.isConnected) return; if (step >= 16) { box.innerHTML = fin; name.innerHTML = nm; c.classList.remove('rolling'); return; } box.innerHTML = vnSil(pool[Math.floor(Math.random() * pool.length)]); step++; d = Math.round(d * 1.17); setTimeout(tick, d); };
+      const box = c.querySelector('.vn-spr'), fin = box.innerHTML, name = c.querySelector('b'), nm = name.innerHTML, tag = c.querySelector('.vn-rar'), tg = tag ? tag.outerHTML : '', win = list.find(x => x.key === keys[i]); let step = 0, d = 70; c.classList.add('rolling'); name.innerHTML = '&nbsp;';
+      const tick = () => { if (!m.isConnected) return;
+        if (step >= 16) { box.innerHTML = fin; name.innerHTML = nm; if (tag) tag.outerHTML = tg; c.classList.remove('rolling'); revSnd(win ? win.rarity : '', true); return; }
+        const rk = pool[Math.floor(Math.random() * pool.length)], re = (VN_EM || []).find(x => x.key === rk);
+        box.innerHTML = vnSil(rk); const tg0 = c.querySelector('.vn-rar'), nt = re ? vnTag(re) : '';      // la calidad cambia junto con la tarjeta
+        if (tg0) { if (nt) tg0.outerHTML = nt; else tg0.style.visibility = 'hidden'; }
+        revSnd('', false); step++; d = Math.round(d * 1.17); setTimeout(tick, d); };
       setTimeout(tick, 200 + i * 150);
     });
   };
@@ -7778,7 +7791,7 @@ function spriteGacha(done) {
       : `<button type="button" class="button" data-go>${t('Probar suerte')} · 100 <i class="coin sm" aria-hidden="true"></i></button><button type="button" class="button ghost" data-no>${t('Ahora no')}</button>`}</div>`;
   m.addEventListener('click', async ev => {
     if (ev.target === m || ev.target.closest('[data-no]')) { m.remove(); return; }
-    const g = ev.target.closest('[data-go]'); if (!g || g.disabled) return; g.disabled = true; g.textContent = t('Abriendo…');
+    const g = ev.target.closest('[data-go]'); if (!g || g.disabled) return; g.disabled = true; g.textContent = t('Abriendo…'); sndUnlock2();   // el audio se activa con este toque (iPhone lo exige)
     try {
       const r = await Promise.race([sbApi('/rest/v1/rpc/sprite_gacha', { method: 'POST', body: {} }), new Promise(res => setTimeout(() => res({ ok: false, timeout: true }), 20000))]);   // si tarda demasiado, no se queda pegado
       m.remove();
