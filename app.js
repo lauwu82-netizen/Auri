@@ -7490,7 +7490,7 @@ function shopOffers() {                                  // ofertas: máximo 5 (
   return shopCatalog().filter(x => x.offer && !shOwned(x)).slice(0, 5);
 }
 function spritesView() {
-  shopWallet(); vnEmosLoad().then(() => { if (/^#\/shop\/cosmeticos\/sprites/.test(location.hash)) { KEEP = true; render(); } });
+  shopWallet(); if (!VN_EM) vnEmosLoad().then(() => { if (VN_EM && /^#\/shop\/cosmeticos\/sprites/.test(location.hash)) { KEEP = true; render(); } });   // solo se redibuja si las emociones recién llegaron (si no, se repetía sin parar y la pantalla se congelaba)
   const em = vnAll().filter(e => e.rarity && e.rarity !== 'basic' && !e.free), it = (getUsers()[S.user] || {}).items || [], b = shopBal();
   return `<main class="page shop"><a class="back" href="#/shop/tienda">‹ ${t('Volver')}</a>
   <div class="section-head shop-head"><div><h1>${t('Sprites sorpresa')}</h1><p>${t('Tienes')} <b>${fmtN(b.coins)}</b> <i class="coin sm" aria-hidden="true"></i></p></div></div>
