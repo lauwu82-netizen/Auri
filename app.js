@@ -7424,7 +7424,7 @@ function shopTab() {
 const buyOk = () => !!LS.get(uk('buyok'), null);          // aceptación de los términos de compra (fecha en que la marcó)
 /* ---- Pagos con PayPal (por ahora solo Owner y cuentas de prueba). El precio y las gemas los decide el servidor (paypal-pay). ---- */
 const PAYPAL_CLIENT_ID = 'BAAmtmgcRkyDA_zUNH9CbdBkM4qW-PMXURu-XgWNRS5nLAClHmfcH6T9xa0O0Un3XjYel17rT57fT7hCXI';   // público (el Secret NO va aquí: está en Supabase)
-let PP_SDK = null;
+let PP_SDK = null, PP_ERR = '';
 function ppSdk() {
   if (window.paypal && window.paypal.Buttons) return Promise.resolve();
   if (PP_SDK) return PP_SDK;
@@ -7442,15 +7442,15 @@ function payModal(kind, usd) {
   ppSdk().then(() => {
     st.textContent = '';
     window.paypal.Buttons({ style: { layout: 'vertical', shape: 'rect', label: 'pay' },
-      createOrder: async () => { const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'create', kind, usd, consent: true } }); if (!r.ok || !r.data || !r.data.id) throw new Error('create'); return r.data.id; },
+      createOrder: async () => { const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'create', kind, usd, consent: true } }); if (!r.ok || !r.data || !r.data.id) { PP_ERR = 'crear orden: ' + (r.status || '') + ' ' + ((r.data && (r.data.error || r.data.message || r.data.msg)) || (r.net ? 'sin conexión' : '')); throw new Error('create'); } return r.data.id; },
       onApprove: async d => {
         st.textContent = t('Confirmando tu pago…');
         const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'capture', order_id: d.orderID } });
         if (r.ok && r.data && r.data.ok) { close(); toast(t('¡Pago recibido! Ya tienes tus compras.')); try { await passRefresh(); } catch (e) { /* se actualiza luego */ } KEEP = true; render(); }
-        else st.textContent = t('No se pudo confirmar el pago. Si PayPal te cobró, escríbenos con «Pedir un reembolso» y lo revisamos.');
+        else st.textContent = t('No se pudo confirmar el pago. Si PayPal te cobró, escríbenos con «Pedir un reembolso» y lo revisamos.') + ' [' + (r.status || '') + ' ' + ((r.data && (r.data.error || r.data.message)) || '') + ']';
       },
       onCancel: () => { st.textContent = t('Pago cancelado. No se cobró nada.'); },
-      onError: () => { st.textContent = t('No se pudo completar el pago. No se cobró nada o se revisará; inténtalo de nuevo.'); } }).render(m.querySelector('[data-pp]'));
+      onError: e => { st.textContent = t('No se pudo completar el pago. No se cobró nada o se revisará; inténtalo de nuevo.') + (PP_ERR ? ' [' + PP_ERR + ']' : e && e.message ? ' [' + e.message + ']' : ''); PP_ERR = ''; } }).render(m.querySelector('[data-pp]'));
   }).catch(() => { st.textContent = t('No se pudo cargar PayPal. Revisa tu conexión e inténtalo de nuevo.'); });
 }
 function buyView(kind) {
