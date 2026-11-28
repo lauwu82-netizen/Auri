@@ -7442,7 +7442,7 @@ function payModal(kind, usd) {
   ppSdk().then(() => {
     st.textContent = '';
     window.paypal.Buttons({ style: { layout: 'vertical', shape: 'rect', label: 'pay' },
-      createOrder: async () => { const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'create', kind, usd, consent: true } }); if (!r.ok || !r.data || !r.data.id) { PP_ERR = 'crear orden: ' + (r.status || '') + ' ' + ((r.data && (r.data.error || r.data.message || r.data.msg)) || (r.net ? 'sin conexión' : '')); throw new Error('create'); } return r.data.id; },
+      createOrder: async () => { const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'create', kind, usd, consent: true } }); if (!r.ok || !r.data || !r.data.id) { PP_ERR = 'crear orden: ' + (r.status || '') + ' ' + ((r.data && ((r.data.error || r.data.message || r.data.msg) + (r.data.detail ? ' · ' + r.data.detail : ''))) || (r.net ? 'sin conexión' : '')); throw new Error('create'); } return r.data.id; },
       onApprove: async d => {
         st.textContent = t('Confirmando tu pago…');
         const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'capture', order_id: d.orderID } });

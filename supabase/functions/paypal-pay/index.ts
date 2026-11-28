@@ -18,9 +18,10 @@ export const PACKS: Record<number, { gemas: number; monedas: number }> = {
   25: { gemas: 750, monedas: 1500 }, 50: { gemas: 1550, monedas: 3100 }, 100: { gemas: 3250, monedas: 6500 },
 };
 
+let LAST = '';   // motivo del último fallo con PayPal (sin claves), para poder mostrarlo
 async function token(env: Env, base: string): Promise<string | null> {
   const r = await fetch(base + '/v1/oauth2/token', { method: 'POST', headers: { Authorization: 'Basic ' + btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
-  if (!r.ok) { console.error('paypal token', r.status, await r.text()); return null; }
+  if (!r.ok) { const tx = await r.text(); console.error('paypal token', r.status, tx); let nm = ''; try { const j = JSON.parse(tx); nm = String(j.error || '') + ' ' + String(j.error_description || ''); } catch { nm = ''; } LAST = `token ${r.status} ${nm}`.trim() + ` (${env.PAYPAL_ENV || 'sandbox'}, id ${String(env.PAYPAL_CLIENT_ID || '').slice(0, 4)}…${String(env.PAYPAL_CLIENT_ID || '').length})`; return null; }
   return (await r.json()).access_token || null;
 }
 
@@ -51,11 +52,11 @@ async function run(req: Request, env: Env): Promise<Response> {
     const kind = body.kind === 'monedas' ? 'monedas' : body.kind === 'gemas' ? 'gemas' : '', usd = Number(body.usd), pack = PACKS[usd];
     if (!kind || !pack) return json({ error: 'pack' }, 400);
     if (body.consent !== true) return json({ error: 'consent' }, 400);
-    const tk = await token(env, base); if (!tk) return json({ error: 'paypal' }, 502);
+    const tk = await token(env, base); if (!tk) return json({ error: 'paypal', detail: LAST }, 502);
     const amount = pack[kind];
     const o = await fetch(base + '/v2/checkout/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
       body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ amount: { currency_code: 'USD', value: usd.toFixed(2) }, description: kind === 'gemas' ? `Auri: ${amount} AuriGems` : `Auri: ${amount} AuriCoins` }] }) });
-    if (!o.ok) { console.error('paypal create', o.status, await o.text()); return json({ error: 'paypal' }, 502); }
+    if (!o.ok) { const tx = await o.text(); console.error('paypal create', o.status, tx); let nm = ''; try { const j = JSON.parse(tx); nm = String(j.name || '') + ' ' + String(j.message || '') + ' ' + JSON.stringify((j.details || []).map((d: { issue?: string }) => d.issue)); } catch { nm = ''; } return json({ error: 'paypal', detail: `orden ${o.status} ${nm}`.slice(0, 300) }, 502); }
     const oj = await o.json();
     const ins = await fetch(URL_ + '/rest/v1/payments', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ order_id: oj.id, uid: user.id, kind, usd, amount, consent_at: new Date().toISOString() }) });
     if (!ins.ok) { console.error('payments insert', ins.status, await ins.text()); return json({ error: 'db' }, 500); }
@@ -68,7 +69,7 @@ async function run(req: Request, env: Env): Promise<Response> {
     const pay = pq.ok ? ((await pq.json())[0] || null) : null;
     if (!pay) return json({ error: 'order' }, 404);
     if (pay.status === 'paid') return json({ ok: true, kind: pay.kind, amount: pay.amount, already: true });
-    const tk = await token(env, base); if (!tk) return json({ error: 'paypal' }, 502);
+    const tk = await token(env, base); if (!tk) return json({ error: 'paypal', detail: LAST }, 502);
     const c = await fetch(`${base}/v2/checkout/orders/${encodeURIComponent(id)}/capture`, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: '{}' });
     const cj = await c.json().catch(() => ({}));
     const cap = cj && cj.purchase_units && cj.purchase_units[0] && cj.purchase_units[0].payments && cj.purchase_units[0].payments.captures && cj.purchase_units[0].payments.captures[0];
