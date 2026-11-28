@@ -7125,7 +7125,7 @@ document.addEventListener('click', e => {
     'shop-item': () => shopSheet(id),
     'sprite-gacha': () => spriteGacha(),
     'buy-ok': () => { LS.set(uk('buyok'), el.checked ? new Date().toISOString() : null); KEEP = true; render(); },
-    'shop-buy': () => { if (!buyOk()) { toast(t('Marca que eres mayor de 18 años y aceptas los términos de compra.')); const c = document.querySelector('.buy-ok'); if (c) c.scrollIntoView({ block: 'center' }); return; } toast(t('Los pagos todavía no están activos. Pronto podrás comprar aquí.')); },
+    'shop-buy': () => { if (!buyOk()) { toast(t('Marca que eres mayor de 18 años y aceptas los términos de compra.')); const c = document.querySelector('.buy-ok'); if (c) c.scrollIntoView({ block: 'center' }); return; } if (!passOn()) { toast(t('Los pagos todavía no están activos. Pronto podrás comprar aquí.')); return; } const [pk, us] = String(el.dataset.id || '').split(':'); payModal(pk === 'monedas' ? 'monedas' : 'gemas', +us); },
     'ms-track': () => { MS.track = id === 'writer' ? 'writer' : 'reader'; KEEP = true; render(); },
     'amb-lock': () => toast('Este ambiente estará disponible pronto con el pase.'),
     'sep-lock': () => toast('Este diseño estará disponible pronto en la tienda.'),
@@ -7422,6 +7422,37 @@ function shopTab() {
   <div class="sh-vip">${tile('vip', 'VIP mensual')}</div>`;
 }
 const buyOk = () => !!LS.get(uk('buyok'), null);          // aceptación de los términos de compra (fecha en que la marcó)
+/* ---- Pagos con PayPal (por ahora solo Owner y cuentas de prueba). El precio y las gemas los decide el servidor (paypal-pay). ---- */
+const PAYPAL_CLIENT_ID = 'BAAmtmgcRkyDA_zUNH9CbdBkM4qW-PMXURu-XgWNRS5nLAClHmfcH6T9xa0O0Un3XjYel17rT57fT7hCXI';   // público (el Secret NO va aquí: está en Supabase)
+let PP_SDK = null;
+function ppSdk() {
+  if (window.paypal && window.paypal.Buttons) return Promise.resolve();
+  if (PP_SDK) return PP_SDK;
+  PP_SDK = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(PAYPAL_CLIENT_ID) + '&currency=USD&intent=capture&components=buttons'; sc.onload = () => ok(); sc.onerror = () => { PP_SDK = null; no(new Error('sdk')); }; document.head.appendChild(sc); });
+  return PP_SDK;
+}
+function payModal(kind, usd) {
+  const p = SHOP_PACKS.find(x => x.usd === usd); if (!p) return;
+  const n = kind === 'gemas' ? p.g + p.gx : p.c + p.cx, txt = kind === 'gemas' ? t('{n} gemas', { n: fmtN(n) }) : t('{n} AuriCoins', { n: fmtN(n) });
+  const m = document.createElement('div'); m.className = 'modal sheet';
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-x aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Pagar con PayPal')}</h2>
+  <p>${esc(txt)} · <b>$${usd} USD</b></p><p class="helper" data-st>${t('Cargando PayPal…')}</p><div data-pp style="min-height:60px;margin-top:10px"></div><p class="helper">${t('El pago lo procesa PayPal. Auri no ve ni guarda los datos de tu tarjeta.')}</p></div>`;
+  const close = () => m.remove(); m.querySelector('[data-x]').onclick = close; m.onclick = ev => { if (ev.target === m) close(); };
+  document.body.appendChild(m); const st = m.querySelector('[data-st]');
+  ppSdk().then(() => {
+    st.textContent = '';
+    window.paypal.Buttons({ style: { layout: 'vertical', shape: 'rect', label: 'pay' },
+      createOrder: async () => { const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'create', kind, usd, consent: true } }); if (!r.ok || !r.data || !r.data.id) throw new Error('create'); return r.data.id; },
+      onApprove: async d => {
+        st.textContent = t('Confirmando tu pago…');
+        const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'capture', order_id: d.orderID } });
+        if (r.ok && r.data && r.data.ok) { close(); toast(t('¡Pago recibido! Ya tienes tus compras.')); try { await passRefresh(); } catch (e) { /* se actualiza luego */ } KEEP = true; render(); }
+        else st.textContent = t('No se pudo confirmar el pago. Si PayPal te cobró, escríbenos con «Pedir un reembolso» y lo revisamos.');
+      },
+      onCancel: () => { st.textContent = t('Pago cancelado. No se cobró nada.'); },
+      onError: () => { st.textContent = t('No se pudo completar el pago. No se cobró nada o se revisará; inténtalo de nuevo.'); } }).render(m.querySelector('[data-pp]'));
+  }).catch(() => { st.textContent = t('No se pudo cargar PayPal. Revisa tu conexión e inténtalo de nuevo.'); });
+}
 function buyView(kind) {
   kind = kind === 'monedas' ? 'monedas' : 'gemas'; shopWallet();
   const isG = kind === 'gemas', b = shopBal(), back = SHOP_BACK ? '#' + SHOP_BACK : '#/shop/tienda';

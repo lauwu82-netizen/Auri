@@ -3003,4 +3003,13 @@ window.I18N = { en: {
   "Abriendo…": "Opening…",
   "Está tardando demasiado. Revisa tu conexión y vuelve a abrir la tienda para ver si se compró.": "It's taking too long. Check your connection and reopen the shop to see if it went through.",
   "No se pudo completar. Revisa tu conexión.": "Couldn't complete. Check your connection.",
+  "Pagar con PayPal": "Pay with PayPal",
+  "Cargando PayPal…": "Loading PayPal…",
+  "El pago lo procesa PayPal. Auri no ve ni guarda los datos de tu tarjeta.": "PayPal processes the payment. Auri never sees or stores your card details.",
+  "Confirmando tu pago…": "Confirming your payment…",
+  "¡Pago recibido! Ya tienes tus compras.": "Payment received! Your purchase is ready.",
+  "No se pudo confirmar el pago. Si PayPal te cobró, escríbenos con «Pedir un reembolso» y lo revisamos.": "We couldn't confirm the payment. If PayPal charged you, write to us with “Request a refund” and we'll check.",
+  "Pago cancelado. No se cobró nada.": "Payment cancelled. You were not charged.",
+  "No se pudo completar el pago. No se cobró nada o se revisará; inténtalo de nuevo.": "The payment couldn't be completed. Try again.",
+  "No se pudo cargar PayPal. Revisa tu conexión e inténtalo de nuevo.": "Couldn't load PayPal. Check your connection and try again.",
 } };

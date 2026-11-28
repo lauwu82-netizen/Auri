@@ -1,0 +1,90 @@
+// Publicada automáticamente desde GitHub
+// =====================================================================
+// AURI · Edge Function "paypal-pay"
+// Cobra AuriGems y AuriCoins con PayPal. El precio lo decide ESTA función (nunca la app) y las gemas
+// solo se suman cuando PayPal confirma el pago. Acciones:
+//   create  → crea la orden en PayPal      { action:'create', kind:'gemas'|'monedas', usd:5, consent:true }
+//   capture → confirma el pago y acredita  { action:'capture', order_id }
+// Secretos: PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_ENV (sandbox | live)
+// =====================================================================
+
+type Env = Record<string, string | undefined>;
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+
+/** Paquetes: precio en USD → cantidad total (base + extra). Debe coincidir con SHOP_PACKS de la app. */
+export const PACKS: Record<number, { gemas: number; monedas: number }> = {
+  2: { gemas: 50, monedas: 100 }, 5: { gemas: 140, monedas: 280 }, 10: { gemas: 290, monedas: 580 },
+  25: { gemas: 750, monedas: 1500 }, 50: { gemas: 1550, monedas: 3100 }, 100: { gemas: 3250, monedas: 6500 },
+};
+
+async function token(env: Env, base: string): Promise<string | null> {
+  const r = await fetch(base + '/v1/oauth2/token', { method: 'POST', headers: { Authorization: 'Basic ' + btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
+  if (!r.ok) { console.error('paypal token', r.status, await r.text()); return null; }
+  return (await r.json()).access_token || null;
+}
+
+export async function handle(req: Request, env: Env): Promise<Response> {
+  try { return await run(req, env); }
+  catch (e) { console.error('paypal-pay', e); return json({ error: 'exception' }, 500); }
+}
+
+async function run(req: Request, env: Env): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  const URL_ = env.SUPABASE_URL, ANON = env.SUPABASE_ANON_KEY, SVC = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!URL_ || !ANON || !SVC || !env.PAYPAL_CLIENT_ID || !env.PAYPAL_CLIENT_SECRET) return json({ error: 'config' }, 500);
+  const base = env.PAYPAL_ENV === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
+  const ur = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: ANON, Authorization: req.headers.get('Authorization') || '' } });
+  if (!ur.ok) return json({ error: 'auth' }, 401);
+  const user = await ur.json();
+  let body: { action?: string; kind?: string; usd?: number; consent?: boolean; order_id?: string } = {};
+  try { body = await req.json(); } catch { return json({ error: 'body' }, 400); }
+  const H = { apikey: SVC, Authorization: 'Bearer ' + SVC, 'Content-Type': 'application/json' };
+
+  // Por ahora solo la Owner y las cuentas de prueba (tester:store) pueden pagar
+  const pr = await fetch(`${URL_}/rest/v1/profiles?id=eq.${user.id}&select=role,items`, { headers: H });
+  const prof = pr.ok ? ((await pr.json())[0] || {}) : {};
+  if (prof.role !== 'OWNER' && !(prof.items || []).includes('tester:store')) return json({ error: 'closed' }, 403);
+
+  if (body.action === 'create') {
+    const kind = body.kind === 'monedas' ? 'monedas' : body.kind === 'gemas' ? 'gemas' : '', usd = Number(body.usd), pack = PACKS[usd];
+    if (!kind || !pack) return json({ error: 'pack' }, 400);
+    if (body.consent !== true) return json({ error: 'consent' }, 400);
+    const tk = await token(env, base); if (!tk) return json({ error: 'paypal' }, 502);
+    const amount = pack[kind];
+    const o = await fetch(base + '/v2/checkout/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ amount: { currency_code: 'USD', value: usd.toFixed(2) }, description: kind === 'gemas' ? `Auri: ${amount} AuriGems` : `Auri: ${amount} AuriCoins` }] }) });
+    if (!o.ok) { console.error('paypal create', o.status, await o.text()); return json({ error: 'paypal' }, 502); }
+    const oj = await o.json();
+    const ins = await fetch(URL_ + '/rest/v1/payments', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ order_id: oj.id, uid: user.id, kind, usd, amount, consent_at: new Date().toISOString() }) });
+    if (!ins.ok) { console.error('payments insert', ins.status, await ins.text()); return json({ error: 'db' }, 500); }
+    return json({ id: oj.id });
+  }
+
+  if (body.action === 'capture') {
+    const id = String(body.order_id || ''); if (!id) return json({ error: 'order' }, 400);
+    const pq = await fetch(`${URL_}/rest/v1/payments?order_id=eq.${encodeURIComponent(id)}&uid=eq.${user.id}&select=*`, { headers: H });
+    const pay = pq.ok ? ((await pq.json())[0] || null) : null;
+    if (!pay) return json({ error: 'order' }, 404);
+    if (pay.status === 'paid') return json({ ok: true, kind: pay.kind, amount: pay.amount, already: true });
+    const tk = await token(env, base); if (!tk) return json({ error: 'paypal' }, 502);
+    const c = await fetch(`${base}/v2/checkout/orders/${encodeURIComponent(id)}/capture`, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: '{}' });
+    const cj = await c.json().catch(() => ({}));
+    const cap = cj && cj.purchase_units && cj.purchase_units[0] && cj.purchase_units[0].payments && cj.purchase_units[0].payments.captures && cj.purchase_units[0].payments.captures[0];
+    // Se comprueba con PayPal que de verdad se completó y que el monto es el del paquete
+    if (!c.ok || cj.status !== 'COMPLETED' || !cap || cap.status !== 'COMPLETED' || cap.amount.currency_code !== 'USD' || Number(cap.amount.value) !== Number(pay.usd)) {
+      console.error('paypal capture', c.status, JSON.stringify(cj).slice(0, 400));
+      return json({ error: 'not_completed' }, 402);
+    }
+    const r = await fetch(`${URL_}/rest/v1/rpc/pay_credit`, { method: 'POST', headers: H, body: JSON.stringify({ p_order: id }) });
+    const rj = r.ok ? await r.json().catch(() => null) : null;
+    if (!rj || !rj.ok) { console.error('pay_credit', r.status, JSON.stringify(rj)); return json({ error: 'credit' }, 500); }
+    return json({ ok: true, kind: rj.kind, amount: rj.amount });
+  }
+  return json({ error: 'action' }, 400);
+}
+
+// deno-lint-ignore no-explicit-any
+const D = (globalThis as any).Deno;
+if (D && D.serve) D.serve((req: Request) => handle(req, D.env.toObject()));
