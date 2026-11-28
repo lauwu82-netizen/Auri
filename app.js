@@ -4997,13 +4997,14 @@ function imgrView(key, i) {
 function modView(sub) {
   if (!isStaff()) return `<main class="page">${empty('Sin acceso', 'Solo el equipo de moderación puede entrar aquí.', '<a class="button" href="#/">' + t('Volver') + '</a>')}</main>`;
   const shuf = cfg('modShuffle') !== false, hs = x => { let h = 2166136261; for (const ch of String(x)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };      // orden aleatorio propio de cada persona del equipo (estable al redibujar)
-  const books = pendingBooks().filter(s => inScope(commOf(s.owner))).reverse().map(b => [b, hs(S.user + '|' + b.id)]).sort((a, b) => shuf ? a[1] - b[1] : 0).map(x => x[0]).sort((x, y) => (claimOf(x.id) ? 1 : 0) - (claimOf(y.id) ? 1 : 0)), nr = openReports(), na = openAppeals(), nacc = accRows().filter(a => a.open).length, npo = pendingPosts().length, nb = openBugs(), tabs = commBar() + `<div class="tabs" role="tablist"><a class="tab ${['reports', 'appeals', 'accounts', 'log', 'posts', 'gifts', 'bugs', 'images'].includes(sub) ? '' : 'active'}" href="#/moderation">${t('📚 Libros')} ${redN(books.length)}</a><a class="tab ${sub === 'reports' ? 'active' : ''}" href="#/moderation/reports">${t('🚩 Reportes')} ${redN(nr)}</a><a class="tab ${sub === 'accounts' ? 'active' : ''}" href="#/moderation/accounts">${t('👥 Cuentas')} ${redN(nacc)}</a><a class="tab ${sub === 'images' ? 'active' : ''}" href="#/moderation/images">${t('🖼 Imágenes')} ${redN(imgPending())}</a>${canBan() ? `<a class="tab ${sub === 'posts' ? 'active' : ''}" href="#/moderation/posts">${t('📣 Publicaciones')} ${redN(npo)}</a>` : ''}${canBan() ? `<a class="tab ${sub === 'appeals' ? 'active' : ''}" href="#/moderation/appeals">${t('📨 Apelaciones')} ${redN(na)}</a>` : ''}${isOwner() ? `<a class="tab ${sub === 'bugs' ? 'active' : ''}" href="#/moderation/bugs">${t('🐞 Errores')} ${redN(nb)}</a><a class="tab ${sub === 'gifts' ? 'active' : ''}" href="#/moderation/gifts">${t('🎁 Regalos')}</a><a class="tab ${sub === 'log' ? 'active' : ''}" href="#/moderation/log">${t('📋 Registro')}</a>` : ''}</div>`;
+  const books = pendingBooks().filter(s => inScope(commOf(s.owner))).reverse().map(b => [b, hs(S.user + '|' + b.id)]).sort((a, b) => shuf ? a[1] - b[1] : 0).map(x => x[0]).sort((x, y) => (claimOf(x.id) ? 1 : 0) - (claimOf(y.id) ? 1 : 0)), nr = openReports(), na = openAppeals(), nacc = accRows().filter(a => a.open).length, npo = pendingPosts().length, nb = openBugs(), tabs = commBar() + `<div class="tabs" role="tablist"><a class="tab ${['reports', 'appeals', 'accounts', 'log', 'posts', 'gifts', 'bugs', 'images', 'refunds'].includes(sub) ? '' : 'active'}" href="#/moderation">${t('📚 Libros')} ${redN(books.length)}</a><a class="tab ${sub === 'reports' ? 'active' : ''}" href="#/moderation/reports">${t('🚩 Reportes')} ${redN(nr)}</a><a class="tab ${sub === 'accounts' ? 'active' : ''}" href="#/moderation/accounts">${t('👥 Cuentas')} ${redN(nacc)}</a><a class="tab ${sub === 'images' ? 'active' : ''}" href="#/moderation/images">${t('🖼 Imágenes')} ${redN(imgPending())}</a>${canBan() ? `<a class="tab ${sub === 'posts' ? 'active' : ''}" href="#/moderation/posts">${t('📣 Publicaciones')} ${redN(npo)}</a>` : ''}${canBan() ? `<a class="tab ${sub === 'appeals' ? 'active' : ''}" href="#/moderation/appeals">${t('📨 Apelaciones')} ${redN(na)}</a>` : ''}${isOwner() ? `<a class="tab ${sub === 'refunds' ? 'active' : ''}" href="#/moderation/refunds">${t('💸 Reembolsos')} ${redN(RFD.filter(x => x.status === 'open').length)}</a><a class="tab ${sub === 'bugs' ? 'active' : ''}" href="#/moderation/bugs">${t('🐞 Errores')} ${redN(nb)}</a><a class="tab ${sub === 'gifts' ? 'active' : ''}" href="#/moderation/gifts">${t('🎁 Regalos')}</a><a class="tab ${sub === 'log' ? 'active' : ''}" href="#/moderation/log">${t('📋 Registro')}</a>` : ''}</div>`;
   if (sub === 'images') return imagesView(tabs);
   if (sub === 'reports') return reportsView(tabs);
   if (sub === 'appeals' && canBan()) return appealsView(tabs);
   if (sub === 'accounts') return accountsView(tabs);
   if (sub === 'posts' && canBan()) return postsView(tabs);
   if (sub === 'bugs' && isOwner()) return bugsView(tabs);
+  if (sub === 'refunds' && isOwner()) return refundsView(tabs);
   if (sub === 'log' && isOwner()) return logView(tabs);
   if (sub === 'gifts' && isOwner()) return giftsView(tabs);
   return `<main class="page story-layout">${tabs}<div class="section-head mod-head" style="margin-top:0"><div><span class="eyebrow">${t('🛡 Moderación')}</span><h2 style="margin-top:8px">${t('Libros por revisar')} (${books.length})</h2><p>${t('Una ficha por libro. Toca uno para ver sus capítulos. Los nuevos se aprueban en orden: 1, 2, 3…')}</p>${books.length > 1 ? `<button type="button" class="mod-sorter" data-act="mod-order">${shuf ? t('🎲 Orden aleatorio para ti · cambiar a más recientes') : t('🕒 Más recientes primero · cambiar a orden aleatorio')}</button>` : ''}</div></div>
@@ -5046,6 +5047,43 @@ function showPrivacy() {
 /* --- Reportes de errores de la app: cualquier cuenta los envía; solo la Owner los ve (Moderación › Errores) --- */
 const BUG_KINDS = { error: 'Algo no funciona', visual: 'Algo se ve mal', sugerencia: 'Sugerencia', otro: 'Otro' };
 const BUG_ST = { open: 'Nuevo', seen: 'Visto', working: 'En proceso', resolved: 'Resuelto' };
+/* ---- Reembolsos: la persona envía la solicitud; solo la Owner la ve y decide (SQL 95) ---- */
+let RFD = [];
+function openRefund() {
+  if (isGuest() || !sbSes()) return toast(t('Inicia sesión para pedir un reembolso.'));
+  const m = document.createElement('div'); m.className = 'modal sheet';
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true" aria-label="${esc(t('Pedir un reembolso'))}"><button class="icon-btn close-x" data-x aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Pedir un reembolso')}</h2>
+  <p class="helper">${t('Se puede reembolsar una compra si no usaste nada de ella y hubo un error de cobro o un cobro doble, dentro de los 7 días siguientes.')}</p>
+  <input class="field" data-what maxlength="300" placeholder="${esc(t('¿Qué compraste y cuándo? (por ejemplo: 500 gemas, 20 de noviembre)'))}" style="margin-top:10px">
+  <textarea class="textarea" data-text maxlength="800" placeholder="${esc(t('Cuéntanos qué pasó…'))}" style="margin-top:8px"></textarea>
+  <p class="error" data-err role="alert"></p><div class="modal-actions"><button class="button" data-send>${t('Enviar solicitud')}</button></div></div>`;
+  m.querySelector('[data-x]').onclick = () => m.remove(); m.onclick = ev => { if (ev.target === m) m.remove(); };
+  m.querySelector('[data-send]').onclick = async ev => {
+    const what = m.querySelector('[data-what]').value.trim(), reason = m.querySelector('[data-text]').value.trim(), er = m.querySelector('[data-err]');
+    if (!what || !reason) { er.textContent = t('Escribe qué compraste y qué pasó.'); return; }
+    ev.target.disabled = true;
+    const r = await sbApi('/rest/v1/refund_requests', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { what, reason } });
+    if (!r.ok) { ev.target.disabled = false; er.textContent = r.status === 403 || r.status === 401 ? t('Ya enviaste varias solicitudes hoy. Inténtalo mañana.') : t('No se pudo enviar. Inténtalo de nuevo.'); return; }
+    m.remove(); toast(t('Solicitud enviada. Te avisaremos cuando se revise.'));
+  };
+  document.body.appendChild(m);
+}
+async function sbRefunds() {                              // Owner: trae las solicitudes con el nombre de cada persona
+  const r = await sbApi('/rest/v1/refund_requests?select=*&order=created_at.desc&limit=300'); if (!r.ok || !Array.isArray(r.data)) return false;
+  const ids = [...new Set(r.data.map(x => x.by))], nm = {};
+  if (ids.length) { const p = await sbApi('/rest/v1/profiles?select=id,name,username&id=in.(' + ids.join(',') + ')'); if (p.ok && Array.isArray(p.data)) p.data.forEach(x => { nm[x.id] = x.username ? `${x.name} (@${x.username})` : x.name; }); }
+  RFD = r.data.map(x => ({ ...x, who: nm[x.by] || '' })); return true;
+}
+function refundsView(tabs) {
+  const l = RFD.filter(x => RFF === 'open' ? x.status === 'open' : x.status !== 'open'), n = RFD.filter(x => x.status === 'open').length;
+  const card = x => `<article class="panel" style="margin-bottom:12px"><div class="bug-top"><span class="pill">${t(x.status === 'open' ? 'Nueva' : x.status === 'approved' ? 'Aprobada' : 'Rechazada')}</span><time class="helper">${esc(new Date(x.created_at).toLocaleString(LOC(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</time></div>
+    <p class="bug-text"><b>${esc(x.what)}</b></p><p class="bug-text">${esc(x.reason)}</p><p class="helper" style="margin:8px 0 0">${esc(x.who)}</p>
+    ${x.status === 'open' ? `<textarea class="textarea" data-note rows="2" maxlength="600" placeholder="${esc(t('Nota (opcional)'))}" style="margin-top:8px"></textarea><div class="rp-acts" style="margin-top:8px"><button type="button" class="button sm" data-act="rf-set" data-id="${esc(x.id)}" data-st="approved">${t('Aprobar')}</button><button type="button" class="button secondary sm" data-act="rf-set" data-id="${esc(x.id)}" data-st="rejected">${t('Rechazar')}</button></div>` : (x.note ? `<p class="helper">${esc(x.note)}</p>` : '')}</article>`;
+  return `<main class="page story-layout">${tabs}<div class="section-head" style="margin-top:0"><div><span class="eyebrow">${t('💸 Reembolsos')}</span><h2 style="margin-top:8px">${t('Solicitudes de reembolso')}</h2><p>${t('Al aprobar o rechazar, quien lo pidió recibe un aviso. El dinero se devuelve desde tu cuenta de PayPal.')}</p></div></div>
+  <div class="filter-row">${[['open', 'Nuevas (' + n + ')'], ['done', 'Resueltas']].map(([k, nm]) => `<button class="chip ${RFF === k ? 'active' : ''}" data-act="rf-filter" data-id="${k}">${t(nm.replace(/ \(\d+\)/, ''))}${nm.includes('(') ? ' (' + n + ')' : ''}</button>`).join('')}</div>
+  ${l.length ? l.map(card).join('') : empty('Nada por aquí', 'Cuando alguien pida un reembolso, aparecerá en esta lista.')}</main>`;
+}
+let RFF = 'open';
 const BUG_DONE = 'Tu reporte de error fue resuelto. ¡Gracias por avisarnos!';
 const bugsAll = () => G.get('bugs', []);
 const openBugs = () => isOwner() ? bugsAll().filter(b => b.status === 'open').length : 0;
@@ -5423,7 +5461,7 @@ function settingsView(secId) {
       <div class="form-group"><label for="ac-pass">${t('Contraseña actual')}</label><input id="ac-pass" type="password" class="field" autocomplete="current-password" placeholder="${esc(t('Solo para cambiar el correo'))}"></div></div>
       <button class="button" style="margin-top:12px;width:100%" data-act="acct-save">${t('Guardar cambios de cuenta')}</button></section>
       <section class="panel set-sec danger-zone"><h2>${t('⚠️ Zona de peligro')}</h2><p class="helper" style="margin:8px 0 12px">${t('Eliminar tu cuenta borra tus historias (publicadas, en revisión y borradores), biblioteca, personajes, comentarios, likes y seguidores. No se puede deshacer.')}</p><button class="button danger" data-act="acct-delete">${t('Eliminar cuenta')}</button></section>` },
-    acerca: { ico: 'ℹ️', c: '#7a869a', t: 'Acerca de', sub: t('Versión {v}', { v: APP_VERSION }), body: () => `<section class="panel set-sec"><div class="set-btns"><button class="button secondary" data-act="terms">${t('Términos y condiciones')}</button><button class="button secondary" data-act="buy-terms">${t('Términos de compra')}</button><button class="button secondary" data-act="privacy">${t('Política de privacidad')}</button><button class="button secondary" data-act="report">${t('Reportar un error')}</button></div>${sw('hideBugFab', !!cfg('hideBugFab'), 'Ocultar el botón flotante de errores', 'Sigue disponible aquí, en Acerca de.')}<p class="helper" style="margin:14px 0 0;text-align:center">${t('Auri · versión {v}', { v: APP_VERSION })}</p></section>` }
+    acerca: { ico: 'ℹ️', c: '#7a869a', t: 'Acerca de', sub: t('Versión {v}', { v: APP_VERSION }), body: () => `<section class="panel set-sec"><div class="set-btns"><button class="button secondary" data-act="terms">${t('Términos y condiciones')}</button><button class="button secondary" data-act="buy-terms">${t('Términos de compra')}</button><button class="button secondary" data-act="refund-ask">${t('Pedir un reembolso')}</button><button class="button secondary" data-act="privacy">${t('Política de privacidad')}</button><button class="button secondary" data-act="report">${t('Reportar un error')}</button></div>${sw('hideBugFab', !!cfg('hideBugFab'), 'Ocultar el botón flotante de errores', 'Sigue disponible aquí, en Acerca de.')}<p class="helper" style="margin:14px 0 0;text-align:center">${t('Auri · versión {v}', { v: APP_VERSION })}</p></section>` }
   };
   const SECSUB = { chat: 'Burbujas, letra y fondo', apariencia: 'Tema, color e idioma', lectura: 'Letra, fuente y música', escritura: 'Skins y funciones para escribir', contenido: '+18, etiquetas y avisos', intereses: 'Temas que te gustan', bloqueos: 'Personas que bloqueaste o silenciaste', notificaciones: 'Qué avisos recibes', datos: 'Exportar, importar y borrar', cuenta: 'Usuario, correo y sesión', acerca: 'Términos, privacidad y versión' };
   if (secId && SECS[secId]) {                                    // pantalla de una sección
@@ -6598,6 +6636,7 @@ function render() {
   else if (nav && (a !== 'story' || (VISIT && VISIT.sid !== b))) VISIT = null;
   if (nav && from && from.startsWith('/moderation/book/') && !(a === 'moderation' && b === 'book' && c === from.split('/')[3])) releaseClaim(decodeURIComponent(from.split('/')[3] || ''));
   if (nav && a === 'moderation' && b === 'book' && c) claimBook(decodeURIComponent(c));
+  if (a === 'moderation' && b === 'refunds' && isOwner()) sbRefunds().then(ch => ch && softRender());
   if (a === 'moderation' && b === 'bugs' && isOwner()) { BUG_LAST = Date.now(); sbBugs().then(ch => ch && softRender()); }
   if (nav) { if (a === 'shop' && !String(from).startsWith('/shop')) SHP.t = Date.now(); if (a === 'shop' && b === 'comprar' && from && (!String(from).startsWith('/shop') || String(from).startsWith('/shop/cosmeticos'))) SHOP_BACK = from; PFEDIT = false; EPD = null; SHOWC = !!HLC; LASTP = path; NAVDIR = ''; NOTIF_OPEN = false; SETDEEP = a === 'settings' && !!b && from === '/settings'; }
   if (!S.user && a === 'story' && b) LS.set('auri.next', { p: path, t: Date.now() });                // quien llega por un enlace sin cuenta: se recuerda a qué libro iba, para llevarlo ahí al entrar
@@ -6940,6 +6979,9 @@ document.addEventListener('click', e => {
       typeConfirm('Eliminar cuenta', 'Se borrarán tu cuenta, tus historias, biblioteca, personajes, comentarios, likes y seguidores. No se puede deshacer. Escribe {w} para confirmar.', t('ELIMINAR'), 'Eliminar mi cuenta', deleteAccount); },
     privacy: showPrivacy, report: openReport,
     'bug-filter': () => { BUGF = id; KEEP = true; render(); },
+    'rf-filter': () => { RFF = id; KEEP = true; render(); },
+    'rf-set': async () => { const card = el.closest('article'), note = card ? card.querySelector('[data-note]').value.trim() : '', r = await sbApi('/rest/v1/refund_requests?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { status: el.dataset.st, note } }); if (!r.ok) return toast(t('No se pudo guardar el cambio. Inténtalo de nuevo.')); await sbRefunds(); KEEP = true; render(); },
+    'refund-ask': openRefund,
     'bug-set': async () => { const card = el.closest('.bug-card'), note = card ? card.querySelector('[data-note]').value.trim() : '', e = await bugSet(id, el.dataset.st, note); if (e) return toast(e); KEEP = true; render(); },
     'bug-del': async () => { if (!confirm(t('¿Eliminar este reporte?'))) return; if (modCloud() && isUuid(id)) { const r = await sbApi('/rest/v1/bug_reports?id=eq.' + id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); if (!r.ok) return toast(modErr(r)); await sbBugs(); } else G.set('bugs', bugsAll().filter(b => b.id !== id)); KEEP = true; render(); },
     'bug-img': () => { const b = bugsAll().find(x => x.id === id), src = b && (b.imgs || [])[+el.dataset.n]; if (!src || !safeImg(src)) return; const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="modal-box" style="padding:10px;max-width:min(96vw,640px)"><img src="${esc(src)}" alt="" style="width:100%;height:auto;border-radius:12px;display:block"><button class="button secondary" data-x style="width:100%;margin-top:10px">${t('Cerrar')}</button></div>`; m.onclick = ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); }; document.body.appendChild(m); },
@@ -7398,7 +7440,8 @@ function buyView(kind) {
   ${SHOP_CAP > 0 ? `<div class="panel buy-cap"><div><span>${t('Compras de este mes')}</span><span>$0 / $${SHOP_CAP}</span></div><span class="ms-bar"><i style="width:0%"></i></span></div>` : ''}
   <div class="pk-grid">${SHOP_PACKS.map(pack).join('')}</div>
   <p class="helper buy-note">${isG ? t('Las gemas compradas son cian y se pueden donar.') : t('Los cosméticos cuestan desde 100 AuriCoins.')}</p>
-  <label class="check-line buy-ok"><input type="checkbox" data-act="buy-ok" ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>.</span></label></main>`;
+  <label class="check-line buy-ok"><input type="checkbox" data-act="buy-ok" ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>.</span></label>
+  <p class="helper buy-note"><button type="button" class="link-btn" data-act="refund-ask">${t('¿Necesitas un reembolso?')}</button></p></main>`;
 }
 /* ---------- Tienda: cosméticos (precios en AuriCoins; los reales y las ofertas vienen de la tabla shop_items, SQL 92) ---------- */
 const SHOP_CATS = [['marcos', 'Marcos', 'frame'], ['formas', 'Formas de foto', 'frame'], ['skins', 'Skins de chat', 'bg'], ['mascotas', 'Mascotas', 'pet'], ['sprites', 'Sprites sorpresa', 'bg']];   // Marcos = todo lo que decora tu perfil (Coquette, lazos, formas y bordes)
