@@ -2755,6 +2755,18 @@ const TERMS = `<ol>
 <li><b>Lectores.</b> Las historias +18 solo se muestran a cuentas que declaren ser mayores de 18 años. Por ahora es una declaración, no una verificación de identidad.</li>
 <li><b>Convivencia.</b> Trata bien a las demás personas: el acoso, el odio y el spam no están permitidos en comentarios ni perfiles. Puedes reportar contenido y bloquear o silenciar cuentas.</li>
 <li><b>Autoría y fanfics.</b> Tus historias siguen siendo tuyas. En los fanfics respeta a quienes crearon el material original y no copies textos ajenos.</li></ol>`;
+/** Términos generales de uso (BORRADOR: debe revisarlos una persona con formación legal antes de lanzar) */
+const TERMS_GEN = `<ol>
+<li><b>Aceptación y cambios.</b> Al crear una cuenta o usar Auri aceptas estos términos, los de contenido, los de compra (si compras) y la política de privacidad. Podemos actualizarlos; si el cambio es importante te avisaremos dentro de la app. Si sigues usando Auri después del aviso, entendemos que los aceptas.</li>
+<li><b>Edad.</b> Para tener una cuenta debes tener al menos ${MIN_AGE} años.</li>
+<li><b>Una cuenta por persona.</b> Cada persona usa su propia cuenta. No se permiten varias cuentas de la misma persona, bots, hacerse pasar por otra persona ni declarar una edad falsa. Sí puede tener cuenta otra persona (por ejemplo, un familiar o una amistad), y puedes crear una cuenta nueva si perdiste el acceso a la anterior: en ese caso escríbenos a ${SUPPORT_EMAIL}.</li>
+<li><b>Tu cuenta.</b> Eres responsable de tu contraseña y de lo que se haga con tu cuenta. No la prestes ni la vendas. Si crees que alguien entró sin permiso, avísanos cuanto antes.</li>
+<li><b>Uso permitido.</b> No uses Auri para hacer daño: no intentes entrar a cuentas ajenas, saltarte la seguridad, sobrecargar los servidores, usar bots ni copiar datos o contenido de forma masiva.</li>
+<li><b>Suspensión y cierre.</b> Podemos advertir, limitar, suspender o cerrar una cuenta que incumpla las reglas de Auri. Cuando sea posible te diremos el motivo, y puedes pedir que una persona del equipo lo revise escribiendo a ${SUPPORT_EMAIL}. Tú puedes cerrar tu cuenta cuando quieras desde Ajustes.</li>
+<li><b>Servicio «tal cual».</b> Hacemos lo posible para que Auri funcione y guarde tu contenido, pero puede fallar, estar en mantenimiento o cambiar. Te recomendamos exportar tus historias de vez en cuando desde Ajustes.</li>
+<li><b>Límite de responsabilidad.</b> En la medida que la ley lo permita, Auri no responde por daños indirectos, pérdida de datos ni por lo que otras personas publiquen. Esto no limita los derechos que la ley de tu país te dé como consumidor.</li>
+<li><b>Ley aplicable.</b> Estos términos se rigen por las leyes de Venezuela. Si hay una disputa, primero escríbenos para intentar resolverla; si no se logra, corresponde a los tribunales de Caracas, Venezuela, sin perjuicio de los derechos que tu país te dé como consumidor.</li>
+<li><b>Idioma.</b> Si hay traducciones de estos textos, prevalece la versión en español.</li></ol>`;
 /** Términos de compra (BORRADOR: debe revisarlos una persona con formación legal antes de activar pagos reales) */
 const TERMS_BUY = `<ol>
 <li><b>Quién vende y contacto.</b> Las compras las ofrece Auri, con sede en ${SELLER_PLACE}. Para dudas, reembolsos o problemas con un pago escribe a ${SUPPORT_EMAIL}. Respondemos en un plazo de hasta 5 días hábiles.</li>
@@ -2776,7 +2788,7 @@ function showBuyTerms() {
 }
 function showTerms() {
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><h2>${t('Términos y condiciones de contenido')}</h2><div class="terms">${trLegal(TERMS)}</div><button class="button" data-act="close-modal" style="width:100%;margin-top:14px">${t('Entendido')}</button></div>`;
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><h2>${t('Términos y condiciones')}</h2><h3>${t('Uso de Auri')}</h3><div class="terms">${trLegal(TERMS_GEN)}</div><h3>${t('Contenido')}</h3><div class="terms">${trLegal(TERMS)}</div><button class="button" data-act="close-modal" style="width:100%;margin-top:14px">${t('Entendido')}</button></div>`;
   document.body.appendChild(m);
 }
 let W = null, WPREVIEW = false, WCUR = 0;
