@@ -2760,7 +2760,7 @@ const TERMS_BUY = `<ol>
 <li><b>Quién vende y contacto.</b> Las compras las ofrece Auri, con sede en ${SELLER_PLACE}. Para dudas, reembolsos o problemas con un pago escribe a ${SUPPORT_EMAIL}. Respondemos en un plazo de hasta 5 días hábiles.</li>
 <li><b>Quién puede comprar.</b> Solo pueden comprar las personas mayores de 18 años. Al comprar declaras que lo eres.</li>
 <li><b>Qué compras.</b> Las AuriGems y las AuriCoins son créditos para usar dentro de Auri. No son dinero, no se pueden cambiar por dinero ni transferir fuera de la app.</li>
-<li><b>Precios y pagos.</b> Los precios se muestran en dólares (USD). El pago lo procesa PayPal. Auri nunca recibe ni guarda los datos de tu tarjeta o de tu cuenta bancaria.</li>
+<li><b>Precios y pagos.</b> Los precios se muestran en dólares (USD) e incluyen los impuestos aplicables, si los hay. El pago lo procesa PayPal, que puede cobrar comisiones o aplicar su propia conversión de moneda según tu país. Auri nunca recibe ni guarda los datos de tu tarjeta o de tu cuenta bancaria.</li>
 <li><b>Cosméticos.</b> Los cosméticos que compras con AuriCoins (marcos, formas, skins, mascotas y sprites) son tuyos y se quedan en tu cuenta mientras esta exista.</li>
 <li><b>Sorpresas.</b> Los sprites sorpresa se obtienen al azar. Las probabilidades se muestran antes de comprar. Un resultado al azar no se puede elegir ni cambiar.</li>
 <li><b>Reembolsos.</b> Si ya usaste lo que compraste, no se reembolsa. Se puede reembolsar una compra si no usaste nada de ella y hubo un error de cobro o un cobro doble, y lo pides dentro de los 7 días siguientes. Para pedirlo, usa «Reportar un error» en Acerca de.</li>

@@ -1,0 +1,34 @@
+# Pendientes legales de Auri (para llevar a la persona con formación legal)
+
+Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa con un abogado/a (textos) y un contador/a (impuestos) antes de abrir pagos reales al público.
+
+## Hecho
+- Contacto del vendedor (sede Caracas, Venezuela; correo de soporte; 5 días hábiles) en términos de compra, privacidad y Acerca de.
+- Precios en USD con impuestos incluidos y nota sobre comisiones/conversión de PayPal (términos de compra).
+
+## Prioridad alta, antes de cobrar dinero real
+1. Identidad del vendedor: confirmar si basta «Auri, Caracas, Venezuela» o hace falta nombre legal/dirección.
+2. Impuestos (IVA/ventas digitales por país del comprador; Venezuela): consultar a un contador. Vende a cualquier país.
+3. Desistimiento (UE y otros): el reembolso de 7 días «solo si no usaste nada» puede chocar con derechos del consumidor; falta cláusula «sin perjuicio de tus derechos legales» y posible casilla de entrega inmediata.
+4. Saldo de gemas/monedas: caducidad, cierre de la app, prohibición de transferir o vender entre cuentas.
+5. Sprites sorpresa (azar de pago): confirmar por país; hoy se muestran las probabilidades.
+6. Términos generales de uso: aceptación y cambios, reglas de cuenta, suspensión, límite de responsabilidad, ley aplicable y jurisdicción.
+7. Licencia de las obras: permiso de la autora a Auri para alojar, mostrar, traducir y recomendar.
+8. Derechos de autor: procedimiento de reclamo y retirada, política de reincidencia.
+
+## Privacidad
+9. Transferencias internacionales (Supabase EE. UU., OpenAI, PayPal, Replicate).
+10. Responsable de datos, cómo ejercer derechos (acceso, corrección, eliminación), tiempos de conservación, qué pasa con pagos y copias al borrar la cuenta.
+11. Quién puede leer mensajes (equipo de moderación cuando se reportan).
+12. IA de imágenes (Replicate: fondos y sprites) y nombrar proveedores.
+13. Uso de almacenamiento local (localStorage) y fecha/versión de la política.
+14. Cómo se avisa de los cambios.
+
+## Menores y edad
+15. Cuentas de 13 a 17 (MIN_AGE = 13): permiso de madre/padre/tutor según país; no se aceptan menores de 13. Es el punto más delicado.
+16. La edad es solo una declaración; valorar algo más fuerte para compras.
+
+## Otros
+17. Cláusula: el texto en español prevalece sobre las traducciones (el inglés de los términos de compra espera esta revisión).
+18. Guardar la versión de los términos aceptados (técnico, lo hace Claude).
+19. Quitar la cuenta de prueba RiRi y su contraseña del código antes de abrir al público (técnico).
