@@ -14,7 +14,7 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
 5. DECIDIDO: se deja el azar con probabilidades visibles. Plan B si un país o el profesional legal lo restringe: el sorteo de sprites pasa a gemas moradas (gratis o por anuncios), no a monedas ni gemas cian. Confirmar por país y que las gemas moradas no cuenten como pago.
 6. HECHO (borrador): términos generales de uso (aceptación y cambios, edad, una cuenta por persona con excepciones, cuenta, uso permitido, suspensión, servicio «tal cual», límite de responsabilidad, ley de Venezuela y tribunales de Caracas, idioma). El abogado/a confirma la ley aplicable y la redacción.
 7. HECHO (borrador): licencia gratuita y no exclusiva solo para operar Auri; termina al borrar la obra o la cuenta (quedan copias de seguridad temporales); Auri no vende las obras ni las usa para entrenar IA. Confirmar con el abogado/a, y verificar que lo de «no entrenar IA» sea cierto también con los proveedores externos.
-8. Derechos de autor: procedimiento de reclamo y retirada, política de reincidencia.
+8. HECHO (borrador): reclamo por correo con obra, enlace, prueba y contacto; revisión humana en hasta 5 días hábiles; la obra se oculta mientras se aclara; se avisa a quien publicó y puede responder; reincidencia puede causar pérdida de la cuenta (sin número fijo). El abogado/a confirma si hace falta un formato tipo DMCA y qué agente designar.
 
 ## Privacidad
 9. Transferencias internacionales (Supabase EE. UU., OpenAI, PayPal, Replicate).
