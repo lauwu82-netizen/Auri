@@ -1,6 +1,6 @@
 // Publicada automáticamente desde GitHub
 // =====================================================================
-// AURI · Edge Function "paypal-webhook"
+// AURI · Edge Function "pagos-aviso"
 // PayPal avisa aquí cuando un pago se reembolsa, se revierte o entra en disputa.
 // Antes de hacer nada se comprueba con PayPal que el aviso es verdadero (firma).
 // Secretos: PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_ENV, PAYPAL_WEBHOOK_ID
@@ -11,7 +11,7 @@ const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { sta
 
 export async function handle(req: Request, env: Env): Promise<Response> {
   try { return await run(req, env); }
-  catch (e) { console.error('paypal-webhook', e); return json({ error: 'exception' }, 500); }       // PayPal reintenta si damos error
+  catch (e) { console.error('pagos-aviso', e); return json({ error: 'exception' }, 500); }       // PayPal reintenta si damos error
 }
 
 async function run(req: Request, env: Env): Promise<Response> {
