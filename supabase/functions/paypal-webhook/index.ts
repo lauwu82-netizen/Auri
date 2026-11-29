@@ -22,6 +22,10 @@ async function run(req: Request, env: Env): Promise<Response> {
   const raw = await req.text(); let ev: any;
   try { ev = JSON.parse(raw); } catch { return json({ error: 'body' }, 400); }
 
+  // 0) Solo nos importan reembolsos, reversiones y disputas: lo demás se ignora sin molestar a PayPal
+  const WANT = ['PAYMENT.CAPTURE.REFUNDED', 'PAYMENT.CAPTURE.REVERSED', 'PAYMENT.CAPTURE.DENIED', 'CUSTOMER.DISPUTE.CREATED', 'CUSTOMER.DISPUTE.RESOLVED'];
+  if (!WANT.includes(String(ev.event_type || ''))) return json({ ignored: String(ev.event_type || '') });
+
   // 1) Verificar la firma con PayPal (si no es de verdad, se ignora)
   const tr = await fetch(base + '/v1/oauth2/token', { method: 'POST', headers: { Authorization: 'Basic ' + btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
   if (!tr.ok) { console.error('webhook token', tr.status); return json({ error: 'paypal' }, 500); }
