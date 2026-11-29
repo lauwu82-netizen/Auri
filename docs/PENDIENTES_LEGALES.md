@@ -10,7 +10,7 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
 1. Identidad del vendedor: confirmar si basta «Auri, Caracas, Venezuela» o hace falta nombre legal/dirección.
 2. Impuestos (IVA/ventas digitales por país del comprador; Venezuela): consultar a un contador. Vende a cualquier país.
 3. HECHO (borrador): cláusula de entrega inmediata y «sin perjuicio de tus derechos legales» en términos de compra, y aviso en la casilla de compra. Revisar con abogado si basta una casilla o hacen falta dos.
-4. Saldo de gemas/monedas: caducidad, cierre de la app, prohibición de transferir o vender entre cuentas.
+4. HECHO (borrador): el saldo no caduca; prohibido venderlo o transferirlo fuera de la app (puede causar suspensión); si Auri cierra, aviso de al menos 30 días con plazo para usarlo. El abogado/a confirma el plazo y la redacción.
 5. Sprites sorpresa (azar de pago): confirmar por país; hoy se muestran las probabilidades.
 6. Términos generales de uso: aceptación y cambios, reglas de cuenta, suspensión, límite de responsabilidad, ley aplicable y jurisdicción.
 7. Licencia de las obras: permiso de la autora a Auri para alojar, mostrar, traducir y recomendar.
