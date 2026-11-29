@@ -3020,4 +3020,7 @@ window.I18N = { en: {
   'Pido que mi compra se entregue de inmediato y entiendo que, cuando la ley lo permita, pierdo el derecho a desistir una vez entregada.': 'I ask for my purchase to be delivered immediately and I understand that, where the law allows it, I lose the right to withdraw once it is delivered.',
   'Uso de Auri': 'Using Auri',
   'Última actualización:': 'Last updated:',
+  'Adjuntar mensajes de la conversación (opcional)': 'Attach messages from the conversation (optional)',
+  'Solo se envían al equipo los mensajes que marques.': 'Only the messages you tick are sent to the team.',
+  'Mensajes adjuntos por quien reporta:': 'Messages attached by the reporter:',
 } };
