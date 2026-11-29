@@ -11,7 +11,7 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
 2. Impuestos (IVA/ventas digitales por país del comprador; Venezuela): consultar a un contador. Vende a cualquier país.
 3. HECHO (borrador): cláusula de entrega inmediata y «sin perjuicio de tus derechos legales» en términos de compra, y aviso en la casilla de compra. Revisar con abogado si basta una casilla o hacen falta dos.
 4. HECHO (borrador): el saldo no caduca; prohibido venderlo o transferirlo fuera de la app (puede causar suspensión); si Auri cierra, aviso de al menos 30 días con plazo para usarlo. El abogado/a confirma el plazo y la redacción.
-5. Sprites sorpresa (azar de pago): confirmar por país; hoy se muestran las probabilidades.
+5. DECIDIDO: se deja el azar con probabilidades visibles. Plan B si un país o el profesional legal lo restringe: el sorteo de sprites pasa a gemas moradas (gratis o por anuncios), no a monedas ni gemas cian. Confirmar por país y que las gemas moradas no cuenten como pago.
 6. Términos generales de uso: aceptación y cambios, reglas de cuenta, suspensión, límite de responsabilidad, ley aplicable y jurisdicción.
 7. Licencia de las obras: permiso de la autora a Auri para alojar, mostrar, traducir y recomendar.
 8. Derechos de autor: procedimiento de reclamo y retirada, política de reincidencia.
