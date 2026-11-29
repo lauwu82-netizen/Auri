@@ -33,4 +33,4 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
 ## Otros
 17. HECHO (borrador): prevalece el español en los términos generales.
 18. Guardar la versión de los términos aceptados (técnico, lo hace Claude).
-19. Quitar la cuenta de prueba RiRi y su contraseña del código antes de abrir al público (técnico).
+19. HECHO: cuenta de prueba RiRi y su contraseña quitadas del código (las cuentas reales en Supabase se borran con SQL).

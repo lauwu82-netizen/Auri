@@ -271,14 +271,6 @@ function liftBan(tg) {
   const us = getUsers(); delete us[tg].ban; G.set('users', us); logAction('unban', tg);
   G.set('appeals', appealsAll().map(a => a.user === tg && a.status === 'open' ? { ...a, status: 'released', handledBy: S.user, handledDate: today(), note: 'Cuenta liberada' } : a)); return '';
 }
-/* --- Cuenta de prueba «RiRi» (simula a otra persona). Para quitarla: Ajustes › Cuenta › Eliminar cuenta, o borra este bloque --- */
-const TEST_EMAIL = 'lauwu82@gmail.com', TEST_PASS = 'RiRi12345';
-async function seedTest() {
-  try { if (localStorage.getItem('auri.testseeded')) return; const us = getUsers(); if (us[TEST_EMAIL]) { localStorage.setItem('auri.testseeded', '1'); return; }
-    const salt = 'riri', hash = await sha(salt + TEST_PASS);
-    us[TEST_EMAIL] = { name: 'RiRi', salt, hash, birth: '2000-01-01', gender: 'Mujer', interests: [], onboarded: true, termsAccepted: today(), created: today(), role: 'USER', strikes: [], test: true };
-    G.set('users', us); localStorage.setItem('auri.testseeded', '1'); } catch (e) {}
-}
 function testRole(tg, role) {                           // solo Owner y solo sobre la cuenta de prueba: cambia el rol al instante (sin invitación) y pone el marco
   if (!isOwner() || !(getUsers()[tg] || {}).test) return; const us = getUsers();
   us[tg].role = role; us[tg].frameWorn = role !== 'USER'; G.set('users', us); logAction('test-role-' + role.toLowerCase(), tg);
@@ -8404,7 +8396,6 @@ if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: da
 if (S.user) loadUser();
 render();
 sbBoot().then(sbRefresh);
-seedTest();
 setInterval(() => document.querySelectorAll('.rel-t[data-ts]').forEach(t => { const r = relTime(t.dataset.ts); if (r && t.textContent !== r) t.textContent = r; }), 30000);
 (function splash() {                                   // pantalla de bienvenida corta con las orejitas de Auri
   if (reduceMotion() || !document.body || !document.createElement) return;
