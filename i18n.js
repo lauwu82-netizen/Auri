@@ -3016,4 +3016,5 @@ window.I18N = { en: {
   'Las monedas ya son tuyas.': 'The coins are yours now.',
   'Las gemas ya son tuyas.': 'The gems are yours now.',
   'Tu compra también desbloquea para siempre los estilos de tu nombre: 8-bit, cursiva, letras bonitas, elegante y redondita.': 'Your purchase also unlocks your name styles forever: 8-bit, cursive, pretty letters, elegant and rounded.',
+  'Soporte, pagos y reembolsos:': 'Support, payments and refunds:',
 } };
