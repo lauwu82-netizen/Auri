@@ -19,7 +19,7 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
 ## Privacidad
 9. HECHO (borrador): privacidad dice que Supabase está en EE. UU. y que PayPal, OpenAI y Replicate pueden tratar datos en otros países. Confirmar con el abogado/a si hace falta base legal o cláusulas adicionales.
 10. HECHO (borrador): contacto y plazo de 5 días hábiles para solicitudes; al eliminar la cuenta se borra todo lo asociado y los pagos se conservan sin identificar (SQL 99). Confirmar con el abogado/a los tiempos de conservación y copias de seguridad.
-11. Quién puede leer mensajes (equipo de moderación cuando se reportan).
+11. HECHO (borrador): los mensajes directos solo los ven las dos personas; el equipo no los lee; en un reporte ve solo lo que la persona escriba y adjunte. Revisar con el abogado/a si, por la seguridad de menores, conviene poder revisar conversaciones reportadas (hoy no hay forma técnica: la regla de acceso solo permite a emisor y receptor).
 12. HECHO (borrador): privacidad nombra a Replicate para Auri (asistente) y la novela visual. PENDIENTE: confirmar si el secreto GEMINI_API_KEY (segunda revisión con Google Gemini) está activo en Supabase; si lo está, nombrar a Google en la privacidad.
 13. Uso de almacenamiento local (localStorage) y fecha/versión de la política.
 14. Cómo se avisa de los cambios.
