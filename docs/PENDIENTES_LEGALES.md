@@ -18,7 +18,7 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
 
 ## Privacidad
 9. HECHO (borrador): privacidad dice que Supabase está en EE. UU. y que PayPal, OpenAI y Replicate pueden tratar datos en otros países. Confirmar con el abogado/a si hace falta base legal o cláusulas adicionales.
-10. Responsable de datos, cómo ejercer derechos (acceso, corrección, eliminación), tiempos de conservación, qué pasa con pagos y copias al borrar la cuenta.
+10. HECHO (borrador): contacto y plazo de 5 días hábiles para solicitudes; al eliminar la cuenta se borra todo lo asociado y los pagos se conservan sin identificar (SQL 99). Confirmar con el abogado/a los tiempos de conservación y copias de seguridad.
 11. Quién puede leer mensajes (equipo de moderación cuando se reportan).
 12. HECHO (borrador): privacidad nombra a Replicate para Auri (asistente) y la novela visual. PENDIENTE: confirmar si el secreto GEMINI_API_KEY (segunda revisión con Google Gemini) está activo en Supabase; si lo está, nombrar a Google en la privacidad.
 13. Uso de almacenamiento local (localStorage) y fecha/versión de la política.
@@ -27,6 +27,8 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
 ## Menores y edad
 15. Cuentas de 13 a 17 (MIN_AGE = 13): permiso de madre/padre/tutor según país; no se aceptan menores de 13. Es el punto más delicado.
 16. La edad es solo una declaración; valorar algo más fuerte para compras.
+
+20. HECHO (borrador): música en capítulos (embeds de YouTube en modo privacidad mejorada y Spotify, o .mp3 externo): aviso en privacidad y regla en términos de contenido. Riesgo a revisar: enlaces .mp3 de fuentes ilegales; valorar permitir solo YouTube y Spotify.
 
 ## Otros
 17. HECHO (borrador): prevalece el español en los términos generales.
