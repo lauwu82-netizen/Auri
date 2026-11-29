@@ -17,10 +17,10 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
 8. HECHO (borrador): reclamo por correo con obra, enlace, prueba y contacto; revisión humana en hasta 5 días hábiles; la obra se oculta mientras se aclara; se avisa a quien publicó y puede responder; reincidencia puede causar pérdida de la cuenta (sin número fijo). El abogado/a confirma si hace falta un formato tipo DMCA y qué agente designar.
 
 ## Privacidad
-9. Transferencias internacionales (Supabase EE. UU., OpenAI, PayPal, Replicate).
+9. HECHO (borrador): privacidad dice que Supabase está en EE. UU. y que PayPal, OpenAI y Replicate pueden tratar datos en otros países. Confirmar con el abogado/a si hace falta base legal o cláusulas adicionales.
 10. Responsable de datos, cómo ejercer derechos (acceso, corrección, eliminación), tiempos de conservación, qué pasa con pagos y copias al borrar la cuenta.
 11. Quién puede leer mensajes (equipo de moderación cuando se reportan).
-12. IA de imágenes (Replicate: fondos y sprites) y nombrar proveedores.
+12. HECHO (borrador): privacidad nombra a Replicate para Auri (asistente) y la novela visual. PENDIENTE: confirmar si el secreto GEMINI_API_KEY (segunda revisión con Google Gemini) está activo en Supabase; si lo está, nombrar a Google en la privacidad.
 13. Uso de almacenamiento local (localStorage) y fecha/versión de la política.
 14. Cómo se avisa de los cambios.
 
