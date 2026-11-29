@@ -2754,7 +2754,8 @@ const TERMS = `<ol>
 <li><b>Responsabilidad.</b> Eres responsable de tu contenido y de etiquetarlo bien. Una etiqueta incorrecta puede ser motivo de rechazo.</li>
 <li><b>Lectores.</b> Las historias +18 solo se muestran a cuentas que declaren ser mayores de 18 años. Por ahora es una declaración, no una verificación de identidad.</li>
 <li><b>Convivencia.</b> Trata bien a las demás personas: el acoso, el odio y el spam no están permitidos en comentarios ni perfiles. Puedes reportar contenido y bloquear o silenciar cuentas.</li>
-<li><b>Autoría y fanfics.</b> Tus historias siguen siendo tuyas. En los fanfics respeta a quienes crearon el material original y no copies textos ajenos.</li></ol>`;
+<li><b>Autoría y fanfics.</b> Tus historias siguen siendo tuyas. En los fanfics respeta a quienes crearon el material original y no copies textos ajenos.</li>
+<li><b>Permiso para Auri.</b> Tus historias, capítulos, imágenes y textos siguen siendo tuyos. Al publicarlos en Auri nos das un permiso gratuito y no exclusivo, solo para que Auri funcione: alojarlos, mostrarlos a quien tú decidas, recomendarlos dentro de la app, hacer copias técnicas y adaptarlos a la pantalla. Auri no vende tus obras ni las usa para entrenar modelos de IA. El permiso termina cuando borras la obra o tu cuenta; pueden quedar copias de seguridad temporales, y no podemos borrar lo que alguien haya copiado fuera de Auri.</li></ol>`;
 /** Términos generales de uso (BORRADOR: debe revisarlos una persona con formación legal antes de lanzar) */
 const TERMS_GEN = `<ol>
 <li><b>Aceptación y cambios.</b> Al crear una cuenta o usar Auri aceptas estos términos, los de contenido, los de compra (si compras) y la política de privacidad. Podemos actualizarlos; si el cambio es importante te avisaremos dentro de la app. Si sigues usando Auri después del aviso, entendemos que los aceptas.</li>
