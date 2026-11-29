@@ -9,7 +9,7 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
 ## Prioridad alta, antes de cobrar dinero real
 1. Identidad del vendedor: confirmar si basta «Auri, Caracas, Venezuela» o hace falta nombre legal/dirección.
 2. Impuestos (IVA/ventas digitales por país del comprador; Venezuela): consultar a un contador. Vende a cualquier país.
-3. Desistimiento (UE y otros): el reembolso de 7 días «solo si no usaste nada» puede chocar con derechos del consumidor; falta cláusula «sin perjuicio de tus derechos legales» y posible casilla de entrega inmediata.
+3. HECHO (borrador): cláusula de entrega inmediata y «sin perjuicio de tus derechos legales» en términos de compra, y aviso en la casilla de compra. Revisar con abogado si basta una casilla o hacen falta dos.
 4. Saldo de gemas/monedas: caducidad, cierre de la app, prohibición de transferir o vender entre cuentas.
 5. Sprites sorpresa (azar de pago): confirmar por país; hoy se muestran las probabilidades.
 6. Términos generales de uso: aceptación y cambios, reglas de cuenta, suspensión, límite de responsabilidad, ley aplicable y jurisdicción.

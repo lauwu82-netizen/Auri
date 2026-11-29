@@ -3017,4 +3017,5 @@ window.I18N = { en: {
   'Las gemas ya son tuyas.': 'The gems are yours now.',
   'Tu compra también desbloquea para siempre los estilos de tu nombre: 8-bit, cursiva, letras bonitas, elegante y redondita.': 'Your purchase also unlocks your name styles forever: 8-bit, cursive, pretty letters, elegant and rounded.',
   'Soporte, pagos y reembolsos:': 'Support, payments and refunds:',
+  'Pido que mi compra se entregue de inmediato y entiendo que, cuando la ley lo permita, pierdo el derecho a desistir una vez entregada.': 'I ask for my purchase to be delivered immediately and I understand that, where the law allows it, I lose the right to withdraw once it is delivered.',
 } };

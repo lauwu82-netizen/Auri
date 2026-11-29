@@ -2763,7 +2763,8 @@ const TERMS_BUY = `<ol>
 <li><b>Precios y pagos.</b> Los precios se muestran en dólares (USD) e incluyen los impuestos aplicables, si los hay. El pago lo procesa PayPal, que puede cobrar comisiones o aplicar su propia conversión de moneda según tu país. Auri nunca recibe ni guarda los datos de tu tarjeta o de tu cuenta bancaria.</li>
 <li><b>Cosméticos.</b> Los cosméticos que compras con AuriCoins (marcos, formas, skins, mascotas y sprites) son tuyos y se quedan en tu cuenta mientras esta exista.</li>
 <li><b>Sorpresas.</b> Los sprites sorpresa se obtienen al azar. Las probabilidades se muestran antes de comprar. Un resultado al azar no se puede elegir ni cambiar.</li>
-<li><b>Reembolsos.</b> Si ya usaste lo que compraste, no se reembolsa. Se puede reembolsar una compra si no usaste nada de ella y hubo un error de cobro o un cobro doble, y lo pides dentro de los 7 días siguientes. Para pedirlo, usa «Reportar un error» en Acerca de.</li>
+<li><b>Reembolsos.</b> Si ya usaste lo que compraste, no se reembolsa. Se puede reembolsar una compra si no usaste nada de ella y hubo un error de cobro o un cobro doble, y lo pides dentro de los 7 días siguientes. Para pedirlo, usa «Reportar un error» en Acerca de o escribe a ${SUPPORT_EMAIL}. Estas reglas no limitan los derechos que la ley de tu país te dé como consumidor.</li>
+<li><b>Entrega inmediata.</b> Las gemas y monedas se acreditan en tu cuenta en cuanto PayPal confirma el pago. Al comprar pides que se entreguen de inmediato y aceptas que, cuando la ley de tu país lo permita, una vez entregadas pierdes el derecho a desistir de la compra.</li>
 <li><b>Cuentas suspendidas.</b> Si tu cuenta se cierra por incumplir las reglas de Auri, pierdes el saldo de gemas y monedas y no se devuelve.</li>
 <li><b>Disputas.</b> Si abres una disputa o un contracargo en PayPal, podemos retirar lo comprado mientras se resuelve. Te pedimos que nos escribas antes para resolverlo.</li>
 <li><b>Cambios.</b> Los precios, paquetes y ofertas pueden cambiar. Lo que ya compraste no cambia.</li></ol>`;
@@ -7484,7 +7485,7 @@ function buyView(kind) {
   ${SHOP_CAP > 0 ? `<div class="panel buy-cap"><div><span>${t('Compras de este mes')}</span><span>$0 / $${SHOP_CAP}</span></div><span class="ms-bar"><i style="width:0%"></i></span></div>` : ''}
   <div class="pk-grid">${SHOP_PACKS.map(pack).join('')}</div>
   <p class="helper buy-note">${isG ? t('Las gemas compradas son cian y se pueden donar.') : t('Los cosméticos cuestan desde 100 AuriCoins.')}</p>
-  <label class="check-line buy-ok"><input type="checkbox" data-act="buy-ok" ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>.</span></label>
+  <label class="check-line buy-ok"><input type="checkbox" data-act="buy-ok" ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>. ${t('Pido que mi compra se entregue de inmediato y entiendo que, cuando la ley lo permita, pierdo el derecho a desistir una vez entregada.')}</span></label>
   <p class="helper buy-note"><button type="button" class="link-btn" data-act="refund-ask">${t('¿Necesitas un reembolso?')}</button></p></main>`;
 }
 /* ---------- Tienda: cosméticos (precios en AuriCoins; los reales y las ofertas vienen de la tabla shop_items, SQL 92) ---------- */
