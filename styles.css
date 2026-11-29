@@ -5215,3 +5215,10 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .vn-lock::before{content:"";position:absolute;left:3px;top:-8px;width:8px;height:9px;border:2.5px solid hsl(var(--muted-foreground));border-bottom:0;border-radius:6px 6px 0 0;box-sizing:border-box}
 .sh-gacha{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
 .buy-ok{margin:16px 0 4px;padding:12px 14px;border-radius:14px;background:hsl(var(--muted)/.5)}
+
+/* ventanita de compra hecha: crece suave de pequeña a grande (calma, sin rebotes) */
+.buy-done .bd-box{text-align:center;animation:bdIn .55s cubic-bezier(.22,.8,.3,1) both}
+.buy-done .bd-ico{font-size:46px;line-height:1}
+.buy-done .bd-big{font-size:20px;font-weight:700;color:var(--title);margin:6px 0}
+@keyframes bdIn{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+.buy-done .bd-box .button{margin-top:14px}

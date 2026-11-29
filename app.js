@@ -1764,7 +1764,7 @@ const titleText = (e, k) => { const u = getUsers()[e] || {}; return k === 'funda
 const fTitleHTML = e => { const k = titleKey(e); return k ? titleHTML(k, titleText(e, k)) : ''; };
 /* Fuente del nombre de perfil: se desbloquea con una compra real (por ahora solo la Owner la ve) */
 const NAME_FONTS = { retro8: ['8-bit', 'Press+Start+2P'], cursiva: ['Cursiva', 'Dancing+Script:wght@600;700'], bonita: ['Letras bonitas', 'Pacifico'], elegante: ['Elegante', 'Playfair+Display:ital,wght@1,600'], redonda: ['Redondita', 'Fredoka:wght@500;600'] };
-const fontsOf = e => roleOf(e) === 'OWNER' ? Object.keys(NAME_FONTS) : ((getUsers()[e] || {}).nameFonts || []).filter(k => NAME_FONTS[k]);
+const fontsOf = e => (roleOf(e) === 'OWNER' || hasItem(e, 'namefonts')) ? Object.keys(NAME_FONTS) : ((getUsers()[e] || {}).nameFonts || []).filter(k => NAME_FONTS[k]);
 const NF_LOADED = new Set();
 const nfLoad = k => { if (!NAME_FONTS[k] || NF_LOADED.has(k) || !document.head) return; NF_LOADED.add(k); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + NAME_FONTS[k][1] + '&display=swap'; document.head.appendChild(l); };
 const nameFontOf = e => { const k = (getUsers()[e] || {}).nameFont; return k && fontsOf(e).includes(k) ? k : ''; };
@@ -7431,6 +7431,15 @@ function ppSdk() {
   PP_SDK = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(PAYPAL_CLIENT_ID) + '&currency=USD&intent=capture&components=buttons'; sc.onload = () => ok(); sc.onerror = () => { PP_SDK = null; no(new Error('sdk')); }; document.head.appendChild(sc); });
   return PP_SDK;
 }
+/* ventanita de «compra hecha»: aparece suave de pequeña a grande, sin movimiento brusco */
+function buyDone(kind, txt) {
+  const m = document.createElement('div'); m.className = 'modal buy-done';
+  m.innerHTML = `<div class="modal-box bd-box" role="dialog" aria-modal="true"><div class="bd-ico" aria-hidden="true">${kind === 'monedas' ? '🪙' : '💎'}</div><h2>${t('¡Compra hecha!')}</h2>
+  <p class="bd-big">${esc(txt)}</p><p>${kind === 'monedas' ? t('Las monedas ya son tuyas.') : t('Las gemas ya son tuyas.')}</p>
+  <p class="helper">${t('Tu compra también desbloquea para siempre los estilos de tu nombre: 8-bit, cursiva, letras bonitas, elegante y redondita.')}</p><button type="button" class="button" data-x>${t('Listo')}</button></div>`;
+  const close = () => m.remove(); m.querySelector('[data-x]').onclick = close; m.onclick = ev => { if (ev.target === m) close(); };
+  document.body.appendChild(m);
+}
 function payModal(kind, usd) {
   const p = SHOP_PACKS.find(x => x.usd === usd); if (!p) return;
   const n = kind === 'gemas' ? p.g + p.gx : p.c + p.cx, txt = kind === 'gemas' ? t('{n} gemas', { n: fmtN(n) }) : t('{n} AuriCoins', { n: fmtN(n) });
@@ -7446,7 +7455,7 @@ function payModal(kind, usd) {
       onApprove: async d => {
         st.textContent = t('Confirmando tu pago…');
         const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'capture', order_id: d.orderID } });
-        if (r.ok && r.data && r.data.ok) { close(); toast(t('¡Pago recibido! Ya tienes tus compras.')); try { await passRefresh(); } catch (e) { /* se actualiza luego */ } KEEP = true; render(); }
+        if (r.ok && r.data && r.data.ok) { close(); buyDone(kind, txt); try { await passRefresh(); } catch (e) { /* se actualiza luego */ } KEEP = true; render(); }
         else st.textContent = t('No se pudo confirmar el pago. Si PayPal te cobró, escríbenos con «Pedir un reembolso» y lo revisamos.') + ' [' + (r.status || '') + ' ' + ((r.data && (r.data.error || r.data.message)) || '') + ']';
       },
       onCancel: () => { st.textContent = t('Pago cancelado. No se cobró nada.'); },

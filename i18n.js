@@ -3012,4 +3012,8 @@ window.I18N = { en: {
   "Pago cancelado. No se cobró nada.": "Payment cancelled. You were not charged.",
   "No se pudo completar el pago. No se cobró nada o se revisará; inténtalo de nuevo.": "The payment couldn't be completed. Try again.",
   "No se pudo cargar PayPal. Revisa tu conexión e inténtalo de nuevo.": "Couldn't load PayPal. Check your connection and try again.",
+  '¡Compra hecha!': 'Purchase complete!',
+  'Las monedas ya son tuyas.': 'The coins are yours now.',
+  'Las gemas ya son tuyas.': 'The gems are yours now.',
+  'Tu compra también desbloquea para siempre los estilos de tu nombre: 8-bit, cursiva, letras bonitas, elegante y redondita.': 'Your purchase also unlocks your name styles forever: 8-bit, cursive, pretty letters, elegant and rounded.',
 } };
