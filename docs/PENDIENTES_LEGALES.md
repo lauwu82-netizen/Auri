@@ -21,8 +21,8 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
 10. HECHO (borrador): contacto y plazo de 5 días hábiles para solicitudes; al eliminar la cuenta se borra todo lo asociado y los pagos se conservan sin identificar (SQL 99). Confirmar con el abogado/a los tiempos de conservación y copias de seguridad.
 11. HECHO (borrador): los mensajes directos solo los ven las dos personas; el equipo no los lee; en un reporte ve solo lo que la persona escriba y adjunte. Revisar con el abogado/a si, por la seguridad de menores, conviene poder revisar conversaciones reportadas (hoy no hay forma técnica: la regla de acceso solo permite a emisor y receptor).
 12. HECHO (borrador): privacidad nombra a Replicate para Auri (asistente) y la novela visual. PENDIENTE: confirmar si el secreto GEMINI_API_KEY (segunda revisión con Google Gemini) está activo en Supabase; si lo está, nombrar a Google en la privacidad.
-13. Uso de almacenamiento local (localStorage) y fecha/versión de la política.
-14. Cómo se avisa de los cambios.
+13. HECHO (borrador): privacidad explica el almacenamiento local y que no hay cookies de publicidad, y muestra la fecha de última actualización (2026-11-29).
+14. HECHO (borrador): aviso dentro de la app ante cambios importantes. Falta decidir con el abogado/a si hace falta pedir aceptación nueva.
 
 ## Menores y edad
 15. Cuentas de 13 a 17 (MIN_AGE = 13): permiso de madre/padre/tutor según país; no se aceptan menores de 13. Es el punto más delicado.

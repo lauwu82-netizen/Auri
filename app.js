@@ -5053,6 +5053,8 @@ const PRIVACY = `<ol><li><b>Dónde se guardan tus datos.</b> Tu cuenta, historia
 <li><b>Servidores en otros países.</b> Los servidores de Supabase, que guardan tus datos, están en Estados Unidos, y los servicios externos que usa Auri (PayPal, OpenAI y Replicate) pueden tratar datos en otros países. Al usar Auri aceptas que tus datos se traten fuera de tu país.</li>
 <li><b>Qué guardamos.</b> Correo, nombre de usuario, biografía, fotos que subas, tus historias y lo que haces en la app (favoritos, progreso, comentarios, likes, seguidores y mensajes). Las imágenes que subes se guardan en el almacenamiento de Auri y se pueden abrir con su enlace.</li>
 <li><b>Mensajes directos.</b> Tus mensajes directos solo los ven tú y la otra persona; el equipo de Auri no los lee. Si reportas a alguien, el equipo ve lo que tú escribas y adjuntes en el reporte (por ejemplo, capturas). En los chats de menores, la app bloquea automáticamente teléfonos, enlaces, redes sociales y fotos.</li>
+<li><b>Almacenamiento en tu dispositivo.</b> Auri guarda en tu dispositivo datos de tu sesión, tus ajustes y tu progreso de lectura para funcionar. No usamos cookies de publicidad.</li>
+<li><b>Cambios en esta política.</b> Si cambiamos esta política de forma importante, te avisaremos dentro de la app. Arriba figura la fecha de la última actualización.</li>
 <li><b>Anuncios y seguimiento.</b> Auri no muestra anuncios ni te rastrea.</li>
 <li><b>Tus derechos.</b> Puedes exportar tus datos, borrar los de este dispositivo o eliminar tu cuenta desde Ajustes, cuando quieras.</li>
 <li><b>Otras funciones con IA.</b> Para funciones de IA distintas de la moderación (como el asistente para escribir) te avisaremos antes de enviar tus textos a un servicio externo y te pediremos permiso.</li>
@@ -5065,9 +5067,10 @@ const PRIVACY = `<ol><li><b>Dónde se guardan tus datos.</b> Tu cuenta, historia
 <li><b>Música.</b> Las autoras pueden añadir a un capítulo un enlace de YouTube, de Spotify o un archivo .mp3. Cuando alguien reproduce la canción, su dispositivo se conecta a ese servicio (YouTube en modo de privacidad mejorada, Spotify o el sitio del archivo), que puede recibir su dirección IP y aplica su propia política de privacidad. Auri no usa tu cuenta de esas plataformas ni comparte tus datos con ellas.</li>
 <li><b>Contacto.</b> Auri tiene su sede en ${SELLER_PLACE}. Para preguntas sobre tus datos, pedir acceso, corrección o eliminación, o hacer una queja, escribe a ${SUPPORT_EMAIL}. Respondemos en un plazo de hasta 5 días hábiles.</li>
 <li><b>Menores.</b> El contenido +18 es solo para personas adultas, y solo las personas mayores de 18 años pueden comprar; por ahora se basa en una declaración.</li></ol>`;
+const PRIVACY_DATE = '2026-11-29';   // actualízala cada vez que cambie el texto de privacidad
 function showPrivacy() {
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><h2>${t('Política de privacidad')}</h2><div class="terms">${trLegal(PRIVACY)}</div><button class="button" data-act="close-modal" style="width:100%;margin-top:14px">${t('Entendido')}</button></div>`;
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><h2>${t('Política de privacidad')}</h2><p class="helper">${t('Última actualización:')} ${new Date(PRIVACY_DATE + 'T12:00:00').toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' })}</p><div class="terms">${trLegal(PRIVACY)}</div><button class="button" data-act="close-modal" style="width:100%;margin-top:14px">${t('Entendido')}</button></div>`;
   document.body.appendChild(m);
 }
 /* --- Reportes de errores de la app: cualquier cuenta los envía; solo la Owner los ve (Moderación › Errores) --- */
