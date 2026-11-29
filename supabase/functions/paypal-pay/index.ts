@@ -78,6 +78,7 @@ async function run(req: Request, env: Env): Promise<Response> {
       console.error('paypal capture', c.status, JSON.stringify(cj).slice(0, 400));
       return json({ error: 'not_completed' }, 402);
     }
+    if (cap && cap.id) await fetch(`${URL_}/rest/v1/payments?order_id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ capture_id: String(cap.id) }) });   // para poder reembolsar luego
     const r = await fetch(`${URL_}/rest/v1/rpc/pay_credit`, { method: 'POST', headers: H, body: JSON.stringify({ p_order: id }) });
     const rj = r.ok ? await r.json().catch(() => null) : null;
     if (!rj || !rj.ok) { console.error('pay_credit', r.status, JSON.stringify(rj)); return json({ error: 'credit' }, 500); }
