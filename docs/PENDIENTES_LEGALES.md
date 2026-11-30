@@ -3,6 +3,7 @@
 Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa con un abogado/a (textos) y un contador/a (impuestos) antes de abrir pagos reales al público.
 
 ## Hecho
+- Pestaña «💳 Pagos» (solo Owner) en Moderación para ver movimientos sin entrar a Supabase.
 - Contacto del vendedor (sede Caracas, Venezuela; correo de soporte; 5 días hábiles) en términos de compra, privacidad y Acerca de.
 - Precios en USD con impuestos incluidos y nota sobre comisiones/conversión de PayPal (términos de compra).
 

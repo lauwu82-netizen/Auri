@@ -5010,7 +5010,7 @@ function imgrView(key, i) {
 function modView(sub) {
   if (!isStaff()) return `<main class="page">${empty('Sin acceso', 'Solo el equipo de moderación puede entrar aquí.', '<a class="button" href="#/">' + t('Volver') + '</a>')}</main>`;
   const shuf = cfg('modShuffle') !== false, hs = x => { let h = 2166136261; for (const ch of String(x)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };      // orden aleatorio propio de cada persona del equipo (estable al redibujar)
-  const books = pendingBooks().filter(s => inScope(commOf(s.owner))).reverse().map(b => [b, hs(S.user + '|' + b.id)]).sort((a, b) => shuf ? a[1] - b[1] : 0).map(x => x[0]).sort((x, y) => (claimOf(x.id) ? 1 : 0) - (claimOf(y.id) ? 1 : 0)), nr = openReports(), na = openAppeals(), nacc = accRows().filter(a => a.open).length, npo = pendingPosts().length, nb = openBugs(), tabs = commBar() + `<div class="tabs" role="tablist"><a class="tab ${['reports', 'appeals', 'accounts', 'log', 'posts', 'gifts', 'bugs', 'images', 'refunds'].includes(sub) ? '' : 'active'}" href="#/moderation">${t('📚 Libros')} ${redN(books.length)}</a><a class="tab ${sub === 'reports' ? 'active' : ''}" href="#/moderation/reports">${t('🚩 Reportes')} ${redN(nr)}</a><a class="tab ${sub === 'accounts' ? 'active' : ''}" href="#/moderation/accounts">${t('👥 Cuentas')} ${redN(nacc)}</a><a class="tab ${sub === 'images' ? 'active' : ''}" href="#/moderation/images">${t('🖼 Imágenes')} ${redN(imgPending())}</a>${canBan() ? `<a class="tab ${sub === 'posts' ? 'active' : ''}" href="#/moderation/posts">${t('📣 Publicaciones')} ${redN(npo)}</a>` : ''}${canBan() ? `<a class="tab ${sub === 'appeals' ? 'active' : ''}" href="#/moderation/appeals">${t('📨 Apelaciones')} ${redN(na)}</a>` : ''}${isOwner() ? `<a class="tab ${sub === 'refunds' ? 'active' : ''}" href="#/moderation/refunds">${t('💸 Reembolsos')} ${redN(RFD.filter(x => x.status === 'open').length)}</a><a class="tab ${sub === 'bugs' ? 'active' : ''}" href="#/moderation/bugs">${t('🐞 Errores')} ${redN(nb)}</a><a class="tab ${sub === 'gifts' ? 'active' : ''}" href="#/moderation/gifts">${t('🎁 Regalos')}</a><a class="tab ${sub === 'log' ? 'active' : ''}" href="#/moderation/log">${t('📋 Registro')}</a>` : ''}</div>`;
+  const books = pendingBooks().filter(s => inScope(commOf(s.owner))).reverse().map(b => [b, hs(S.user + '|' + b.id)]).sort((a, b) => shuf ? a[1] - b[1] : 0).map(x => x[0]).sort((x, y) => (claimOf(x.id) ? 1 : 0) - (claimOf(y.id) ? 1 : 0)), nr = openReports(), na = openAppeals(), nacc = accRows().filter(a => a.open).length, npo = pendingPosts().length, nb = openBugs(), tabs = commBar() + `<div class="tabs" role="tablist"><a class="tab ${['reports', 'appeals', 'accounts', 'log', 'posts', 'gifts', 'bugs', 'images', 'refunds', 'pagos'].includes(sub) ? '' : 'active'}" href="#/moderation">${t('📚 Libros')} ${redN(books.length)}</a><a class="tab ${sub === 'reports' ? 'active' : ''}" href="#/moderation/reports">${t('🚩 Reportes')} ${redN(nr)}</a><a class="tab ${sub === 'accounts' ? 'active' : ''}" href="#/moderation/accounts">${t('👥 Cuentas')} ${redN(nacc)}</a><a class="tab ${sub === 'images' ? 'active' : ''}" href="#/moderation/images">${t('🖼 Imágenes')} ${redN(imgPending())}</a>${canBan() ? `<a class="tab ${sub === 'posts' ? 'active' : ''}" href="#/moderation/posts">${t('📣 Publicaciones')} ${redN(npo)}</a>` : ''}${canBan() ? `<a class="tab ${sub === 'appeals' ? 'active' : ''}" href="#/moderation/appeals">${t('📨 Apelaciones')} ${redN(na)}</a>` : ''}${isOwner() ? `<a class="tab ${sub === 'refunds' ? 'active' : ''}" href="#/moderation/refunds">${t('💸 Reembolsos')} ${redN(RFD.filter(x => x.status === 'open').length)}</a><a class="tab ${sub === 'pagos' ? 'active' : ''}" href="#/moderation/pagos">${t('💳 Pagos')}</a><a class="tab ${sub === 'bugs' ? 'active' : ''}" href="#/moderation/bugs">${t('🐞 Errores')} ${redN(nb)}</a><a class="tab ${sub === 'gifts' ? 'active' : ''}" href="#/moderation/gifts">${t('🎁 Regalos')}</a><a class="tab ${sub === 'log' ? 'active' : ''}" href="#/moderation/log">${t('📋 Registro')}</a>` : ''}</div>`;
   if (sub === 'images') return imagesView(tabs);
   if (sub === 'reports') return reportsView(tabs);
   if (sub === 'appeals' && canBan()) return appealsView(tabs);
@@ -5018,6 +5018,7 @@ function modView(sub) {
   if (sub === 'posts' && canBan()) return postsView(tabs);
   if (sub === 'bugs' && isOwner()) return bugsView(tabs);
   if (sub === 'refunds' && isOwner()) return refundsView(tabs);
+  if (sub === 'pagos' && isOwner()) return paysView(tabs);
   if (sub === 'log' && isOwner()) return logView(tabs);
   if (sub === 'gifts' && isOwner()) return giftsView(tabs);
   return `<main class="page story-layout">${tabs}<div class="section-head mod-head" style="margin-top:0"><div><span class="eyebrow">${t('🛡 Moderación')}</span><h2 style="margin-top:8px">${t('Libros por revisar')} (${books.length})</h2><p>${t('Una ficha por libro. Toca uno para ver sus capítulos. Los nuevos se aprueban en orden: 1, 2, 3…')}</p>${books.length > 1 ? `<button type="button" class="mod-sorter" data-act="mod-order">${shuf ? t('🎲 Orden aleatorio para ti · cambiar a más recientes') : t('🕒 Más recientes primero · cambiar a orden aleatorio')}</button>` : ''}</div></div>
@@ -5104,6 +5105,28 @@ function refundsView(tabs) {
   return `<main class="page story-layout">${tabs}<div class="section-head" style="margin-top:0"><div><span class="eyebrow">${t('💸 Reembolsos')}</span><h2 style="margin-top:8px">${t('Solicitudes de reembolso')}</h2><p>${t('Al aprobar o rechazar, quien lo pidió recibe un aviso. El dinero se devuelve desde tu cuenta de PayPal.')}</p></div></div>
   <div class="filter-row">${[['open', 'Nuevas (' + n + ')'], ['done', 'Resueltas']].map(([k, nm]) => `<button class="chip ${RFF === k ? 'active' : ''}" data-act="rf-filter" data-id="${k}">${t(nm.replace(/ \(\d+\)/, ''))}${nm.includes('(') ? ' (' + n + ')' : ''}</button>`).join('')}</div>
   ${l.length ? l.map(card).join('') : empty('Nada por aquí', 'Cuando alguien pida un reembolso, aparecerá en esta lista.')}</main>`;
+}
+let PAYS = [], PAYF = 'paid';
+async function sbPayments() {                              // Owner: últimos pagos con el nombre de quien compró
+  const r = await sbApi('/rest/v1/payments?select=order_id,uid,kind,amount,usd,status,created_at,paid_at,shortfall&order=created_at.desc&limit=300'); if (!r.ok || !Array.isArray(r.data)) return false;
+  const ids = [...new Set(r.data.map(x => x.uid).filter(Boolean))], nm = {};
+  if (ids.length) { const p = await sbApi('/rest/v1/profiles?select=id,name,username&id=in.(' + ids.join(',') + ')'); if (p.ok && Array.isArray(p.data)) p.data.forEach(x => { nm[x.id] = x.username ? `${x.name} (@${x.username})` : x.name; }); }
+  PAYS = r.data.map(x => ({ ...x, who: x.uid ? (nm[x.uid] || '—') : '' })); return true;
+}
+function paysView(tabs) {
+  const loc = uiLang() === 'en' ? 'en-US' : 'es', sum = st => PAYS.filter(x => x.status === st).reduce((a, x) => a + x.usd, 0), ym = new Date().toISOString().slice(0, 7);
+  const month = PAYS.filter(x => x.status === 'paid' && String(x.paid_at || '').slice(0, 7) === ym).reduce((a, x) => a + x.usd, 0), nd = PAYS.filter(x => x.status === 'disputed').length;
+  const F = { paid: ['Pagadas', x => x.status === 'paid'], rev: ['Reembolsos y disputas', x => x.status === 'refunded' || x.status === 'disputed'], open: ['Sin pagar', x => x.status === 'created'], all: ['Todas', () => true] };
+  const stN = { paid: 'Pagado', refunded: 'Reembolsado', disputed: 'En disputa', created: 'Sin pagar' }, l = PAYS.filter((F[PAYF] || F.paid)[1]);
+  const stat = (k, v) => `<span><small class="helper">${t(k)}</small><br><b>${esc(v)}</b></span>`;
+  const row = x => `<article class="panel" style="margin-bottom:10px"><div class="bug-top"><span class="pill">${t(stN[x.status] || x.status)}</span><time class="helper">${esc(new Date(x.paid_at || x.created_at).toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</time></div>
+    <p class="bug-text"><b>${fmtN(x.amount)} ${t(x.kind === 'gemas' ? 'gemas' : 'monedas')}</b> · ${x.usd} USD</p>
+    <p class="helper" style="margin:6px 0 0">${esc(x.uid ? x.who : t('Cuenta eliminada'))} · ${t('Pedido')} ${esc(String(x.order_id).slice(0, 8))}${x.shortfall > 0 ? ' · ' + t('Quedaron {n} sin quitar (ya gastadas)', { n: fmtN(x.shortfall) }) : ''}</p></article>`;
+  return `<main class="page story-layout">${tabs}<div class="section-head" style="margin-top:0"><div><span class="eyebrow">${t('💳 Pagos')}</span><h2 style="margin-top:8px">${t('Movimientos de pagos')}</h2><p>${t('Se muestran los últimos 300 movimientos.')}</p></div></div>
+  ${PAYPAL_SANDBOX ? `<p class="helper">${t('PayPal está en modo de pruebas: estos pagos no son dinero real.')}</p>` : ''}
+  <section class="panel" style="margin-bottom:14px"><div style="display:flex;flex-wrap:wrap;gap:10px 24px">${stat('Este mes', month + ' USD')}${stat('Cobrado', sum('paid') + ' USD')}${stat('Reembolsado', sum('refunded') + ' USD')}${stat('En disputa', String(nd))}</div></section>
+  <div class="filter-row">${Object.keys(F).map(k => `<button class="chip ${PAYF === k ? 'active' : ''}" data-act="pay-filter" data-id="${k}">${t(F[k][0])}</button>`).join('')}</div>
+  ${l.length ? l.map(row).join('') : empty('Nada por aquí', 'Cuando haya pagos, aparecerán en esta lista.')}</main>`;
 }
 let RFF = 'open';
 const BUG_DONE = 'Tu reporte de error fue resuelto. ¡Gracias por avisarnos!';
@@ -6661,6 +6684,7 @@ function render() {
   if (nav && from && from.startsWith('/moderation/book/') && !(a === 'moderation' && b === 'book' && c === from.split('/')[3])) releaseClaim(decodeURIComponent(from.split('/')[3] || ''));
   if (nav && a === 'moderation' && b === 'book' && c) claimBook(decodeURIComponent(c));
   if (a === 'moderation' && b === 'refunds' && isOwner()) sbRefunds().then(ch => ch && softRender());
+  if (a === 'moderation' && b === 'pagos' && isOwner()) sbPayments().then(ch => ch && softRender());
   if (a === 'moderation' && b === 'bugs' && isOwner()) { BUG_LAST = Date.now(); sbBugs().then(ch => ch && softRender()); }
   if (nav) { if (a === 'shop' && !String(from).startsWith('/shop')) SHP.t = Date.now(); if (a === 'shop' && b === 'comprar' && from && (!String(from).startsWith('/shop') || String(from).startsWith('/shop/cosmeticos'))) SHOP_BACK = from; PFEDIT = false; EPD = null; SHOWC = !!HLC; LASTP = path; NAVDIR = ''; NOTIF_OPEN = false; SETDEEP = a === 'settings' && !!b && from === '/settings'; }
   if (!S.user && a === 'story' && b) LS.set('auri.next', { p: path, t: Date.now() });                // quien llega por un enlace sin cuenta: se recuerda a qué libro iba, para llevarlo ahí al entrar
@@ -7004,6 +7028,7 @@ document.addEventListener('click', e => {
     privacy: showPrivacy, report: openReport,
     'bug-filter': () => { BUGF = id; KEEP = true; render(); },
     'rf-filter': () => { RFF = id; KEEP = true; render(); },
+    'pay-filter': () => { PAYF = id; KEEP = true; render(); },
     'rf-set': async () => { const card = el.closest('article'), note = card ? card.querySelector('[data-note]').value.trim() : '', r = await sbApi('/rest/v1/refund_requests?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { status: el.dataset.st, note } }); if (!r.ok) return toast(t('No se pudo guardar el cambio. Inténtalo de nuevo.')); await sbRefunds(); KEEP = true; render(); },
     'refund-ask': openRefund,
     'bug-set': async () => { const card = el.closest('.bug-card'), note = card ? card.querySelector('[data-note]').value.trim() : '', e = await bugSet(id, el.dataset.st, note); if (e) return toast(e); KEEP = true; render(); },
@@ -7447,6 +7472,7 @@ function shopTab() {
 }
 const buyOk = () => !!LS.get(uk('buyok'), null);          // aceptación de los términos de compra (fecha en que la marcó)
 /* ---- Pagos con PayPal (por ahora solo Owner y cuentas de prueba). El precio y las gemas los decide el servidor (paypal-pay). ---- */
+const PAYPAL_SANDBOX = true;                  // pon false cuando pases PayPal a modo real (así se quita el aviso del panel de pagos)
 const PAYPAL_CLIENT_ID = 'BAAmtmgcRkyDA_zUNH9CbdBkM4qW-PMXURu-XgWNRS5nLAClHmfcH6T9xa0O0Un3XjYel17rT57fT7hCXI';   // público (el Secret NO va aquí: está en Supabase)
 let PP_SDK = null, PP_ERR = '';
 function ppSdk() {
