@@ -177,6 +177,7 @@ const uName = e => (getUsers()[e] || {}).name || 'Usuario';
 const OWNER_EMAIL = 'aurihistoryapp@gmail.com';
 const SUPPORT_EMAIL = OWNER_EMAIL;                       // correo público de soporte, pagos y reembolsos (cámbialo aquí si usas uno aparte)
 const SELLER_PLACE = 'Caracas, Venezuela';             // sede que se muestra en los textos legales (sin dirección de casa)
+const TERMS_VERSION = '2026-11-29';                   // versión de los términos y la privacidad que se aceptan al registrarse; cámbiala cuando cambie el texto
 const roleOf = e => { e = String(e || '').toLowerCase(); if (e === OWNER_EMAIL && !cloud()) return 'OWNER'; const r = (getUsers()[e] || {}).role; return r === 'OWNER' && cloud() ? 'OWNER' : r === 'ADMIN' ? 'ADMIN' : r === 'MODERATOR' ? 'MODERATOR' : 'USER'; };
 const isOwner = () => !!S.user && roleOf(S.user) === 'OWNER';
 const isMod = () => !!S.user && roleOf(S.user) === 'MODERATOR';
@@ -702,7 +703,7 @@ async function sbMirror() {
   us[email] = { ...old, uid: s.uid, cloud: true, name: pr.name, username: pr.username || old.username || '', community: pr.community === 'en' ? 'en' : 'es', bio: pr.bio || old.bio || '', avatar: pr.avatar || old.avatar || '', banner: pr.banner || old.banner || '',
     role: pr.role, scope: Array.isArray(pr.scope) ? pr.scope : [], frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined,
     birth: pv.birth || old.birth || '', gender: pv.gender || old.gender || '', interests: pv.interests || old.interests || [], onboarded: true,
-    termsAccepted: pr.terms_accepted || old.termsAccepted, created: String(pr.created_at || '').slice(0, 10) || old.created, strikes: old.strikes || [] };
+    termsAccepted: pr.terms_accepted || old.termsAccepted, termsVersion: pr.terms_version || old.termsVersion || '', created: String(pr.created_at || '').slice(0, 10) || old.created, strikes: old.strikes || [] };
   LS.set('auri.users', us);
   if ((!pr.avatar && old.avatar) || (!pr.banner && old.banner) || (!pr.bio && old.bio)) sbProfileSoon();       // la nube estaba vacía: sube lo que ya tenías
   const pc = LS.get('auri.pendingcfg.' + email, null);
@@ -774,7 +775,7 @@ async function cloudLogin(email, pass) {
 }
 async function cloudSignup() {
   const { name, username, email, pass } = PENDING;
-  const r = await sbFetch('/auth/v1/signup', { method: 'POST', body: { email, password: pass, data: { name, username, community: QZ.comm === 'en' ? 'en' : 'es', birth: QZ.birth, gender: QZ.gender, interests: QZ.interests } } });
+  const r = await sbFetch('/auth/v1/signup', { method: 'POST', body: { email, password: pass, data: { name, username, community: QZ.comm === 'en' ? 'en' : 'es', birth: QZ.birth, gender: QZ.gender, interests: QZ.interests, terms_version: TERMS_VERSION } } });
   if (r.net) return { err: t('No hay conexión con el servidor. Inténtalo de nuevo.') };
   if (!r.ok) {
     const c = sbCode(r.data), m = sbMsg(r.data);
@@ -1619,7 +1620,7 @@ async function createAccount() {                       // último paso: se crea 
   }
   const { name, username, email, salt, hash } = PENDING, users = LS.get('auri.users', {});
   if (users[email]) { PENDING = null; QZ = null; go('/register'); return toast(t('Ese correo ya tiene una cuenta.')); }
-  users[email] = { name, username, salt, hash, community: QZ.comm === 'en' ? 'en' : 'es', birth: QZ.birth, gender: QZ.gender, interests: QZ.interests, onboarded: true, termsAccepted: today(), created: today(), role: email === OWNER_EMAIL ? 'OWNER' : 'USER', strikes: [] };
+  users[email] = { name, username, salt, hash, community: QZ.comm === 'en' ? 'en' : 'es', birth: QZ.birth, gender: QZ.gender, interests: QZ.interests, onboarded: true, termsAccepted: today(), termsVersion: TERMS_VERSION, created: today(), role: email === OWNER_EMAIL ? 'OWNER' : 'USER', strikes: [] };
   LS.set('auri.users', users);
   const kept = isGuest() ? adoptGuest(email) : false;
   LS.set('auri.u.' + email + '.cfg', { ...(kept ? LS.get('auri.u.' + email + '.cfg', {}) : {}), showMature: ageOf(QZ.birth) >= 18 && QZ.mature });   // la opción +18 del cuestionario enciende "Mostrar contenido +18"
