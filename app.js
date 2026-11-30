@@ -6749,7 +6749,7 @@ function render() {
   else if (!KEEP) { if (nav) { window.scrollTo(0, 0); if (a === 'story' && c) restoreReadPos(b, +c - 1); } else window.scrollTo(0, keepY); }
   imgGuard(app); chatAuto(); isleSync(); bmApply(false); bioFit(); rfLeft(); KEEP = false; autoGrow(); if (nav) { if (dir === 'swipe') fadeInfo(); else enterView(app, dir); } animateBars(); carInit(); flowInit(); ftInit(); swipeInit(); collageInit(); dmAfter();
   if (nav) autoMusic(a, b, c);
-  if (nav && a === 'story' && c && c !== 'fin') { pcHintOnce(); readingPing(b); viewPing(b); chtStart(b, c); }
+  if (nav && a === 'story' && c && c !== 'fin') { if (S.user && /^\d+$/.test(c)) { const p0 = (S.pos || {})[b], i0 = +c - 1; if (!p0 || p0.idx !== i0) savePos(b, i0, 0); } pcHintOnce(); readingPing(b); viewPing(b); chtStart(b, c); }
   if (nav && a === 'vnr') vnrBoot(b, c);
   if (passOn()) msAll();
   ntMount();
