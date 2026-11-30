@@ -3356,6 +3356,7 @@ const submitBlock = () => W.private ? `<div class="panel" style="margin-top:16px
 const chaptersEntry = () => { const n = W.chapters.length, pend = W.chapters.filter(c => c.status === 'pending').length;
   return `<section class="panel ch-entry"><div><strong>${t('Capítulos')}</strong><div class="helper">${tn(n, '{n} capítulo', '{n} capítulos')}${pend ? ' · ' + t('{n} en revisión', { n: pend }) : ''}. ${t('Cada uno se edita en su propia pantalla.')}</div></div><button class="button secondary" data-act="ch-list">${t('Editar capítulos')}</button></section>`; };
 /** Acceso a la novela visual, dentro del editor del libro (por ahora solo la Owner) */
+const vnEntryNew = () => vnOn() && W.mode !== 'chat' ? `<section class="panel ch-entry"><div><strong>${t('Novela visual')}</strong><div class="helper">${t('Guarda tu libro primero. Después podrás configurar aquí los personajes, sprites y fondos, y también desde la pantalla de capítulos.')}</div></div><button type="button" class="button secondary" disabled>${t('Configurar')}</button></section>` : '';
 const vnEntry = () => vnOn() && W.mode !== 'chat' ? `<section class="panel ch-entry"><div><strong>${t('Novela visual')}</strong><div class="helper">${t('Personajes con sprites, fondos y reacciones para quien lea en este modo.')}</div></div><a class="button secondary" href="#/vn/${esc(W.id)}" data-dir="next">${t('Configurar')}</a></section>` : '';
 /* Paso 1: datos de la historia */
 function infoView(existing) {
@@ -3401,7 +3402,7 @@ function infoView(existing) {
   ${isMinor(getUsers()[S.user]) ? '' : `<div class="toggle-line"><div><strong>${t('Historia +18')}</strong><div class="helper">${t('Actívalo si tiene contenido sugerente o temas para mayores de edad. Una vez publicada, quitar la marca +18 necesita aprobación de moderación.')}</div></div>
   <button type="button" role="switch" class="switch" aria-checked="${W.mature}" data-act="toggle-18" aria-label="${esc(t('Historia +18'))}"></button></div>`}
   </section>
-  <div class="nb-go">${existing ? '<button class="button" data-act="info-save">' + t('Guardar cambios') + '</button>' : '<button class="button" data-act="save-next">' + t('Guardar y siguiente ›') + '</button>'}</div>${existing ? chaptersEntry() + vnEntry() : ''}</main>`;
+  <div class="nb-go">${existing ? '<button class="button" data-act="info-save">' + t('Guardar cambios') + '</button>' : '<button class="button" data-act="save-next">' + t('Guardar y siguiente ›') + '</button>'}</div>${existing ? chaptersEntry() + vnEntry() : vnEntryNew()}</main>`;
 }
 
 /* ---------- NOTAS PRIVADAS: tarjetas por historia, dentro del editor ----------
@@ -3927,6 +3928,7 @@ function chaptersView() {
   <div class="ch-list ch-list-big">${W.chapters.map((c, i) => `<div class="ch-item"><button type="button" class="ch-open ${chKind(c) ? 'ch-special' : ''}" data-act="ch-go" data-cid="${c.id}" aria-label="${esc(t('Abrir capítulo {n}: {title}', { n: chKind(c) ? chLabel(W.chapters, i) : chNumOf(W.chapters, i), title: c.title || t('Sin título') }))}">${cardsSkin() ? `${chapterIndexNumberHTML(chNumOf(W.chapters, i), chKind(c))}<b class="ic-title">${esc(c.title || t('Sin título'))}</b><span class="ic-state">${esc(t(CH_STATUS[c.status || 'draft'] || CH_STATUS.draft))}</span>${chapterIndexArrowHTML()}` : `<b>${chLabel(W.chapters, i)}</b><span class="ic-title">${esc(c.title || t('Sin título'))}</span><i class="ic-state">${CH_MARK[c.status] || ''}</i>`}</button><button type="button" class="icon-btn ch-trash" data-act="ch-trash" data-cid="${c.id}" aria-label="${esc(t('Eliminar {x}', { x: c.title || t('capítulo {n}', { n: i + 1 }) }))}">${TRASH}</button></div>`).join('')}</div>
   ${boostActive(W.id) ? `<p class="notice bst-on" style="margin-top:12px">${t('Impulso activo')} · ${esc(boostLeft(boostActive(W.id)))}</p>` : ''}
   ${!W.chapters.some(c => chKind(c) === 'epilogue') ? `<button type="button" class="button ghost ch-extra" data-act="ch-epi">＋ ${t('Añadir epílogo (opcional)')}</button>` : ''}
+  ${vnEntry()}
   <div class="ch-adds">${hasTicket() && !boostActive(W.id) && publicPrefix(W.chapters).length && !W.private ? `<button type="button" class="button secondary" data-act="bst-open" data-id="${esc(W.id)}">${t('Impulsar con ticket')}</button>` : ''}<button type="button" class="button secondary" data-act="ch-add">＋ ${t('Capítulo {n}', { n: n + 1 })}</button><a class="button secondary" href="#/write/${esc(W.id)}/notes">${t('Notas privadas')}</a></div><button type="button" class="copy-all" data-act="copy-story"><span class="copy-ic" aria-hidden="true"></span>${t('Copiar toda la historia')}</button>${submitBlock()}</main>`;
 }
 

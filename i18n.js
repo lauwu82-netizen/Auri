@@ -3048,4 +3048,5 @@ window.I18N = { en: {
   'Comentarios por párrafo activados.': 'Paragraph comments turned on.',
   'La autoría desactivó los comentarios de este libro.': 'The author turned off comments on this book.',
   'La autoría desactivó los comentarios por párrafo de este libro.': 'The author turned off paragraph comments on this book.',
+  'Guarda tu libro primero. Después podrás configurar aquí los personajes, sprites y fondos, y también desde la pantalla de capítulos.': 'Save your book first. Then you can set up characters, sprites and backgrounds here, and also from the chapters screen.',
 } };
