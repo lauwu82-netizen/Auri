@@ -3039,4 +3039,13 @@ window.I18N = { en: {
   'Quedaron {n} sin quitar (ya gastadas)': '{n} could not be removed (already spent)',
   'Cuando haya pagos, aparecerán en esta lista.': 'When there are payments, they will appear in this list.',
   'monedas': 'coins',
+  'Comentarios del libro': 'Book comments',
+  'Si lo desactivas, nadie puede comentar ni ver los comentarios de este libro. No se borran: si lo vuelves a activar, regresan.': 'If you turn this off, nobody can comment or see the comments on this book. They are not deleted: if you turn it back on, they return.',
+  'Permite comentar un párrafo tocándolo mientras se lee. Desactívalo si prefieres que no haya comentarios dentro del texto.': 'Lets people comment on a paragraph by tapping it while reading. Turn it off if you prefer no comments inside the text.',
+  'Comentarios del libro desactivados.': 'Book comments turned off.',
+  'Comentarios del libro activados.': 'Book comments turned on.',
+  'Comentarios por párrafo desactivados.': 'Paragraph comments turned off.',
+  'Comentarios por párrafo activados.': 'Paragraph comments turned on.',
+  'La autoría desactivó los comentarios de este libro.': 'The author turned off comments on this book.',
+  'La autoría desactivó los comentarios por párrafo de este libro.': 'The author turned off paragraph comments on this book.',
 } };

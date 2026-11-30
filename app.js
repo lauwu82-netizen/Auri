@@ -577,6 +577,7 @@ function toggleLike(s) {
   if (!was) notify(s.owner, 'like', s.id);
 }
 function addComment(s, text, ci) {
+  if (s && s.commentsOff) return toast(t('La autoría desactivó los comentarios de este libro.'));
   const all = G.get('comments', {}), id = Date.now(); (all[s.id] = all[s.id] || []).push({ id, by: S.user, text, date: today(), ...(ci > 0 ? { ch: ci } : {}) });
   G.set('comments', all); notify(s.owner, 'comment', s.id, text.slice(0, 80), `${(ci | 0) + 1}:${id}`);
 }
@@ -808,10 +809,10 @@ const cBack = u => { const h = String(u).replace(/-/g, ''); return parseInt(h.sl
 const remoteKey = uid => 'u-' + uid + '@cloud.auri';
 const hsh = s => { s = String(s); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h + ':' + s.length; };
 const PHASES = ['ongoing', 'paused', 'finished'], CH_ST = ['draft', 'pending', 'rejected', 'approved'];
-const infoSig = l => hsh(JSON.stringify([l.title || '', l.synopsis || '', l.genre || '', l.fandom || '', l.tags || [], l.cover || '', !!l.mature, l.cf || '', ...(l.cfo != null ? ['cfo', l.cfo] : []), l.phase || 'ongoing', l.prev || '', l.useReaderCharacter !== false, !!l.private, ...(l.mode === 'chat' ? ['chat'] : [])]));
+const infoSig = l => hsh(JSON.stringify([l.title || '', l.synopsis || '', l.genre || '', l.fandom || '', l.tags || [], l.cover || '', !!l.mature, l.cf || '', ...(l.cfo != null ? ['cfo', l.cfo] : []), l.phase || 'ongoing', l.prev || '', l.useReaderCharacter !== false, !!l.private, ...(l.mode === 'chat' ? ['chat'] : []), ...(l.commentsOff ? ['cmoff'] : []), ...(l.paraOff ? ['paoff'] : [])]));
 const contSig = c => hsh([c.title || '', c.text || '', c.cover || '', c.music || ''].join('\u0001'));
 const sameCont = (c, r) => (c.title || '') === (r.title || '') && (c.text || '') === (r.text || '') && (c.cover || '') === (r.cover || '') && (c.music || '') === (r.music || '');
-const infoFromRow = r => ({ title: r.title, synopsis: r.synopsis || '', genre: r.genre || '', fandom: r.fandom || '', tags: r.tags || [], warns: Array.isArray(r.warnings) ? r.warnings : [], cover: r.cover || '', mature: !!r.mature, cf: COVER_FRAMES[r.cover_frame] ? r.cover_frame : '', cfo: r.cover_frame_out == null ? undefined : r.cover_frame_out, phase: r.phase || 'ongoing', prev: r.prev ? sBack(r.prev) : '', useReaderCharacter: r.use_reader_character !== false, private: !!r.private, mode: r.mode === 'chat' ? 'chat' : 'trad', vn: !!r.vn, views: r.views | 0 });
+const infoFromRow = r => ({ title: r.title, synopsis: r.synopsis || '', genre: r.genre || '', fandom: r.fandom || '', tags: r.tags || [], warns: Array.isArray(r.warnings) ? r.warnings : [], cover: r.cover || '', mature: !!r.mature, cf: COVER_FRAMES[r.cover_frame] ? r.cover_frame : '', cfo: r.cover_frame_out == null ? undefined : r.cover_frame_out, phase: r.phase || 'ongoing', prev: r.prev ? sBack(r.prev) : '', useReaderCharacter: r.use_reader_character !== false, private: !!r.private, commentsOff: !!r.comments_off, paraOff: !!r.para_off, mode: r.mode === 'chat' ? 'chat' : 'trad', vn: !!r.vn, views: r.views | 0 });
 const day = v => String(v || '').slice(0, 10);
 let SB_BUSY = false, SB_ST, SB_QUIET = false, SB_Q = { all: false, st: false, soc: new Set() };
 function sbStoriesSoon() { if (!cloud() || !sbSes() || SB_QUIET) return; SB_Q.st = true; clearTimeout(SB_ST); SB_ST = setTimeout(() => sbRefresh({ st: true }), 1500); }
@@ -858,10 +859,10 @@ async function sbSyncOwn() {
     const R = cs.get(su);
     if (!R && stS.has(su)) { changed = true; continue; }                      // la borraste en otro lugar
     const row = { id: su, owner: uid, community: comm, title: l.title || '', synopsis: l.synopsis || '', genre: l.genre || '', fandom: l.fandom || '', tags: l.tags || [], cover: l.cover || '', cover_frame: COVER_FRAMES[l.cf] ? l.cf : null, ...(COVER_FRAMES[l.cf] && l.cfo != null ? { cover_frame_out: cfoOf(l) } : {}), mature: !!l.mature,
-      phase: PHASES.includes(l.phase) ? l.phase : 'ongoing', prev: l.prev && sUuid(l.prev) ? sUuid(l.prev) : null, use_reader_character: l.useReaderCharacter !== false, terms: false, ...(l.mode === 'chat' || (R && R.mode === 'chat') ? { mode: l.mode === 'chat' ? 'chat' : 'trad' } : {}), ...(l.private || (R && R.private) ? { private: !!l.private } : {}), ...((l.warns && l.warns.length) || (R && R.warnings && R.warnings.length) ? { warnings: l.warns || [] } : {}) };
+      phase: PHASES.includes(l.phase) ? l.phase : 'ongoing', prev: l.prev && sUuid(l.prev) ? sUuid(l.prev) : null, use_reader_character: l.useReaderCharacter !== false, terms: false, ...(l.mode === 'chat' || (R && R.mode === 'chat') ? { mode: l.mode === 'chat' ? 'chat' : 'trad' } : {}), ...(l.private || (R && R.private) ? { private: !!l.private } : {}), ...(l.commentsOff || (R && R.comments_off) ? { comments_off: !!l.commentsOff } : {}), ...(l.paraOff || (R && R.para_off) ? { para_off: !!l.paraOff } : {}), ...((l.warns && l.warns.length) || (R && R.warnings && R.warnings.length) ? { warnings: l.warns || [] } : {}) };
     if (!R) putS.push(row);
     else if (sigS[su] === infoSig(l)) { const ni = infoFromRow(R); if (infoSig({ ...l, ...ni }) !== infoSig(l)) { Object.assign(l, ni); changed = true; } else if ((l.views | 0) !== ni.views) { l.views = ni.views; changed = true; } }   // no la tocaste: manda la nube (p. ej. cambio de moderación)
-    else { const same = ['title', 'synopsis', 'genre', 'fandom', 'cover', 'phase'].every(k => (R[k] || '') === (row[k] || '')) && !!R.mature === row.mature && JSON.stringify(R.tags || []) === JSON.stringify(row.tags) && (R.prev || null) === row.prev && (R.use_reader_character !== false) === row.use_reader_character && !!R.private === !!l.private && (R.mode === 'chat') === (l.mode === 'chat') && (R.cover_frame || '') === (row.cover_frame || '') && (R.cover_frame_out ?? null) === (row.cover_frame_out ?? null); if (!same) patchS.push(row); }
+    else { const same = ['title', 'synopsis', 'genre', 'fandom', 'cover', 'phase'].every(k => (R[k] || '') === (row[k] || '')) && !!R.mature === row.mature && JSON.stringify(R.tags || []) === JSON.stringify(row.tags) && (R.prev || null) === row.prev && (R.use_reader_character !== false) === row.use_reader_character && !!R.private === !!l.private && !!R.comments_off === !!l.commentsOff && !!R.para_off === !!l.paraOff && (R.mode === 'chat') === (l.mode === 'chat') && (R.cover_frame || '') === (row.cover_frame || '') && (R.cover_frame_out ?? null) === (row.cover_frame_out ?? null); if (!same) patchS.push(row); }
     nSigS[su] = infoSig(l);
     // capítulos
     const mine = new Set();
@@ -3391,6 +3392,10 @@ function infoView(existing) {
   <section class="panel nb-sec nb-tg"><h3 class="nb-h"><b>4</b>${t('Ajustes del libro')}</h3>
   <div class="toggle-line"><div><strong>${t('Tarjeta de personaje lector')}</strong><div class="helper">${t('Reemplaza TN / T/N por el nombre de tu personaje y TA / T/A por su apellido.')}</div></div>
   <button type="button" role="switch" class="switch" aria-checked="${W.useReaderCharacter}" data-act="toggle-tn" aria-label="${esc(t('Usar tarjeta de personaje lector'))}"></button></div>
+  <div class="toggle-line"><div><strong>${t('Comentarios del libro')}</strong><div class="helper">${t('Si lo desactivas, nadie puede comentar ni ver los comentarios de este libro. No se borran: si lo vuelves a activar, regresan.')}</div></div>
+  <button type="button" role="switch" class="switch" aria-checked="${!W.commentsOff}" data-act="toggle-cm" aria-label="${esc(t('Comentarios del libro'))}"></button></div>
+  <div class="toggle-line"><div><strong>${t('Comentarios por párrafo')}</strong><div class="helper">${t('Permite comentar un párrafo tocándolo mientras se lee. Desactívalo si prefieres que no haya comentarios dentro del texto.')}</div></div>
+  <button type="button" role="switch" class="switch" aria-checked="${!W.paraOff}" data-act="toggle-pcm" aria-label="${esc(t('Comentarios por párrafo'))}"></button></div>
   <div class="toggle-line"><div><strong>${t('Historia privada')}</strong><div class="helper">${t('Solo tú la ves: no aparece en Descubrir, búsquedas ni tu perfil público, y no pasa por moderación.')}</div></div>
   <button type="button" role="switch" class="switch" aria-checked="${!!W.private}" data-act="toggle-priv" aria-label="${esc(t('Historia privada'))}"></button></div>
   ${isMinor(getUsers()[S.user]) ? '' : `<div class="toggle-line"><div><strong>${t('Historia +18')}</strong><div class="helper">${t('Actívalo si tiene contenido sugerente o temas para mayores de edad. Una vez publicada, quitar la marca +18 necesita aprobación de moderación.')}</div></div>
@@ -4152,7 +4157,7 @@ function chapterView(cid) {
 }
 /** Lee las historias tal como están guardadas AHORA (moderación puede haber cambiado estados mientras tenías la pantalla abierta) */
 const freshStories = () => LS.get(uk('stories'), []).map(norm);
-const INFO_FIELDS = ['title', 'synopsis', 'genre', 'fandom', 'tags', 'cover', 'mature', 'phase', 'prev', 'useReaderCharacter', 'mode', 'cf', 'cfo'];
+const INFO_FIELDS = ['title', 'synopsis', 'genre', 'fandom', 'tags', 'cover', 'mature', 'phase', 'prev', 'useReaderCharacter', 'mode', 'cf', 'cfo', 'commentsOff', 'paraOff'];
 /** Guarda SOLO los datos generales (título, sinopsis, portada, género, etiquetas…). Parte del libro tal como está guardado: no toca los capítulos
  *  ni su estado de moderación, y no pide capítulos nuevos ni términos. Devuelve true si guardó. */
 function requestUnmature(sid, title) {                  // la autoría pide quitar +18 de una obra ya publicada: queda en Reportes para moderación
@@ -4587,7 +4592,7 @@ function chapterRead(s, N) {
   <button class="read-btn ${read.includes(ch.idx) ? 'done' : ''}" data-act="read" data-id="${esc(s.id)}" data-n="${ch.idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7.5"/></svg>${read.includes(ch.idx) ? t('Leído') : t('Marcar como leído')}</button>
   <div class="nav2">${before ? `<a class="nav-card prev" data-replace data-dir="prev" href="#/story/${esc(s.id)}/${before.idx + 1}"><small>${t('Anterior')}</small><b>${esc(before.title || chDefTitle(s.chapters, before.idx))}</b></a>` : ''}${after ? `<a class="nav-card next" data-replace data-dir="next" href="#/story/${esc(s.id)}/${after.idx + 1}"><small>${t('Siguiente')}</small><b>${esc(after.title || chDefTitle(s.chapters, after.idx))}</b></a>` : ''}</div></div>
   <label class="helper" style="display:flex;align-items:center;gap:8px;margin-top:16px">${t('Ir a')} <select id="ch-sel" class="select" aria-label="${esc(t('Elegir capítulo'))}">${s.chapters.map(c => `<option value="${c.idx + 1}" ${c === ch ? 'selected' : ''}>${read.includes(c.idx) ? '✓ ' : ''}${esc(c.title || chDefTitle(s.chapters, c.idx))}${mine && c.status !== 'approved' ? ` (${t(CH_STATUS[c.status]).toLowerCase()})` : ''}</option>`).join('')}</select></label>
-  <button class="button secondary" style="width:100%;margin-top:14px" data-act="comments">💬 ${SHOWC ? t('Ocultar comentarios') : t('Comentarios ({n})', { n: nc })}</button>${SHOWC ? `<div id="comments">${commentsHTML(s, ch.idx)}</div>` : ''}
+  ${s.commentsOff ? `<p class="helper" style="text-align:center;margin-top:14px">${t('La autoría desactivó los comentarios de este libro.')}</p>` : `<button class="button secondary" style="width:100%;margin-top:14px" data-act="comments">💬 ${SHOWC ? t('Ocultar comentarios') : t('Comentarios ({n})', { n: nc })}</button>${SHOWC ? `<div id="comments">${commentsHTML(s, ch.idx)}</div>` : ''}`}
   <button class="button ghost" style="width:100%;margin-top:18px" ${exit}>${t('Guardar progreso y salir del libro')}</button></footer>${VISIT && VISIT.sid === s.id && VISIT.pos && VISIT.pos.idx > ch.idx ? `<button class="button resume-fab" data-act="resume-read" data-id="${esc(s.id)}">${t('Continuar mi progreso')} · ${t('Cap. {n}', { n: VISIT.pos.idx + 1 })} ›</button>` : ''}</div>`;
 }
 
@@ -6758,12 +6763,13 @@ function pcTap(p) {                                      // tocar un párrafo: s
   const sel = window.getSelection && window.getSelection(); if (sel && String(sel).trim()) return;   // si estás seleccionando texto, no molesta
   const had = p.classList.contains('pc-on'); pcClear(); if (had) return;
   const m = (location.hash || '').match(/^#\/story\/([^/]+)\/(\d+)/); if (!m) return;
-  const sid = decodeURIComponent(m[1]), ci = +m[2] - 1, pi = +p.dataset.pi, n = pcList(sid, ci, pi).length;
+  const sid = decodeURIComponent(m[1]), ci = +m[2] - 1, pi = +p.dataset.pi, st0 = findStory(sid); if (st0 && st0.paraOff) return;
+  const n = pcList(sid, ci, pi).length;
   p.classList.add('pc-on');
   const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-pill'; b.dataset.act = 'pc-open'; b.dataset.pi = pi;
   b.textContent = n ? '💬 ' + tn(n, '{n} comentario', '{n} comentarios') : '💬 ' + t('Comentar'); p.appendChild(b);
 }
-function pcHintOnce() { if (cfg('pcom') !== 'off' && !cfg('pcHint')) { setCfg('pcHint', true); toast(t('Tip: toca un párrafo para comentarlo 💬')); } }
+function pcHintOnce() { const mh = (location.hash || '').match(/^#\/story\/([^/]+)/), sh = mh && findStory(decodeURIComponent(mh[1])); if (sh && sh.paraOff) return; if (cfg('pcom') !== 'off' && !cfg('pcHint')) { setCfg('pcHint', true); toast(t('Tip: toca un párrafo para comentarlo 💬')); } }
 let PCREPLY = null, PCREPPRE = ''; const PCREPOPEN = new Set();       // comentarios de párrafo: hilo en el que respondes · hilos abiertos
 function pcItem(c, s, sub = false, extra = '') {
   const hide = c.spoiler && cfg('spoilers') === 'hide' && c.by !== S.user, mine = c.by === S.user, can = mine || s.owner === S.user || isStaff();
@@ -6800,7 +6806,7 @@ function openParaSheet(pi) {
 }
 function sendParaComment() {
   if (!PCS) return; const s = findStory(PCS.sid), ta = $('#pc-text'), text = ((ta || {}).value || '').trim().slice(0, PC_MAX), spoiler = !!($('#pc-spoil') || {}).checked;
-  if (!s) return; if (!text) return toast(t('Escribe tu comentario.')); if (pcPara(PCS.sid, PCS.ci, PCS.pi) === undefined) return toast(t('Este párrafo ya no existe.'));
+  if (!s) return; if (s.paraOff) return toast(t('La autoría desactivó los comentarios por párrafo de este libro.')); if (!text) return toast(t('Escribe tu comentario.')); if (pcPara(PCS.sid, PCS.ci, PCS.pi) === undefined) return toast(t('Este párrafo ya no existe.'));
   const all = pcAll(), k = pcKey(PCS.sid, PCS.ci, PCS.pi); (all[k] = all[k] || []).push({ id: Date.now() + Math.random().toString(36).slice(2, 5), by: S.user, text, date: today(), spoiler, q: PCS.q });
   G.set('pcom', all); notify(s.owner, 'comment', s.id, spoiler ? '(comentario con spoiler en un párrafo)' : 'en un párrafo: ' + text.slice(0, 70));
   ta.value = ''; const sp = $('#pc-spoil'); if (sp) sp.checked = false; paintPcList(); if (cfg('pcom') === 'dots') { KEEP = true; render(); }
@@ -6885,6 +6891,8 @@ document.addEventListener('click', e => {
       const txt = [W.title, ...W.chapters.map(c => (c.title ? c.title + '\n\n' : '') + (c.text || ''))].filter(x => String(x).trim()).join('\n\n\n');
       toast(await copyText(txt) ? t('Historia copiada') : t('No se pudo copiar.'));
     },
+    'toggle-cm': () => { collect(); W.commentsOff = !W.commentsOff; el.setAttribute('aria-checked', String(!W.commentsOff)); toast(W.commentsOff ? t('Comentarios del libro desactivados.') : t('Comentarios del libro activados.')); },
+    'toggle-pcm': () => { collect(); W.paraOff = !W.paraOff; el.setAttribute('aria-checked', String(!W.paraOff)); toast(W.paraOff ? t('Comentarios por párrafo desactivados.') : t('Comentarios por párrafo activados.')); },
     'toggle-priv': () => { collect(); W.private = !W.private; el.setAttribute('aria-checked', String(!!W.private)); toast(W.private ? t('Historia privada: solo tú la ves.') : t('La historia vuelve a ser pública cuando envíes sus capítulos a revisión.')); },
     'toggle-18': () => { if (isMinor(getUsers()[S.user])) return; collect(); const st = freshStories().find(x => x.id === W.id);
       if (W.mature && st && st.mature && publicPrefix(st.chapters).length && !isStaff()) { el.setAttribute('aria-checked', 'true'); return dialog(t('Quitar +18 de una obra publicada'), t('Para proteger a las personas menores, quitar la marca +18 de una obra ya publicada necesita aprobación de moderación. Seguirá marcada +18 mientras tanto.'), t('Enviar solicitud'), t('Cancelar'), () => toast(requestUnmature(W.id, W.title))); }
