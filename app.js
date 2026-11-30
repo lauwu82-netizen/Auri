@@ -177,7 +177,7 @@ const uName = e => (getUsers()[e] || {}).name || 'Usuario';
 const OWNER_EMAIL = 'aurihistoryapp@gmail.com';
 const SUPPORT_EMAIL = OWNER_EMAIL;                       // correo público de soporte, pagos y reembolsos (cámbialo aquí si usas uno aparte)
 const SELLER_PLACE = 'Caracas, Venezuela';             // sede que se muestra en los textos legales (sin dirección de casa)
-const TERMS_VERSION = '2026-11-29';                   // versión de los términos y la privacidad que se aceptan al registrarse; cámbiala cuando cambie el texto
+const TERMS_VERSION = '2026-11-30';                   // versión de los términos y la privacidad que se aceptan al registrarse; cámbiala cuando cambie el texto
 const roleOf = e => { e = String(e || '').toLowerCase(); if (e === OWNER_EMAIL && !cloud()) return 'OWNER'; const r = (getUsers()[e] || {}).role; return r === 'OWNER' && cloud() ? 'OWNER' : r === 'ADMIN' ? 'ADMIN' : r === 'MODERATOR' ? 'MODERATOR' : 'USER'; };
 const isOwner = () => !!S.user && roleOf(S.user) === 'OWNER';
 const isMod = () => !!S.user && roleOf(S.user) === 'MODERATOR';
@@ -5052,6 +5052,7 @@ const PRIVACY = `<ol><li><b>Dónde se guardan tus datos.</b> Tu cuenta, historia
 <li><b>Servidores en otros países.</b> Los servidores de Supabase, que guardan tus datos, están en Estados Unidos, y los servicios externos que usa Auri (PayPal, OpenAI y Replicate) pueden tratar datos en otros países. Al usar Auri aceptas que tus datos se traten fuera de tu país.</li>
 <li><b>Qué guardamos.</b> Correo, nombre de usuario, biografía, fotos que subas, tus historias y lo que haces en la app (favoritos, progreso, comentarios, likes, seguidores y mensajes). Las imágenes que subes se guardan en el almacenamiento de Auri y se pueden abrir con su enlace.</li>
 <li><b>Mensajes directos.</b> Tus mensajes directos solo los ven tú y la otra persona; el equipo de Auri no los lee. Si reportas a alguien, el equipo ve lo que tú escribas y adjuntes en el reporte (por ejemplo, capturas o los mensajes que elijas enviar). En los chats de menores, la app bloquea automáticamente teléfonos, enlaces, redes sociales y fotos.</li>
+<li><b>Comentarios.</b> Tus comentarios en un libro son visibles para quien pueda ver ese libro. Si la autoría desactiva los comentarios de su libro, se ocultan para el público pero no se borran: el equipo de moderación puede seguir viéndolos para atender reportes, y regresan si la autoría los vuelve a activar.</li>
 <li><b>Almacenamiento en tu dispositivo.</b> Auri guarda en tu dispositivo datos de tu sesión, tus ajustes y tu progreso de lectura para funcionar. No usamos cookies de publicidad.</li>
 <li><b>Cambios en esta política.</b> Si cambiamos esta política de forma importante, te avisaremos dentro de la app. Arriba figura la fecha de la última actualización.</li>
 <li><b>Anuncios y seguimiento.</b> Auri no muestra anuncios ni te rastrea.</li>
@@ -5066,7 +5067,7 @@ const PRIVACY = `<ol><li><b>Dónde se guardan tus datos.</b> Tu cuenta, historia
 <li><b>Música.</b> Las autoras pueden añadir a un capítulo un enlace de YouTube, de Spotify o un archivo .mp3. Cuando alguien reproduce la canción, su dispositivo se conecta a ese servicio (YouTube en modo de privacidad mejorada, Spotify o el sitio del archivo), que puede recibir su dirección IP y aplica su propia política de privacidad. Auri no usa tu cuenta de esas plataformas ni comparte tus datos con ellas.</li>
 <li><b>Contacto.</b> Auri tiene su sede en ${SELLER_PLACE}. Para preguntas sobre tus datos, pedir acceso, corrección o eliminación, o hacer una queja, escribe a ${SUPPORT_EMAIL}. Respondemos en un plazo de hasta 5 días hábiles.</li>
 <li><b>Menores.</b> El contenido +18 es solo para personas adultas, y solo las personas mayores de 18 años pueden comprar; por ahora se basa en una declaración.</li></ol>`;
-const PRIVACY_DATE = '2026-11-29';   // actualízala cada vez que cambie el texto de privacidad
+const PRIVACY_DATE = '2026-11-30';   // actualízala cada vez que cambie el texto de privacidad
 function showPrivacy() {
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><h2>${t('Política de privacidad')}</h2><p class="helper">${t('Última actualización:')} ${new Date(PRIVACY_DATE + 'T12:00:00').toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' })}</p><div class="terms">${trLegal(PRIVACY)}</div><button class="button" data-act="close-modal" style="width:100%;margin-top:14px">${t('Entendido')}</button></div>`;
