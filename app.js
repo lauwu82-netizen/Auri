@@ -702,7 +702,7 @@ async function sbMirror() {
   const pv = (q.ok && Array.isArray(q.data) && q.data[0]) || {};
   const email = String(s.email || pv.email || '').toLowerCase(), us = LS.get('auri.users', {}), old = us[email] || {};
   us[email] = { ...old, uid: s.uid, cloud: true, name: pr.name, username: pr.username || old.username || '', community: pr.community === 'en' ? 'en' : 'es', bio: pr.bio || old.bio || '', avatar: pr.avatar || old.avatar || '', banner: pr.banner || old.banner || '',
-    role: pr.role, scope: Array.isArray(pr.scope) ? pr.scope : [], frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined,
+    role: pr.role, scope: Array.isArray(pr.scope) ? pr.scope : [], vipUntil: pr.vip_until || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined,
     birth: pv.birth || old.birth || '', gender: pv.gender || old.gender || '', interests: pv.interests || old.interests || [], onboarded: true,
     termsAccepted: pr.terms_accepted || old.termsAccepted, termsVersion: pr.terms_version || old.termsVersion || '', created: String(pr.created_at || '').slice(0, 10) || old.created, strikes: old.strikes || [] };
   LS.set('auri.users', us);
@@ -1002,7 +1002,7 @@ async function sbPullPublic() {                           // trae las obras de o
   for (const o of owners) {
     const pr = prof.find(x => x.id === o); if (!pr) continue; const key = remoteKey(o), old = us[key] || {};
     us[key] = { ...old, uid: o, cloud: true, remote: true, name: pr.name, username: pr.username || '', community: pr.community === 'en' ? 'en' : 'es', bio: pr.bio || '', avatar: pr.avatar || '', banner: pr.banner || '', role: pr.role || 'USER', scope: Array.isArray(pr.scope) ? pr.scope : [],
-      frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || old.created, strikes: old.strikes || [] };
+      vipUntil: pr.vip_until || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || old.created, strikes: old.strikes || [] };
     const list = [];
     for (const r of stories.filter(x => x.owner === o)) {
       const pubs = (pubBy.get(r.id) || []), wk = (wkBy.get(r.id) || []), cmap = new Map();
@@ -1174,7 +1174,7 @@ async function sbSyncSocial(only) {
 function sbPseudo(pr, old) {                                   // copia local de la cuenta de otra persona (sin datos privados)
   old = old || {};
   return { ...old, uid: pr.id, cloud: true, remote: true, name: pr.name, username: pr.username || '', community: pr.community === 'en' ? 'en' : 'es', bio: pr.bio || '', avatar: pr.avatar || '', banner: pr.banner || '', role: pr.role || 'USER', scope: Array.isArray(pr.scope) ? pr.scope : [],
-    frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || old.created, strikes: old.strikes || [] };
+    vipUntil: pr.vip_until || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || old.created, strikes: old.strikes || [] };
 }
 const SOC_G = { 'auri.likes': ['likes'], 'auri.follows': ['follows'], 'auri.comments': ['comments', 'comment_likes'], 'auri.pcom': ['pcom', 'pcom_likes'], 'auri.subs': ['subscriptions'] };
 let SB_SOC_T;
@@ -1410,7 +1410,7 @@ function softRender(force) {
   KEEP = true; render();
 }
 let MOD_BUSY = false, MOD_LAST = 0, MOD_PROF = 0;
-const modSig = () => { const us = LS.get('auri.users', {}), o = {}; for (const k in us) { const u = us[k]; if (u && (u.remote || k === S.user)) o[k] = [u.role, u.scope, u.frameWorn, u.frameSel, u.frameTop, u.pet, u.petF, u.ftitle, u.titleSel, u.titles, u.items, u.nameFont, u.sealAdj, u.bows, u.skins, u.strikes, u.ban, u.modSince, u.admSince]; } return JSON.stringify([o, G.get('reports', []), G.get('appeals', []), G.get('gifts', []), G.get('modlog', [])]); };
+const modSig = () => { const us = LS.get('auri.users', {}), o = {}; for (const k in us) { const u = us[k]; if (u && (u.remote || k === S.user)) o[k] = [u.role, u.scope, u.frameWorn, u.frameSel, u.frameTop, u.pet, u.petF, u.ftitle, u.titleSel, u.titles, u.items, u.vipUntil, u.nameFont, u.sealAdj, u.bows, u.skins, u.strikes, u.ban, u.modSince, u.admSince]; } return JSON.stringify([o, G.get('reports', []), G.get('appeals', []), G.get('gifts', []), G.get('modlog', [])]); };
 async function sbSyncMod(force) {
   if (!modCloud()) return false;
   if (MOD_BUSY) return false; MOD_BUSY = true; MOD_LAST = Date.now();
@@ -1430,7 +1430,7 @@ async function sbSyncMod(force) {
     const need = [me]; if (force || Date.now() - MOD_PROF > 600000) { MOD_PROF = Date.now(); for (const key in us) if (us[key] && us[key].remote && us[key].uid) need.push(us[key].uid); }
     for (let i = 0; i < need.length; i += 80) {
       const pr = await sbApi('/rest/v1/profiles?select=*&id=in.(' + need.slice(i, i + 80).join(',') + ')');
-      if (pr.ok && Array.isArray(pr.data)) pr.data.forEach(p => { const key = ids.key(p.id); if (key && us[key]) us[key] = { ...us[key], role: p.role, scope: Array.isArray(p.scope) ? p.scope : [], frameWorn: !!p.frame_worn, frameSel: p.frame_sel == null ? undefined : p.frame_sel, hideLists: !!p.hide_lists, frameTop: !!p.frame_top, pet: p.pet || '', petF: p.pet_f || '', ftitle: p.ftitle || '', titleSel: p.title_sel == null ? undefined : p.title_sel, titles: Array.isArray(p.titles) ? p.titles : [], items: Array.isArray(p.items) ? p.items : [], badgesShown: Array.isArray(p.badges_shown) ? p.badges_shown : null, nameFont: p.name_font || '', sealAdj: p.seal_adj && typeof p.seal_adj === 'object' ? p.seal_adj : undefined, bows: Array.isArray(p.bows) ? p.bows : [], skins: Array.isArray(p.skins) ? p.skins : [], collab: !!p.collab, showReading: !!p.show_reading, modSince: p.mod_since || undefined, admSince: p.adm_since || undefined }; });
+      if (pr.ok && Array.isArray(pr.data)) pr.data.forEach(p => { const key = ids.key(p.id); if (key && us[key]) us[key] = { ...us[key], role: p.role, scope: Array.isArray(p.scope) ? p.scope : [], vipUntil: p.vip_until || undefined, frameWorn: !!p.frame_worn, frameSel: p.frame_sel == null ? undefined : p.frame_sel, hideLists: !!p.hide_lists, frameTop: !!p.frame_top, pet: p.pet || '', petF: p.pet_f || '', ftitle: p.ftitle || '', titleSel: p.title_sel == null ? undefined : p.title_sel, titles: Array.isArray(p.titles) ? p.titles : [], items: Array.isArray(p.items) ? p.items : [], badgesShown: Array.isArray(p.badges_shown) ? p.badges_shown : null, nameFont: p.name_font || '', sealAdj: p.seal_adj && typeof p.seal_adj === 'object' ? p.seal_adj : undefined, bows: Array.isArray(p.bows) ? p.bows : [], skins: Array.isArray(p.skins) ? p.skins : [], collab: !!p.collab, showReading: !!p.show_reading, modSince: p.mod_since || undefined, admSince: p.adm_since || undefined }; });
     }
     LS.set('auri.users', us);
     if (ap) G.set('appeals', ap.map(x => ({ id: x.id, user: k(x.user_id), banDate: x.ban_date, ban: { reason: x.ban_reason || '', by: k(x.ban_by), until: x.ban_until || null }, text: x.text, imgs: x.imgs || [], date: day(x.created_at), status: x.status, handledBy: k(x.handled_by), handledDate: day(x.handled_at), note: x.note || '' })));
@@ -1760,7 +1760,8 @@ const titleText = (e, k) => { const u = getUsers()[e] || {}; return k === 'funda
 const fTitleHTML = e => { const k = titleKey(e); return k ? titleHTML(k, titleText(e, k)) : ''; };
 /* Fuente del nombre de perfil: se desbloquea con una compra real (por ahora solo la Owner la ve) */
 const NAME_FONTS = { retro8: ['8-bit', 'Press+Start+2P'], cursiva: ['Cursiva', 'Dancing+Script:wght@600;700'], bonita: ['Letras bonitas', 'Pacifico'], elegante: ['Elegante', 'Playfair+Display:ital,wght@1,600'], redonda: ['Redondita', 'Fredoka:wght@500;600'] };
-const fontsOf = e => (roleOf(e) === 'OWNER' || hasItem(e, 'namefonts')) ? Object.keys(NAME_FONTS) : ((getUsers()[e] || {}).nameFonts || []).filter(k => NAME_FONTS[k]);
+const vipOn = e => roleOf(e) === 'OWNER' || (() => { const v = (getUsers()[e] || {}).vipUntil; return !!v && new Date(v).getTime() > Date.now(); })();   // VIP vigente (la Owner siempre, para probar)
+const fontsOf = e => vipOn(e) ? Object.keys(NAME_FONTS) : ((getUsers()[e] || {}).nameFonts || []).filter(k => NAME_FONTS[k]);
 const NF_LOADED = new Set();
 const nfLoad = k => { if (!NAME_FONTS[k] || NF_LOADED.has(k) || !document.head) return; NF_LOADED.add(k); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + NAME_FONTS[k][1] + '&display=swap'; document.head.appendChild(l); };
 const nameFontOf = e => { const k = (getUsers()[e] || {}).nameFont; return k && fontsOf(e).includes(k) ? k : ''; };
@@ -2024,7 +2025,7 @@ async function sbSearchUsers() {                         // trae de Supabase a l
   const us = LS.get('auri.users', {}), me = sbSes() && sbSes().uid; let ch = false;
   r.data.filter(p => p.id !== me).forEach(pr => { const key = remoteKey(pr.id), old = us[key];
     const n = { ...(old || {}), uid: pr.id, cloud: true, remote: true, name: pr.name, username: pr.username || '', community: pr.community === 'en' ? 'en' : 'es', bio: pr.bio || '', avatar: pr.avatar || '', banner: pr.banner || '', role: pr.role || 'USER', scope: Array.isArray(pr.scope) ? pr.scope : [],
-      frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || (old || {}).created, strikes: (old || {}).strikes || [] };
+      vipUntil: pr.vip_until || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || (old || {}).created, strikes: (old || {}).strikes || [] };
     if (JSON.stringify(old) !== JSON.stringify(n)) { us[key] = n; ch = true; } });
   if (ch) { LS.set('auri.users', us); const l = $('#list'); if (l && SM === 'users') l.innerHTML = usersList(); }
 }
@@ -2774,6 +2775,7 @@ const TERMS_BUY = `<ol>
 <li><b>Cosméticos.</b> Los cosméticos que compras con AuriCoins (marcos, formas, skins, mascotas y sprites) son tuyos y se quedan en tu cuenta mientras esta exista.</li>
 <li><b>Sorpresas.</b> Los sprites sorpresa se obtienen al azar. Las probabilidades se muestran antes de comprar. Un resultado al azar no se puede elegir ni cambiar.</li>
 <li><b>Reembolsos.</b> Si ya usaste lo que compraste, no se reembolsa. Se puede reembolsar una compra si no usaste nada de ella y hubo un error de cobro o un cobro doble, y lo pides dentro de los 7 días siguientes. Para pedirlo, usa «Reportar un error» en Acerca de o escribe a ${SUPPORT_EMAIL}. Estas reglas no limitan los derechos que la ley de tu país te dé como consumidor.</li>
+<li><b>VIP.</b> El VIP se paga por un periodo (semanal, mensual o anual) y no se renueva solo. Empieza al confirmarse el pago y, si compras antes de que venza, los días se suman. Los beneficios que dependen de tenerlo, como los estilos del nombre, se pausan al vencer y vuelven si renuevas. Los beneficios del VIP pueden cambiar y su precio puede subir para nuevas compras.</li>
 <li><b>Entrega inmediata.</b> Las gemas y monedas se acreditan en tu cuenta en cuanto PayPal confirma el pago. Al comprar pides que se entreguen de inmediato y aceptas que, cuando la ley de tu país lo permita, una vez entregadas pierdes el derecho a desistir de la compra.</li>
 <li><b>Cuentas suspendidas.</b> Si tu cuenta se cierra por incumplir las reglas de Auri, pierdes el saldo de gemas y monedas y no se devuelve.</li>
 <li><b>Disputas.</b> Si abres una disputa o un contracargo en PayPal, podemos retirar lo comprado mientras se resuelve. Te pedimos que nos escribas antes para resolverlo.</li>
@@ -5906,7 +5908,7 @@ function editProfileView() {
     ${titlesOf(S.user).length ? `<button type="button" class="ep-row" data-act="titles"><span><b>${t('Título')}</b><small>${titleKey(S.user) ? esc(titleText(S.user, titleKey(S.user))) : t('Ninguno')}</small></span><i aria-hidden="true">›</i></button>` : ''}
     ${founderRow()}
     ${badgesOf(S.user).length ? `<button type="button" class="ep-row" data-act="badges-pick"><span><b>${t('Insignias')}</b><small>${tn(badgesPick(S.user).length, '{n} visible', '{n} visibles')}</small></span><i aria-hidden="true">›</i></button>` : ''}
-    ${fontsOf(S.user).length ? `<button type="button" class="ep-row" data-act="nfont"><span><b>${t('Fuente del nombre')}</b><small>${nameFontOf(S.user) ? t(NAME_FONTS[nameFontOf(S.user)][0]) : t('Clásica')}</small></span><i aria-hidden="true">›</i></button>` : ''}
+    ${fontsOf(S.user).length ? `<button type="button" class="ep-row" data-act="nfont"><span><b>${t('Fuente del nombre')}</b><small>${nameFontOf(S.user) ? t(NAME_FONTS[nameFontOf(S.user)][0]) : t('Clásica')}</small></span><i aria-hidden="true">›</i></button>` : passOn() ? `<a class="ep-row" href="#/shop/vip"><span><b>${t('Fuente del nombre')}</b><small>${t('Solo con VIP')}</small></span><i aria-hidden="true">›</i></a>` : ''}
     ${isOwner() || u.petF || ['cupida', 'cupido', 'diablillo', 'pinguino'].some(k => hasItem(S.user, 'pet:' + k)) ? `<button type="button" class="ep-row" data-act="pets"><span><b>${t('Mascota 8-bit')}</b><small>${PETS[u.pet] ? t(PETS[u.pet][0]) : t('Ninguna')}</small></span><i aria-hidden="true">›</i></button>` : ''}
     <h3 class="ep-h">${EPI.shield}<span>${t('Privacidad')}</span></h3>
     <div class="ep-card ep-sw">${sw('showOnline', cfg('showOnline') !== false, 'Mostrar conexión', 'Un punto verde junto a tu nombre cuando estás conectada o conectado.')}${sw('hideLists', !!u.hideLists, 'Ocultar mis listas', 'Nadie más ve quién te sigue ni a quién sigues. Los números siguen visibles.')}${sw('showReading', !!u.showReading, 'Mostrar lo que leo', 'En tu perfil aparece el libro que estás leyendo ahora (solo libros públicos y no +18). Está apagado por defecto.')}</div>
@@ -7185,7 +7187,7 @@ document.addEventListener('click', e => {
     'shop-item': () => shopSheet(id),
     'sprite-gacha': () => spriteGacha(),
     'buy-ok': () => { LS.set(uk('buyok'), el.checked ? new Date().toISOString() : null); KEEP = true; render(); },
-    'shop-buy': () => { if (!buyOk()) { toast(t('Marca que eres mayor de 18 años y aceptas los términos de compra.')); const c = document.querySelector('.buy-ok'); if (c) c.scrollIntoView({ block: 'center' }); return; } if (!passOn()) { toast(t('Los pagos todavía no están activos. Pronto podrás comprar aquí.')); return; } const [pk, us] = String(el.dataset.id || '').split(':'); payModal(pk === 'monedas' ? 'monedas' : 'gemas', +us); },
+    'shop-buy': () => { if (!buyOk()) { toast(t('Marca que eres mayor de 18 años y aceptas los términos de compra.')); const c = document.querySelector('.buy-ok'); if (c) c.scrollIntoView({ block: 'center' }); return; } if (!passOn()) { toast(t('Los pagos todavía no están activos. Pronto podrás comprar aquí.')); return; } const [pk, us] = String(el.dataset.id || '').split(':'); if (pk === 'vip') payModal('vip', 0, us); else payModal(pk === 'monedas' ? 'monedas' : 'gemas', +us); },
     'ms-track': () => { MS.track = id === 'writer' ? 'writer' : 'reader'; KEEP = true; render(); },
     'amb-lock': () => toast('Este ambiente estará disponible pronto con el pase.'),
     'sep-lock': () => toast('Este diseño estará disponible pronto en la tienda.'),
@@ -7438,6 +7440,7 @@ const shIcon = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none"
 function shopView(tab, sub) {
   if (!passOn()) return `<main class="page">${empty('Aquí pronto habrá algo nuevo', 'La tienda y los pases todavía no están abiertos.')}</main>`;
   if (tab === 'comprar') return buyView(sub);
+  if (tab === 'vip') return vipView();
   if (tab === 'cosmeticos') return catView(sub);
   tab = ['tienda', 'pases', 'misiones'].includes(tab) ? tab : 'misiones'; msAll();
   const tabs = [['tienda', 'Tienda'], ['pases', 'Pases'], ['misiones', 'Misiones']];
@@ -7479,7 +7482,7 @@ function shopTab() {
   ${offers.length ? `<div class="sh-cgrid">${offers.map(shCard).join('')}</div>` : `<div class="panel sh-empty"><span class="sh-ti">${shSvg('tag')}</span><span>${t('Aún no hay ofertas esta semana.')}</span></div>`}
   <div class="section-head sh-sec"><div><h2>${t('Cosméticos')}</h2></div></div>
   <div class="sh-tiles">${SHOP_CATS.map(([k, n, ic]) => `<a class="sh-tile" href="#/shop/cosmeticos/${k}"><span class="sh-ti">${shSvg(ic)}</span><span class="sh-tx"><b>${t(n)}</b><small>${k === 'sprites' ? t('Al azar · 100 AuriCoins') : t('{n} cosméticos', { n: all.filter(x => x.cat === k).length })}</small></span></a>`).join('')}</div>
-  <div class="sh-vip">${tile('vip', 'VIP mensual')}</div>`;
+  <div class="sh-vip"><a class="sh-tile" href="#/shop/vip"><span class="sh-ti">${shSvg('vip')}</span><span class="sh-tx"><b>VIP</b><small>${vipOn(S.user) && !isOwner() ? t('Activo hasta {d}', { d: vipDate(S.user) }) : t('Semanal, mensual o anual')}</small></span></a></div>`;
 }
 const buyOk = () => !!LS.get(uk('buyok'), null);          // aceptación de los términos de compra (fecha en que la marcó)
 /* ---- Pagos con PayPal (por ahora solo Owner y cuentas de prueba). El precio y las gemas los decide el servidor (paypal-pay). ---- */
@@ -7495,15 +7498,16 @@ function ppSdk() {
 /* ventanita de «compra hecha»: aparece suave de pequeña a grande, sin movimiento brusco */
 function buyDone(kind, txt) {
   const m = document.createElement('div'); m.className = 'modal buy-done';
-  m.innerHTML = `<div class="modal-box bd-box" role="dialog" aria-modal="true"><div class="bd-ico" aria-hidden="true">${kind === 'monedas' ? '🪙' : '💎'}</div><h2>${t('¡Compra hecha!')}</h2>
-  <p class="bd-big">${esc(txt)}</p><p>${kind === 'monedas' ? t('Las monedas ya son tuyas.') : t('Las gemas ya son tuyas.')}</p>
-  <p class="helper">${t('Tu compra también desbloquea para siempre los estilos de tu nombre: 8-bit, cursiva, letras bonitas, elegante y redondita.')}</p><button type="button" class="button" data-x>${t('Listo')}</button></div>`;
+  m.innerHTML = `<div class="modal-box bd-box" role="dialog" aria-modal="true"><div class="bd-ico" aria-hidden="true">${kind === 'monedas' ? '🪙' : kind === 'vip' ? '👑' : '💎'}</div><h2>${t('¡Compra hecha!')}</h2>
+  <p class="bd-big">${esc(txt)}</p><p>${kind === 'monedas' ? t('Las monedas ya son tuyas.') : kind === 'vip' ? t('Tu VIP ya está activo.') : t('Las gemas ya son tuyas.')}</p>
+  ${kind === 'vip' ? `<p class="helper">${t('Ya puedes usar los estilos de tu nombre: 8-bit, cursiva, letras bonitas, elegante y redondita. Duran mientras tengas VIP.')}</p>` : ''}<button type="button" class="button" data-x>${t('Listo')}</button></div>`;
   const close = () => m.remove(); m.querySelector('[data-x]').onclick = close; m.onclick = ev => { if (ev.target === m) close(); };
   document.body.appendChild(m);
 }
-function payModal(kind, usd) {
-  const p = SHOP_PACKS.find(x => x.usd === usd); if (!p) return;
-  const n = kind === 'gemas' ? p.g + p.gx : p.c + p.cx, txt = kind === 'gemas' ? t('{n} gemas', { n: fmtN(n) }) : t('{n} AuriCoins', { n: fmtN(n) });
+function payModal(kind, usd, plan) {
+  const vp = kind === 'vip' ? VIP_PLANS.find(x => x.id === plan) : null, p = SHOP_PACKS.find(x => x.usd === usd); if (kind === 'vip' ? !vp : !p) return;
+  if (vp) usd = vp.usd;
+  const n = vp ? 0 : kind === 'gemas' ? p.g + p.gx : p.c + p.cx, txt = vp ? t(vp.name) : kind === 'gemas' ? t('{n} gemas', { n: fmtN(n) }) : t('{n} AuriCoins', { n: fmtN(n) });
   const m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-x aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Pagar con PayPal')}</h2>
   <p>${esc(txt)} · <b>$${usd} USD</b></p><p class="helper" data-st>${t('Cargando PayPal…')}</p><div data-pp style="min-height:60px;margin-top:10px"></div><p class="helper">${t('El pago lo procesa PayPal. Auri no ve ni guarda los datos de tu tarjeta.')}</p></div>`;
@@ -7512,7 +7516,7 @@ function payModal(kind, usd) {
   ppSdk().then(() => {
     st.textContent = '';
     window.paypal.Buttons({ style: { layout: 'vertical', shape: 'rect', label: 'pay' },
-      createOrder: async () => { const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'create', kind, usd, consent: true } }); if (!r.ok || !r.data || !r.data.id) { PP_ERR = 'crear orden: ' + (r.status || '') + ' ' + ((r.data && ((r.data.error || r.data.message || r.data.msg) + (r.data.detail ? ' · ' + r.data.detail : ''))) || (r.net ? 'sin conexión' : '')); throw new Error('create'); } return r.data.id; },
+      createOrder: async () => { const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'create', kind, usd, plan, consent: true } }); if (!r.ok || !r.data || !r.data.id) { PP_ERR = 'crear orden: ' + (r.status || '') + ' ' + ((r.data && ((r.data.error || r.data.message || r.data.msg) + (r.data.detail ? ' · ' + r.data.detail : ''))) || (r.net ? 'sin conexión' : '')); throw new Error('create'); } return r.data.id; },
       onApprove: async d => {
         st.textContent = t('Confirmando tu pago…');
         const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'capture', order_id: d.orderID } });
@@ -7522,6 +7526,22 @@ function payModal(kind, usd) {
       onCancel: () => { st.textContent = t('Pago cancelado. No se cobró nada.'); },
       onError: e => { st.textContent = t('No se pudo completar el pago. No se cobró nada o se revisará; inténtalo de nuevo.') + (PP_ERR ? ' [' + PP_ERR + ']' : e && e.message ? ' [' + e.message + ']' : ''); PP_ERR = ''; } }).render(m.querySelector('[data-pp]'));
   }).catch(() => { st.textContent = t('No se pudo cargar PayPal. Revisa tu conexión e inténtalo de nuevo.'); });
+}
+const VIP_PLANS = [{ id: 'semana', name: 'VIP semanal', usd: 1.5, days: 7, per: 'por 7 días' }, { id: 'mes', name: 'VIP mensual', usd: 4, days: 30, per: 'por 30 días' }, { id: 'anio', name: 'VIP anual', usd: 35, days: 365, per: 'por 365 días' }];   // el servidor (paypal-pay) tiene los mismos precios y decide
+const vipDate = e => { const v = (getUsers()[e] || {}).vipUntil; return v ? new Date(v).toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
+function vipView() {
+  const back = SHOP_BACK ? '#' + SHOP_BACK : '#/shop/tienda', own = isOwner(), on = vipOn(S.user), mo = VIP_PLANS[1].usd * 12;
+  const plan = p => `<div class="pk vip-pl${p.id === 'anio' ? ' best' : ''}">${p.id === 'anio' ? `<span class="pk-bn top">${t('Ahorras {n}%', { n: Math.round((1 - p.usd / mo) * 100) })}</span>` : ''}
+    <div class="pk-am">${t(p.name)}</div><div class="helper">${t(p.per)}</div>
+    <button type="button" class="pk-btn" data-act="shop-buy" data-id="vip:${p.id}" aria-label="${esc(t('Comprar {n} por {p} dólares', { n: t(p.name), p: p.usd }))}">$${p.usd}</button></div>`;
+  return `<main class="page shop buy"><a class="back" href="${esc(back)}">‹ ${t('Volver')}</a>
+  <div class="section-head shop-head"><div><h1>VIP</h1><p>${own ? t('Tu cuenta Owner siempre tiene VIP para poder probarlo.') : on ? t('VIP activo hasta {d}', { d: vipDate(S.user) }) : t('Aún no tienes VIP.')}</p></div></div>
+  <div class="panel"><h3>${t('Qué incluye')}</h3><ul class="vip-list"><li>${t('Estilos para tu nombre: 8-bit, cursiva, letras bonitas, elegante y redondita. Duran mientras tengas VIP.')}</li>
+  <li>${t('Próximamente: chatear con el bot de una historia al terminarla.')}</li></ul></div>
+  <div class="pk-grid">${VIP_PLANS.map(plan).join('')}</div>
+  <p class="helper buy-note">${t('El VIP no se renueva solo: pagas un periodo y, cuando termina, decides si compras otro. Si compras antes de que venza, los días se suman. Los estilos del nombre se pausan al vencer (se guarda el que tenías puesto) y vuelven si renuevas.')}</p>
+  <label class="check-line buy-ok"><input type="checkbox" data-act="buy-ok" ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>. ${t('Pido que mi compra se entregue de inmediato y entiendo que, cuando la ley lo permita, pierdo el derecho a desistir una vez entregada.')}</span></label>
+  <p class="helper buy-note"><button type="button" class="link-btn" data-act="refund-ask">${t('¿Necesitas un reembolso?')}</button></p></main>`;
 }
 function buyView(kind) {
   kind = kind === 'monedas' ? 'monedas' : 'gemas'; shopWallet();
@@ -7867,8 +7887,8 @@ function vnPick() {                                      // elegir el sprite del
   });
 }
 async function passRefresh() {                           // refresca objetos, títulos, premios y billetera
-  const s = sbSes(), pf = s ? await sbApi('/rest/v1/profiles?select=titles,items&id=eq.' + s.uid) : null;
-  if (pf && pf.ok && pf.data && pf.data[0]) { const us = getUsers(); if (us[S.user]) { us[S.user].titles = Array.isArray(pf.data[0].titles) ? pf.data[0].titles : []; us[S.user].items = Array.isArray(pf.data[0].items) ? pf.data[0].items : []; G.set('users', us); } }
+  const s = sbSes(), pf = s ? await sbApi('/rest/v1/profiles?select=titles,items,vip_until&id=eq.' + s.uid) : null;
+  if (pf && pf.ok && pf.data && pf.data[0]) { const us = getUsers(); if (us[S.user]) { us[S.user].titles = Array.isArray(pf.data[0].titles) ? pf.data[0].titles : []; us[S.user].items = Array.isArray(pf.data[0].items) ? pf.data[0].items : []; us[S.user].vipUntil = pf.data[0].vip_until || undefined; G.set('users', us); } }
   await Promise.all([msAll(true), walletLoad()]); KEEP = true; render();
 }
 const vnTag = e => RARITY[e.rarity] && RARITY[e.rarity][1] ? `<small class="vn-rar ${RARITY[e.rarity][1]}">${t(RARITY[e.rarity][0])}</small>` : '';

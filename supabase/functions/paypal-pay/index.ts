@@ -18,6 +18,11 @@ export const PACKS: Record<number, { gemas: number; monedas: number }> = {
   25: { gemas: 750, monedas: 1500 }, 50: { gemas: 1550, monedas: 3100 }, 100: { gemas: 3250, monedas: 6500 },
 };
 
+/** Planes VIP: precio en USD y días que dura (pago único por periodo, sin renovación automática). Debe coincidir con VIP_PLANS de la app. */
+export const VIP: Record<string, { usd: number; days: number; name: string }> = {
+  semana: { usd: 1.5, days: 7, name: 'VIP semanal' }, mes: { usd: 4, days: 30, name: 'VIP mensual' }, anio: { usd: 35, days: 365, name: 'VIP anual' },
+};
+
 let LAST = '';   // motivo del último fallo con PayPal (sin claves), para poder mostrarlo
 async function token(env: Env, base: string): Promise<string | null> {
   const r = await fetch(base + '/v1/oauth2/token', { method: 'POST', headers: { Authorization: 'Basic ' + btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
@@ -39,7 +44,7 @@ async function run(req: Request, env: Env): Promise<Response> {
   const ur = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: ANON, Authorization: req.headers.get('Authorization') || '' } });
   if (!ur.ok) return json({ error: 'auth' }, 401);
   const user = await ur.json();
-  let body: { action?: string; kind?: string; usd?: number; consent?: boolean; order_id?: string } = {};
+  let body: { action?: string; kind?: string; plan?: string; usd?: number; consent?: boolean; order_id?: string } = {};
   try { body = await req.json(); } catch { return json({ error: 'body' }, 400); }
   const H = { apikey: SVC, Authorization: 'Bearer ' + SVC, 'Content-Type': 'application/json' };
 
@@ -49,13 +54,14 @@ async function run(req: Request, env: Env): Promise<Response> {
   if (prof.role !== 'OWNER' && !(prof.items || []).includes('tester:store')) return json({ error: 'closed' }, 403);
 
   if (body.action === 'create') {
-    const kind = body.kind === 'monedas' ? 'monedas' : body.kind === 'gemas' ? 'gemas' : '', usd = Number(body.usd), pack = PACKS[usd];
-    if (!kind || !pack) return json({ error: 'pack' }, 400);
+    const isVip = body.kind === 'vip', plan = isVip ? VIP[String(body.plan || '')] : null;
+    const kind = isVip ? 'vip' : body.kind === 'monedas' ? 'monedas' : body.kind === 'gemas' ? 'gemas' : '', usd = isVip && plan ? plan.usd : Number(body.usd), pack = isVip ? null : PACKS[usd];
+    if (!kind || (isVip ? !plan : !pack)) return json({ error: 'pack' }, 400);
     if (body.consent !== true) return json({ error: 'consent' }, 400);
     const tk = await token(env, base); if (!tk) return json({ error: 'paypal', detail: LAST }, 502);
-    const amount = pack[kind];
+    const amount = isVip && plan ? plan.days : pack![kind as 'gemas' | 'monedas'];
     const o = await fetch(base + '/v2/checkout/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ amount: { currency_code: 'USD', value: usd.toFixed(2) }, description: kind === 'gemas' ? `Auri: ${amount} AuriGems` : `Auri: ${amount} AuriCoins` }] }) });
+      body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ amount: { currency_code: 'USD', value: usd.toFixed(2) }, description: kind === 'vip' && plan ? `Auri: ${plan.name}` : kind === 'gemas' ? `Auri: ${amount} AuriGems` : `Auri: ${amount} AuriCoins` }] }) });
     if (!o.ok) { const tx = await o.text(); console.error('paypal create', o.status, tx); let nm = ''; try { const j = JSON.parse(tx); nm = String(j.name || '') + ' ' + String(j.message || '') + ' ' + JSON.stringify((j.details || []).map((d: { issue?: string }) => d.issue)); } catch { nm = ''; } return json({ error: 'paypal', detail: `orden ${o.status} ${nm}`.slice(0, 300) }, 502); }
     const oj = await o.json();
     const ins = await fetch(URL_ + '/rest/v1/payments', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ order_id: oj.id, uid: user.id, kind, usd, amount, consent_at: new Date().toISOString() }) });
