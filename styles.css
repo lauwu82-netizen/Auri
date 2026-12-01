@@ -5226,3 +5226,13 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 
 .vip-list{margin:8px 0 0;padding-left:18px;display:grid;gap:8px;font-size:14px;line-height:1.5}
 .vip-pl{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+
+/* VIP: color del nombre y mini insignia (corona) al lado; todo estático */
+[data-vc=morado]{--vc:#8b5cf6}[data-vc=rosa]{--vc:#ec4899}[data-vc=azul]{--vc:#3b82f6}[data-vc=verde]{--vc:#10b981}[data-vc=dorado]{--vc:#d9a229}[data-vc=rojo]{--vc:#ef4444}
+[data-vc]{color:var(--vc)!important}
+[data-vc]::after{content:"";display:inline-block;width:.62em;height:.62em;margin-left:.35em;vertical-align:.04em;background:var(--vc);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 8l4 4 5-7 5 7 4-4-2 11H5L3 8z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 8l4 4 5-7 5 7 4-4-2 11H5L3 8z'/%3E%3C/svg%3E") center/contain no-repeat}
+.vc-prev-w{text-align:center;margin:12px 0;font-size:24px}
+.vc-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vc-opt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:12px;border:1.5px solid var(--line,#8884);background:transparent;color:inherit;cursor:pointer}
+.vc-opt i{width:26px;height:26px;border-radius:50%;background:var(--vc)}
+.vc-opt.on{border-color:var(--vc);box-shadow:0 0 0 1px var(--vc) inset}

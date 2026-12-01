@@ -3067,4 +3067,11 @@ window.I18N = { en: {
   "por 7 días": "for 7 days",
   "por 30 días": "for 30 days",
   "por 365 días": "for 365 days",
+  "¡VIP comprado!": "VIP purchased!",
+  "Elige el color de tu nombre. Puedes cambiarlo cuando quieras desde Editar perfil.": "Choose the color of your name. You can change it anytime from Edit profile.",
+  "Color del nombre": "Name color",
+  "Cambia el color de tu nombre en el perfil.": "Change the color of your name on your profile.",
+  "Equipar": "Equip",
+  "Color guardado": "Color saved",
+  "Dorado": "Gold",
 } };
