@@ -1,4 +1,4 @@
--- Recompensas diarias: gratis para todas las cuentas habilitadas (1/4 de gema morada + 10 XP) y premium para el VIP (2 gemas cian).
+-- Recompensas diarias: gratis para todas las cuentas habilitadas (un dia 1/4 de gema morada y al siguiente 10 XP, se alternan) y premium para el VIP (2 gemas cian).
 -- Racha: sigue si reclamas dentro de 2 dias (1 dia de gracia). Cada 10 dias de racha: 3 gemas moradas. Cada 15: un sprite al azar.
 -- Ademas, comprar VIP regala gemas cian (semanal 10, mensual 20, anual 100); un reembolso las quita.
 -- El dia cambia a las 00:00 UTC (igual que las misiones diarias).
@@ -35,6 +35,7 @@ begin
     $q$prem_ready$q$, coalesce(vip, false) and (d.uid is null or d.prem_day is distinct from today),
     $q$vip$q$, coalesce(vip, false),
     $q$streak$q$, case when d.uid is null or d.last_day is null or today - d.last_day > 2 then 0 else d.streak end,
+    $q$next_kind$q$, case when ((case when d.uid is null or d.last_day is null or today - d.last_day > 2 then 0 else d.streak end) + 1) % 2 = 1 then $q$gems$q$ else $q$xp$q$ end,
     $q$total$q$, coalesce(d.total, 0));
 end $fn$;
 revoke all on function public.daily_state() from public, anon;
@@ -43,7 +44,7 @@ grant execute on function public.daily_state() to authenticated;
 create or replace function public.daily_claim(p_premium boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $fn$
 declare me uuid := auth.uid(); today date := (now() at time zone $q$utc$q$)::date; d public.daily_rewards; vip boolean; open_ boolean;
-        s public.pass_seasons; st int; pq int := 1; got_xp int := 0; its text[]; spr text;
+        s public.pass_seasons; st int; pq int := 0; got_xp int := 0; its text[]; spr text;
 begin
   if me is null then raise exception $q$Inicia sesion$q$; end if;
   select (role = $q$OWNER$q$ or $q$tester:store$q$ = any(coalesce(items, array[]::text[]))) into open_ from public.profiles where id = me;
@@ -64,6 +65,7 @@ begin
 
   if d.last_day = today then raise exception $q$Ya reclamaste la recompensa de hoy$q$; end if;
   st := case when d.last_day is not null and today - d.last_day <= 2 then d.streak + 1 else 1 end;
+  if st % 2 = 1 then pq := 1; end if;                       -- dias impares: 1/4 de gema morada; dias pares: 10 XP
   if st % 10 = 0 then pq := pq + 12; end if;
   if st % 15 = 0 then
     select items into its from public.profiles where id = me for update;
@@ -75,10 +77,12 @@ begin
       perform set_config($q$auri.bypass$q$, $q$0$q$, true);
     end if;
   end if;
-  update public.wallets set purple = purple + pq, updated_at = now() where uid = me;
-  insert into public.gem_ledger (uid, kind, delta, reason, ref) values (me, $q$purple$q$, pq, $q$recompensa diaria$q$, $q$daily:$q$ || today::text || $q$:$q$ || st::text);
+  if pq > 0 then
+    update public.wallets set purple = purple + pq, updated_at = now() where uid = me;
+    insert into public.gem_ledger (uid, kind, delta, reason, ref) values (me, $q$purple$q$, pq, $q$recompensa diaria$q$, $q$daily:$q$ || today::text || $q$:$q$ || st::text);
+  end if;
   select * into s from public.pass_seasons where today between starts and ends order by starts desc limit 1;
-  if found then
+  if st % 2 = 0 and found then
     insert into public.mission_claims (uid, mission_id, period, season, xp) values (me, $q$dr_r$q$, today::text, s.id, 10), (me, $q$dr_w$q$, today::text, s.id, 10) on conflict do nothing;
     got_xp := 10;
   end if;

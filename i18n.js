@@ -3096,4 +3096,7 @@ window.I18N = { en: {
   "+2 AuriGems cian": "+2 cyan AuriGems",
   "gemas moradas": "purple gems",
   "¡Y un sprite nuevo!": "And a new sprite!",
+  "Mañana: {x}": "Tomorrow: {x}",
+  "10 XP para tu pase": "10 XP for your pass",
+  "¼ de gema morada": "¼ purple gem",
 } };

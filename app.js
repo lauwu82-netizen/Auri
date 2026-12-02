@@ -7724,10 +7724,11 @@ function msLevel(st) {
   return `<div class="panel ms-lv"><div class="ms-lv-h"><b>${t('Nivel {n}', { n: st.level })}</b><span>${esc(st.season.name)} · ${t('{n} días', { n: Math.max(0, Math.ceil((new Date(st.season.ends + 'T23:59:59Z') - Date.now()) / 864e5)) })}</span></div><span class="ms-bar big"><i style="width:${Math.round(Math.min(1, got / span) * 100)}%"></i></span><small class="helper">${st.next == null ? t('¡Nivel máximo!') : t('{a} de {b} XP para el nivel {n}', { a: st.xp - st.floor, b: st.next - st.floor, n: st.level + 1 })}</small></div>`;
 }
 const DR_LOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+const drKind = () => DR && DR.next_kind === 'xp' ? t('10 XP para tu pase') : t('¼ de gema morada');   // un día gema y al siguiente XP
 function drCard() {
   if (!DR) return '';
   const n = DR.streak || 0, a = 10 - (n % 10), b = 15 - (n % 15);
-  const free = `<div class="dr-box"><b>${t('Recompensa diaria')}</b><span class="dr-rw">${t('¼ de gema morada y 10 XP')}</span>${DR.free_ready ? `<button type="button" class="button sm" data-act="dr-claim" data-id="free">${t('Reclamar')}</button>` : `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`}</div>`;
+  const free = `<div class="dr-box"><b>${t('Recompensa diaria')}</b><span class="dr-rw">${DR.free_ready ? drKind() : t('Mañana: {x}', { x: drKind() })}</span>${DR.free_ready ? `<button type="button" class="button sm" data-act="dr-claim" data-id="free">${t('Reclamar')}</button>` : `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`}</div>`;
   const prem = DR.vip ? `<div class="dr-box prem"><b>${t('Recompensa diaria premium')}</b><span class="dr-rw">${t('2 AuriGems cian')}</span>${DR.prem_ready ? `<button type="button" class="button sm" data-act="dr-claim" data-id="prem">${t('Reclamar')}</button>` : `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`}</div>`
     : `<a class="dr-box prem lock" href="#/shop/vip"><b>${DR_LOCK} ${t('Recompensa diaria premium')}</b><span class="dr-rw">${t('2 AuriGems cian al día')}</span><small class="helper">${t('Desbloquea el VIP para recibir esta recompensa')}</small></a>`;
   return `<div class="section-head"><div><h2>${t('Recompensas diarias')}</h2><p>${n ? t('Racha: {n} días', { n }) + ' · ' : ''}${t('Con 1 día de gracia: si te saltas un día, la racha sigue.')}</p></div></div>
@@ -7739,7 +7740,7 @@ async function drClaim(prem) {
   if (!r.ok || !r.data || !r.data.ok) { toast((r.data && (r.data.message || r.data.error)) || t('No se pudo reclamar. Inténtalo de nuevo.')); return; }
   const d = r.data, bits = [];
   if (d.premium) bits.push(t('+2 AuriGems cian'));
-  else { bits.push('+' + qFmt(d.purple_q) + ' ' + t('gemas moradas')); if (d.xp) bits.push('+' + d.xp + ' XP'); if (d.sprite) bits.push(t('¡Y un sprite nuevo!')); }
+  else { if (d.purple_q) bits.push('+' + qFmt(d.purple_q) + ' ' + t('gemas moradas')); if (d.xp) bits.push('+' + d.xp + ' XP'); if (d.sprite) bits.push(t('¡Y un sprite nuevo!')); }
   toast(bits.join(' · ')); try { await msAll(true); await walletLoad(); } catch (e) { /* se actualiza luego */ } KEEP = true; render();
 }
 function missionsTab() {
