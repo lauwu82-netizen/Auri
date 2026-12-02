@@ -3074,4 +3074,8 @@ window.I18N = { en: {
   "Equipar": "Equip",
   "Color guardado": "Color saved",
   "Dorado": "Gold",
+  "Fuente y color del nombre": "Name font and color",
+  "Cambia la letra y el color de tu nombre en el perfil.": "Change the font and color of your name on your profile.",
+  "Fuente": "Font",
+  "Color": "Color",
 } };

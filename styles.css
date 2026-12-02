@@ -5236,3 +5236,4 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .vc-opt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:12px;border:1.5px solid var(--line,#8884);background:transparent;color:inherit;cursor:pointer}
 .vc-opt i{width:26px;height:26px;border-radius:50%;background:var(--vc)}
 .vc-opt.on{border-color:var(--vc);box-shadow:0 0 0 1px var(--vc) inset}
+.vc-h{margin:14px 0 8px;font-size:13px;opacity:.75;font-weight:600}
