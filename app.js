@@ -7213,6 +7213,7 @@ document.addEventListener('click', e => {
     'sprite-gacha': () => spriteGacha(),
     'buy-ok': () => { LS.set(uk('buyok'), el.checked ? new Date().toISOString() : null); KEEP = true; render(); },
     'shop-buy': () => { if (!buyOk()) { toast(t('Marca que eres mayor de 18 años y aceptas los términos de compra.')); const c = document.querySelector('.buy-ok'); if (c) c.scrollIntoView({ block: 'center' }); return; } if (!passOn()) { toast(t('Los pagos todavía no están activos. Pronto podrás comprar aquí.')); return; } const [pk, us] = String(el.dataset.id || '').split(':'); if (pk === 'vip') payModal('vip', 0, us); else payModal(pk === 'monedas' ? 'monedas' : 'gemas', +us); },
+    'dr-claim': () => drClaim(id === 'prem'),
     'ms-track': () => { MS.track = id === 'writer' ? 'writer' : 'reader'; KEEP = true; render(); },
     'amb-lock': () => toast('Este ambiente estará disponible pronto con el pase.'),
     'sep-lock': () => toast('Este diseño estará disponible pronto en la tienda.'),
@@ -7399,6 +7400,7 @@ window.addEventListener('scroll', () => {                         // barra de av
    El servidor decide el progreso a partir de lo que de verdad pasó (likes, comentarios, lecturas, vistas...).
    Aquí solo se muestra y se avisa. SQL: 38_misiones_pases.sql */
 const passOn = () => !!S.user && !isGuest() && hasItem(S.user, 'tester:store') && cloud() && !!sbSes();   // por ahora: la Owner y las cuentas de prueba a las que ella les dio acceso
+let DR = null;                                          // recompensas diarias: { free_ready, prem_ready, vip, streak, total }
 let MS = { reader: null, writer: null, rw: { reader: [], writer: [] }, at: 0, busy: false, track: 'reader' }, CHT = { k: '', t: 0, sent: true, tm: 0 };
 const lvXp = n => n <= 1 ? 0 : 100 * (n - 1) + 25 * ((n - 1) * (n - 2) / 2);
 const MS_TIER = { easy: 'Fácil', mid: 'Media', hard: 'Difícil' };
@@ -7407,6 +7409,7 @@ async function msAll(force) {
   MS.busy = true; MS.at = Date.now(); const fresh = [];
   try {
     for (const tr of ['reader', 'writer']) { const r = await sbApi('/rest/v1/rpc/mission_state', { method: 'POST', body: { p_track: tr } }); if (r.ok && r.data && typeof r.data === 'object') { MS[tr] = r.data; fresh.push(...(r.data.new || [])); } const rw = await sbApi('/rest/v1/rpc/pass_state', { method: 'POST', body: { p_track: tr } }); if (rw.ok && Array.isArray(rw.data)) MS.rw[tr] = rw.data; }
+    const dr = await sbApi('/rest/v1/rpc/daily_state', { method: 'POST', body: {} }); if (dr.ok && dr.data && typeof dr.data === 'object') DR = dr.data;
   } catch (e) { /* sin conexión: se reintenta después */ }
   MS.busy = false;
   if (fresh.length) msNotify(fresh);
@@ -7552,18 +7555,21 @@ function payModal(kind, usd, plan) {
       onError: e => { st.textContent = t('No se pudo completar el pago. No se cobró nada o se revisará; inténtalo de nuevo.') + (PP_ERR ? ' [' + PP_ERR + ']' : e && e.message ? ' [' + e.message + ']' : ''); PP_ERR = ''; } }).render(m.querySelector('[data-pp]'));
   }).catch(() => { st.textContent = t('No se pudo cargar PayPal. Revisa tu conexión e inténtalo de nuevo.'); });
 }
-const VIP_PLANS = [{ id: 'semana', name: 'VIP semanal', usd: 1.5, days: 7, per: 'por 7 días' }, { id: 'mes', name: 'VIP mensual', usd: 4, days: 30, per: 'por 30 días' }, { id: 'anio', name: 'VIP anual', usd: 35, days: 365, per: 'por 365 días' }];   // el servidor (paypal-pay) tiene los mismos precios y decide
+const VIP_PLANS = [{ id: 'semana', name: 'VIP semanal', usd: 1.5, days: 7, per: 'por 7 días', bonus: 10 }, { id: 'mes', name: 'VIP mensual', usd: 4, days: 30, per: 'por 30 días', bonus: 20 }, { id: 'anio', name: 'VIP anual', usd: 35, days: 365, per: 'por 365 días', bonus: 100 }];   // bonus = gemas cian de regalo al comprar (el servidor tiene los mismos números: _vip_bonus)   // el servidor (paypal-pay) tiene los mismos precios y decide
 const vipDate = e => { const v = (getUsers()[e] || {}).vipUntil; return v ? new Date(v).toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 function vipView() {
   const back = SHOP_BACK ? '#' + SHOP_BACK : '#/shop/tienda', own = isOwner(), on = vipOn(S.user), mo = VIP_PLANS[1].usd * 12;
-  const plan = p => `<div class="pk vip-pl${p.id === 'anio' ? ' best' : ''}">${p.id === 'anio' ? `<span class="pk-bn top">${t('Ahorras {n}%', { n: Math.round((1 - p.usd / mo) * 100) })}</span>` : ''}
-    <div class="pk-am">${t(p.name)}</div><div class="helper">${t(p.per)}</div>
+  const plan = p => `<div class="vip-pl${p.id === 'anio' ? ' best' : ''}">${p.id === 'anio' ? `<span class="vip-save">${t('Ahorras {n}%', { n: Math.round((1 - p.usd / mo) * 100) })}</span>` : ''}
+    <div class="vip-nm">${t(p.name)}</div><div class="helper">${t(p.per)}</div>
+    <p class="vip-gain">${t('Hasta {n} AuriGems cian: {d} reclamando la recompensa premium todos los días + {b} de regalo al comprar.', { n: p.days * 2 + p.bonus, d: p.days * 2, b: p.bonus })}</p>
     <button type="button" class="pk-btn" data-act="shop-buy" data-id="vip:${p.id}" aria-label="${esc(t('Comprar {n} por {p} dólares', { n: t(p.name), p: p.usd }))}">$${p.usd}</button></div>`;
   return `<main class="page shop buy"><a class="back" href="${esc(back)}">‹ ${t('Volver')}</a>
   <div class="section-head shop-head"><div><h1>VIP</h1><p>${own ? t('Tu cuenta Owner siempre tiene VIP para poder probarlo.') : on ? t('VIP activo hasta {d}', { d: vipDate(S.user) }) : t('Aún no tienes VIP.')}</p></div></div>
   <div class="panel"><h3>${t('Qué incluye')}</h3><ul class="vip-list"><li>${t('Estilos para tu nombre: 8-bit, cursiva, letras bonitas, elegante y redondita. Duran mientras tengas VIP.')}</li>
+  <li>${t('Recompensa diaria premium: 2 AuriGems cian al día, además de la recompensa gratis que ya tienes.')}</li>
+  <li>${t('Color del nombre y una corona al lado, que todos ven.')}</li>
   <li>${t('Próximamente: chatear con el bot de una historia al terminarla.')}</li></ul></div>
-  <div class="pk-grid">${VIP_PLANS.map(plan).join('')}</div>
+  <div class="vip-grid">${VIP_PLANS.map(plan).join('')}</div>
   <p class="helper buy-note">${t('El VIP no se renueva solo: pagas un periodo y, cuando termina, decides si compras otro. Si compras antes de que venza, los días se suman. Los estilos del nombre se pausan al vencer (se guarda el que tenías puesto) y vuelven si renuevas.')}</p>
   <label class="check-line buy-ok"><input type="checkbox" data-act="buy-ok" ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>. ${t('Pido que mi compra se entregue de inmediato y entiendo que, cuando la ley lo permita, pierdo el derecho a desistir una vez entregada.')}</span></label>
   <p class="helper buy-note"><button type="button" class="link-btn" data-act="refund-ask">${t('¿Necesitas un reembolso?')}</button></p></main>`;
@@ -7717,12 +7723,31 @@ function msLevel(st) {
   const span = st.next == null ? 1 : st.next - st.floor, got = st.next == null ? 1 : st.xp - st.floor;
   return `<div class="panel ms-lv"><div class="ms-lv-h"><b>${t('Nivel {n}', { n: st.level })}</b><span>${esc(st.season.name)} · ${t('{n} días', { n: Math.max(0, Math.ceil((new Date(st.season.ends + 'T23:59:59Z') - Date.now()) / 864e5)) })}</span></div><span class="ms-bar big"><i style="width:${Math.round(Math.min(1, got / span) * 100)}%"></i></span><small class="helper">${st.next == null ? t('¡Nivel máximo!') : t('{a} de {b} XP para el nivel {n}', { a: st.xp - st.floor, b: st.next - st.floor, n: st.level + 1 })}</small></div>`;
 }
+const DR_LOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+function drCard() {
+  if (!DR) return '';
+  const n = DR.streak || 0, a = 10 - (n % 10), b = 15 - (n % 15);
+  const free = `<div class="dr-box"><b>${t('Recompensa diaria')}</b><span class="dr-rw">${t('¼ de gema morada y 10 XP')}</span>${DR.free_ready ? `<button type="button" class="button sm" data-act="dr-claim" data-id="free">${t('Reclamar')}</button>` : `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`}</div>`;
+  const prem = DR.vip ? `<div class="dr-box prem"><b>${t('Recompensa diaria premium')}</b><span class="dr-rw">${t('2 AuriGems cian')}</span>${DR.prem_ready ? `<button type="button" class="button sm" data-act="dr-claim" data-id="prem">${t('Reclamar')}</button>` : `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`}</div>`
+    : `<a class="dr-box prem lock" href="#/shop/vip"><b>${DR_LOCK} ${t('Recompensa diaria premium')}</b><span class="dr-rw">${t('2 AuriGems cian al día')}</span><small class="helper">${t('Desbloquea el VIP para recibir esta recompensa')}</small></a>`;
+  return `<div class="section-head"><div><h2>${t('Recompensas diarias')}</h2><p>${n ? t('Racha: {n} días', { n }) + ' · ' : ''}${t('Con 1 día de gracia: si te saltas un día, la racha sigue.')}</p></div></div>
+  <div class="dr-grid">${free}${prem}</div>
+  <p class="helper dr-streak">${t('A los 10 días de racha: 3 gemas moradas (faltan {a}). A los 15: un sprite al azar (faltan {b}).', { a, b })}</p>`;
+}
+async function drClaim(prem) {
+  const r = await sbApi('/rest/v1/rpc/daily_claim', { method: 'POST', body: { p_premium: !!prem } });
+  if (!r.ok || !r.data || !r.data.ok) { toast((r.data && (r.data.message || r.data.error)) || t('No se pudo reclamar. Inténtalo de nuevo.')); return; }
+  const d = r.data, bits = [];
+  if (d.premium) bits.push(t('+2 AuriGems cian'));
+  else { bits.push('+' + qFmt(d.purple_q) + ' ' + t('gemas moradas')); if (d.xp) bits.push('+' + d.xp + ' XP'); if (d.sprite) bits.push(t('¡Y un sprite nuevo!')); }
+  toast(bits.join(' · ')); try { await msAll(true); await walletLoad(); } catch (e) { /* se actualiza luego */ } KEEP = true; render();
+}
 function missionsTab() {
-  const st = MS[MS.track]; if (!st) return `<p class="helper">${t('Cargando tus misiones…')}</p>`;
-  if (!st.season) return `<p class="helper">${t('No hay una temporada activa ahora.')}</p>`;
+  const st = MS[MS.track], dr = drCard(); if (!st) return `${dr}<p class="helper">${t('Cargando tus misiones…')}</p>`;
+  if (!st.season) return `${dr}<p class="helper">${t('No hay una temporada activa ahora.')}</p>`;
   const row = m => `<div class="ms-row ${m.done ? 'done' : ''}"><div class="ms-main"><b>${esc(t(m.title))}</b><small>+${m.xp} XP${m.tier ? ' · ' + t(MS_TIER[m.tier]) : ''}</small></div>${msBar(m)}<span class="ms-n">${m.done ? '✓' : m.progress + '/' + m.goal}</span></div>`;
   const dl = st.missions.filter(m => m.kind === 'daily'), sn = st.missions.filter(m => m.kind === 'season');
-  return `${msLevel(st)}<div class="section-head"><div><h2>${t('Diarias')}</h2><p>${t('Cambian cada día (hora UTC).')}</p></div></div><div class="ms-list">${dl.map(row).join('')}</div>
+  return `${msLevel(st)}${dr}<div class="section-head"><div><h2>${t('Diarias')}</h2><p>${t('Cambian cada día (hora UTC).')}</p></div></div><div class="ms-list">${dl.map(row).join('')}</div>
   <div class="section-head"><div><h2>${t('De temporada')}</h2><p>${t('Duran toda la temporada.')}</p></div></div><div class="ms-list">${sn.map(row).join('')}</div>`;
 }
 /* ---------- Pase vertical: gratis | nivel | pase, con el dibujo real de cada premio ---------- */
