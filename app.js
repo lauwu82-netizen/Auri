@@ -6450,7 +6450,7 @@ function rewardsView() {
   ${w.purple > 0 ? `<div class="rw-bal">${gemI('p')}<div><b>${qFmt(w.purple)}</b><span>${t('Gemas moradas')}</span></div></div>` : ''}
   ${w.coins > 0 ? `<div class="rw-bal"><i class="coin" aria-hidden="true"></i><div><b>${w.coins}</b><span>${t('AuriCoins')}</span></div></div>` : ''}</section>
   ${voucherSection(w)}
-  ${passOn() ? drCard() || (msAll(), '') : ''}
+  ${passOn() ? (DR || msAll(), drCard()) : ''}
   <div class="tabs" role="tablist"><button class="tab ${RW_TAB === 'pending' ? 'active' : ''}" data-act="rw-tab" data-v="pending">${t('Por reclamar')}${pend.length ? ' (' + pend.length + ')' : ''}</button><button class="tab ${RW_TAB === 'hist' ? 'active' : ''}" data-act="rw-tab" data-v="hist">${t('Historial')}</button></div>
   ${body}
   <section class="panel rw-send"><h3 style="margin:0 0 4px">${t('Donar gemas cian')}</h3><p class="helper" style="margin:0 0 12px">${owner ? t('Como Owner no gastas tu saldo: puedes regalar las que quieras.') : t('Se descuentan de tus gemas cian. Si la persona no las reclama a tiempo, vuelven a ti. Solo entre cuentas del mismo rango de edad.')}</p>
@@ -7401,6 +7401,7 @@ window.addEventListener('scroll', () => {                         // barra de av
    El servidor decide el progreso a partir de lo que de verdad pasó (likes, comentarios, lecturas, vistas...).
    Aquí solo se muestra y se avisa. SQL: 38_misiones_pases.sql */
 const passOn = () => !!S.user && !isGuest() && hasItem(S.user, 'tester:store') && cloud() && !!sbSes();   // por ahora: la Owner y las cuentas de prueba a las que ella les dio acceso
+let DR_ERR = '';                                        // si daily_state falla, se muestra el motivo en la tarjeta
 let DR = null;                                          // recompensas diarias: { free_ready, prem_ready, vip, streak, total }
 let MS = { reader: null, writer: null, rw: { reader: [], writer: [] }, at: 0, busy: false, track: 'reader' }, CHT = { k: '', t: 0, sent: true, tm: 0 };
 const lvXp = n => n <= 1 ? 0 : 100 * (n - 1) + 25 * ((n - 1) * (n - 2) / 2);
@@ -7410,8 +7411,11 @@ async function msAll(force) {
   MS.busy = true; MS.at = Date.now(); const fresh = [];
   try {
     for (const tr of ['reader', 'writer']) { const r = await sbApi('/rest/v1/rpc/mission_state', { method: 'POST', body: { p_track: tr } }); if (r.ok && r.data && typeof r.data === 'object') { MS[tr] = r.data; fresh.push(...(r.data.new || [])); } const rw = await sbApi('/rest/v1/rpc/pass_state', { method: 'POST', body: { p_track: tr } }); if (rw.ok && Array.isArray(rw.data)) MS.rw[tr] = rw.data; }
-    const dr = await sbApi('/rest/v1/rpc/daily_state', { method: 'POST', body: {} }); if (dr.ok && dr.data && typeof dr.data === 'object') DR = dr.data;
   } catch (e) { /* sin conexión: se reintenta después */ }
+  try {
+    const dr = await sbApi('/rest/v1/rpc/daily_state', { method: 'POST', body: {} });
+    if (dr.ok && dr.data && typeof dr.data === 'object') { DR = dr.data; DR_ERR = ''; } else DR_ERR = String((dr.data && (dr.data.message || dr.data.error)) || ('Error ' + dr.status));
+  } catch (e) { DR_ERR = String(e && e.message || e); }
   MS.busy = false;
   if (fresh.length) msNotify(fresh);
   if (/^#\/(shop|rewards)/.test(location.hash) || $('.ms-card')) { KEEP = true; render(); } else if (ISLE_ST.open && ISLE) { isleFill(); isleLayout(); }
@@ -7727,7 +7731,7 @@ function msLevel(st) {
 const DR_LOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
 const drKind = () => DR && DR.next_kind === 'xp' ? t('10 XP para tu pase') : t('¼ de gema morada');   // un día gema y al siguiente XP
 function drCard() {
-  if (!DR) return '';
+  if (!DR) return DR_ERR ? `<div class="section-head"><div><h2>${t('Recompensas diarias')}</h2><p>${t('No se pudieron cargar.')} ${esc(DR_ERR)}</p></div></div>` : `<div class="section-head"><div><h2>${t('Recompensas diarias')}</h2><p>${t('Cargando…')}</p></div></div>`;
   const n = DR.streak || 0, a = 10 - (n % 10), b = 15 - (n % 15);
   const free = `<div class="dr-box"><b>${t('Recompensa diaria')}</b><span class="dr-rw">${DR.free_ready ? drKind() : t('Mañana: {x}', { x: drKind() })}</span>${DR.free_ready ? `<button type="button" class="button sm" data-act="dr-claim" data-id="free">${t('Reclamar')}</button>` : `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`}</div>`;
   const prem = DR.vip ? `<div class="dr-box prem"><b>${t('Recompensa diaria premium')}</b><span class="dr-rw">${t('2 AuriGems cian')}</span>${DR.prem_ready ? `<button type="button" class="button sm" data-act="dr-claim" data-id="prem">${t('Reclamar')}</button>` : `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`}</div>`

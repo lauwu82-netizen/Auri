@@ -3103,4 +3103,5 @@ window.I18N = { en: {
   "Tienes una recompensa diaria lista": "You have a daily reward ready",
   "Recompensa diaria reclamada": "Daily reward claimed",
   "Ver recompensas diarias": "See daily rewards",
+  "No se pudieron cargar.": "Couldn't load them.",
 } };
