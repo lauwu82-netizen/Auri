@@ -6450,6 +6450,7 @@ function rewardsView() {
   ${w.purple > 0 ? `<div class="rw-bal">${gemI('p')}<div><b>${qFmt(w.purple)}</b><span>${t('Gemas moradas')}</span></div></div>` : ''}
   ${w.coins > 0 ? `<div class="rw-bal"><i class="coin" aria-hidden="true"></i><div><b>${w.coins}</b><span>${t('AuriCoins')}</span></div></div>` : ''}</section>
   ${voucherSection(w)}
+  ${passOn() ? drCard() || (msAll(), '') : ''}
   <div class="tabs" role="tablist"><button class="tab ${RW_TAB === 'pending' ? 'active' : ''}" data-act="rw-tab" data-v="pending">${t('Por reclamar')}${pend.length ? ' (' + pend.length + ')' : ''}</button><button class="tab ${RW_TAB === 'hist' ? 'active' : ''}" data-act="rw-tab" data-v="hist">${t('Historial')}</button></div>
   ${body}
   <section class="panel rw-send"><h3 style="margin:0 0 4px">${t('Donar gemas cian')}</h3><p class="helper" style="margin:0 0 12px">${owner ? t('Como Owner no gastas tu saldo: puedes regalar las que quieras.') : t('Se descuentan de tus gemas cian. Si la persona no las reclama a tiempo, vuelven a ti. Solo entre cuentas del mismo rango de edad.')}</p>
@@ -7413,7 +7414,7 @@ async function msAll(force) {
   } catch (e) { /* sin conexión: se reintenta después */ }
   MS.busy = false;
   if (fresh.length) msNotify(fresh);
-  if (/^#\/shop/.test(location.hash) || $('.ms-card')) { KEEP = true; render(); } else if (ISLE_ST.open && ISLE) { isleFill(); isleLayout(); }
+  if (/^#\/(shop|rewards)/.test(location.hash) || $('.ms-card')) { KEEP = true; render(); } else if (ISLE_ST.open && ISLE) { isleFill(); isleLayout(); }
 }
 function msNotify(list) {
   const xp = list.reduce((a, m) => a + (m.xp || 0), 0);
@@ -7731,7 +7732,7 @@ function drCard() {
   const free = `<div class="dr-box"><b>${t('Recompensa diaria')}</b><span class="dr-rw">${DR.free_ready ? drKind() : t('Mañana: {x}', { x: drKind() })}</span>${DR.free_ready ? `<button type="button" class="button sm" data-act="dr-claim" data-id="free">${t('Reclamar')}</button>` : `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`}</div>`;
   const prem = DR.vip ? `<div class="dr-box prem"><b>${t('Recompensa diaria premium')}</b><span class="dr-rw">${t('2 AuriGems cian')}</span>${DR.prem_ready ? `<button type="button" class="button sm" data-act="dr-claim" data-id="prem">${t('Reclamar')}</button>` : `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`}</div>`
     : `<a class="dr-box prem lock" href="#/shop/vip"><b>${DR_LOCK} ${t('Recompensa diaria premium')}</b><span class="dr-rw">${t('2 AuriGems cian al día')}</span><small class="helper">${t('Desbloquea el VIP para recibir esta recompensa')}</small></a>`;
-  return `<div class="section-head"><div><h2>${t('Recompensas diarias')}</h2><p>${n ? t('Racha: {n} días', { n }) + ' · ' : ''}${t('Con 1 día de gracia: si te saltas un día, la racha sigue.')}</p></div></div>
+  return `<div class="section-head"><div><h2>${t('Recompensas diarias')}</h2><p>${n ? t('Racha: {n} días', { n }) + ' · ' : ''}${t('Si te saltas un día, la racha vuelve a empezar.')}</p></div></div>
   <div class="dr-grid">${free}${prem}</div>
   <p class="helper dr-streak">${t('A los 10 días de racha: 3 gemas moradas (faltan {a}). A los 15: un sprite al azar (faltan {b}).', { a, b })}</p>`;
 }

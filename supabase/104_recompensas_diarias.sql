@@ -1,5 +1,5 @@
 -- Recompensas diarias: gratis para todas las cuentas habilitadas (un dia 1/4 de gema morada y al siguiente 10 XP, se alternan) y premium para el VIP (2 gemas cian).
--- Racha: sigue si reclamas dentro de 2 dias (1 dia de gracia). Cada 10 dias de racha: 3 gemas moradas. Cada 15: un sprite al azar.
+-- Racha estricta: si te saltas un dia se reinicia. Cada 10 dias de racha: 3 gemas moradas. Cada 15: un sprite al azar.
 -- Ademas, comprar VIP regala gemas cian (semanal 10, mensual 20, anual 100); un reembolso las quita.
 -- El dia cambia a las 00:00 UTC (igual que las misiones diarias).
 
@@ -34,8 +34,8 @@ begin
     $q$free_ready$q$, d.uid is null or d.last_day is distinct from today,
     $q$prem_ready$q$, coalesce(vip, false) and (d.uid is null or d.prem_day is distinct from today),
     $q$vip$q$, coalesce(vip, false),
-    $q$streak$q$, case when d.uid is null or d.last_day is null or today - d.last_day > 2 then 0 else d.streak end,
-    $q$next_kind$q$, case when ((case when d.uid is null or d.last_day is null or today - d.last_day > 2 then 0 else d.streak end) + 1) % 2 = 1 then $q$gems$q$ else $q$xp$q$ end,
+    $q$streak$q$, case when d.uid is null or d.last_day is null or today - d.last_day > 1 then 0 else d.streak end,
+    $q$next_kind$q$, case when ((case when d.uid is null or d.last_day is null or today - d.last_day > 1 then 0 else d.streak end) + 1) % 2 = 1 then $q$gems$q$ else $q$xp$q$ end,
     $q$total$q$, coalesce(d.total, 0));
 end $fn$;
 revoke all on function public.daily_state() from public, anon;
@@ -64,7 +64,7 @@ begin
   end if;
 
   if d.last_day = today then raise exception $q$Ya reclamaste la recompensa de hoy$q$; end if;
-  st := case when d.last_day is not null and today - d.last_day <= 2 then d.streak + 1 else 1 end;
+  st := case when d.last_day is not null and today - d.last_day <= 1 then d.streak + 1 else 1 end;
   if st % 2 = 1 then pq := 1; end if;                       -- dias impares: 1/4 de gema morada; dias pares: 10 XP
   if st % 10 = 0 then pq := pq + 12; end if;
   if st % 15 = 0 then

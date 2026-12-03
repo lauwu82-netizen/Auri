@@ -3099,4 +3099,8 @@ window.I18N = { en: {
   "Mañana: {x}": "Tomorrow: {x}",
   "10 XP para tu pase": "10 XP for your pass",
   "¼ de gema morada": "¼ purple gem",
+  "Si te saltas un día, la racha vuelve a empezar.": "If you skip a day, your streak starts over.",
+  "Tienes una recompensa diaria lista": "You have a daily reward ready",
+  "Recompensa diaria reclamada": "Daily reward claimed",
+  "Ver recompensas diarias": "See daily rewards",
 } };
