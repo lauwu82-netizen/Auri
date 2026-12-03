@@ -5253,3 +5253,31 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .vip-nm{font-size:17px;font-weight:700}
 .vip-save{position:absolute;top:10px;right:12px;font-size:12px;font-weight:600;color:#7c3aed}
 .vip-pl .pk-btn{width:100%;background:linear-gradient(135deg,#7c4dcc,#b86fd6);color:#fff;margin-top:8px}
+
+/* ---- VIP: banner de la Tienda y pantalla (tomas los colores del tema; el dorado es fijo) ---- */
+.vipb{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 14px;border-radius:18px;text-decoration:none;color:#fff;background:hsl(var(--primary));background:linear-gradient(135deg,color-mix(in oklab,hsl(var(--primary)) 72%,#000),color-mix(in oklab,hsl(var(--primary)) 92%,#fff));box-shadow:0 8px 22px -12px hsl(var(--primary))}
+.vipb-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.18);color:#fff}
+.vipb-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.vipb-tx b{font:700 16px Georgia,'Times New Roman',serif}.vipb-tx small{font-size:12.5px;line-height:1.35;opacity:.95}
+.vipb-go{flex:none;background:#fff;color:#3b2275;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px}
+.vip2-hero{position:relative;overflow:hidden;text-align:center;color:#fff;margin:10px 0 14px;padding:22px 16px 18px;border-radius:26px;border:1px solid color-mix(in oklab,hsl(var(--primary)) 55%,#000);background:linear-gradient(150deg,color-mix(in oklab,hsl(var(--primary)) 22%,#000) 0%,color-mix(in oklab,hsl(var(--primary)) 48%,#000) 60%,color-mix(in oklab,hsl(var(--primary)) 62%,#000) 100%)}
+.vip2-hero:before{content:"";position:absolute;left:50%;top:-90px;width:260px;height:260px;margin-left:-130px;border-radius:50%;background:radial-gradient(circle,rgba(240,210,122,.28),transparent 65%)}
+.vip2-medal{position:relative;display:grid;place-items:center;width:68px;height:68px;margin:0 auto 10px;border-radius:50%;color:#3a2605;background:linear-gradient(145deg,#f6dc8c,#d9a229);box-shadow:0 0 0 5px rgba(240,210,122,.18)}
+.vip2-hero h1{position:relative;margin:0;font-size:34px;letter-spacing:.06em;color:#f6dc8c}
+.vip2-hero p{position:relative;margin:4px 0 0;font-size:13.5px;line-height:1.45;color:rgba(255,255,255,.85)}
+.vip2-chips{position:relative;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px}
+.vip2-chips span{font-size:12px;padding:6px 12px;border-radius:999px;color:#f2d98f;border:1px solid rgba(240,210,122,.45);background:rgba(240,210,122,.1)}
+.vip2-list{border:1px solid hsl(var(--border));border-radius:22px;background:hsl(var(--card));padding:4px 14px;margin-bottom:12px}
+.vip2-li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid hsl(var(--border))}.vip2-li:last-child{border-bottom:0}
+.vip2-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#f2d98f;background:linear-gradient(145deg,color-mix(in oklab,hsl(var(--primary)) 30%,#000),color-mix(in oklab,hsl(var(--primary)) 52%,#000))}
+.vip2-li>div{flex:1;min-width:0}.vip2-li b{display:block;font-size:14px;margin-bottom:2px}.vip2-li div span{font-size:12.5px;line-height:1.4;color:hsl(var(--muted-foreground))}
+.vip2-li em{flex:none;font-style:normal;font-size:11px;font-weight:800;color:#8a5a00;background:#fbefc8;border:1px solid #e8c46a;border-radius:999px;padding:3px 9px;align-self:flex-start}
+.vip2-h{font-size:19px;margin:16px 4px 10px}
+.vip2-plans{display:grid;gap:12px}
+.vip2-pl{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border-radius:20px;border:1px solid hsl(var(--border));background:hsl(var(--card))}
+.vip2-pt{min-width:0}.vip2-pt b{display:block;font:700 18px Georgia,'Times New Roman',serif}.vip2-pt small{display:block;font-size:12.5px;color:hsl(var(--muted-foreground))}
+.vip2-pt p{margin:6px 0 0;font-size:12.5px;line-height:1.4}
+.vip2-buy{flex:none;min-width:84px;min-height:44px;border:0;border-radius:999px;font:800 17px var(--sans,inherit);color:#fff;cursor:pointer;background:linear-gradient(135deg,color-mix(in oklab,hsl(var(--primary)) 85%,#000),hsl(var(--primary)))}
+.vip2-rib{position:absolute;top:-11px;left:16px;font-size:11.5px;font-weight:800;letter-spacing:.03em;padding:4px 12px;border-radius:999px;color:#3a2605;background:linear-gradient(135deg,#f0d27a,#d9a229)}
+.vip2-pl.best{color:#fff;border-color:color-mix(in oklab,hsl(var(--primary)) 55%,#000);background:linear-gradient(160deg,color-mix(in oklab,hsl(var(--primary)) 26%,#000),color-mix(in oklab,hsl(var(--primary)) 50%,#000))}
+.vip2-pl.best .vip2-pt small{color:rgba(255,255,255,.8)}.vip2-pl.best .vip2-buy{color:#3a2605;background:linear-gradient(135deg,#f0d27a,#d9a229)}
