@@ -35,3 +35,11 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
 17. HECHO (borrador): prevalece el español en los términos generales.
 18. HECHO: al registrarse se guarda la versión de los términos aceptada (columna terms_version, SQL 100; vacío = cuenta anterior). Cuando cambien los términos, subir TERMS_VERSION en app.js y la fecha de privacidad (PRIVACY_DATE).
 19. HECHO: cuenta de prueba RiRi y su contraseña quitadas del código (las cuentas reales en Supabase se borran con SQL).
+
+## Nuevo proveedor de IA (Venice.ai) — PENDIENTE, aún no integrado
+21. Se planea sumar Venice.ai como proveedor de IA para analizar novelas visuales +18 y ayudar a escribir libros con temas maduros, sin riesgo de perder la cuenta del proveedor actual (Replicate). Antes de activarlo:
+   - Actualizar la política de privacidad (nuevo proveedor que recibe texto/imágenes, en qué países, qué se envía) y los términos (uso de IA para contenido +18).
+   - Solo para libros marcados +18 y cuentas de personas mayores de edad; nunca con menores en el contenido ni en la cuenta (revisar si la verificación de edad por declaración alcanza para esto, ver punto 16).
+   - Revisar las reglas de uso del proveedor (contenido permitido y prohibido) para que Auri no las incumpla.
+   - Decidir con el abogado/a la redacción y los límites (por ejemplo, +18 «soft»: nada explícito).
+   - Guardar la clave del proveedor solo como secreto de las Edge Functions de Supabase, nunca en el código ni en GitHub.
