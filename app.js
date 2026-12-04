@@ -7703,7 +7703,11 @@ function shPrev(x, big) {
   if (x.prev.length > 1) return `<span class="sh-pv multi">${x.prev.map(im).join('')}</span>`;
   if (COS_IMG[k]) return `<span class="sh-pv">${im(k)}</span>`;
   if (k.startsWith('shape:')) return `<span class="sh-pv ico">${shapeIco(k.slice(6))}</span>`;
-  if (k.startsWith('bshape:')) { bsDefs(); return `<span class="sh-pv"><i class="bs-mini${big ? ' big' : ''}" data-bs="${k.slice(7)}"></i></span>`; }
+  if (k.startsWith('bshape:')) {
+    bsDefs(); if (!big) return `<span class="sh-pv"><i class="bs-mini" data-bs="${k.slice(7)}"></i></span>`;
+    const u = getUsers()[S.user] || {}, img = safeImg(u.banner);   // vista previa con tu propio banner y tu foto, como se vería en tu perfil
+    return `<span class="bs-prev"><i class="bs-pb" data-bs="${k.slice(7)}"${img ? ` style="background-image:url('${esc(u.banner)}')"` : ''}></i><span class="bs-pa">${avatarHTML(u.avatar, u.name, 'xl')}</span><b class="bs-pn">${esc(u.name || '')}</b></span><p class="helper">${t('Así se vería en tu perfil.')}</p>`;
+  }
   if (k.startsWith('halo:')) return `<span class="sh-pv"><i class="sh-ring" style="border-color:${HALOS[k.slice(5)][0]}"></i></span>`;
   if (k.startsWith('pet:')) return `<span class="sh-pv"><span class="pet-prev sh-pet" style="--pet:url('pets/${k.slice(4)}.png')"></span></span>`;
   if (k.startsWith('skin:')) { const sk = k.slice(5); csFont({ [sk]: sk }); return `<span class="sh-pv skin${big ? ' big' : ''}"><span class="cr cs-prev" ${CS_PIECES.map(([q]) => `data-sk-${q}="${sk}"`).join(' ')} data-sk-hue="" aria-hidden="true"><header class="cr-top"><span class="cr-who"><span class="cc-av"><em>M</em></span><span><b>Mizuki</b></span></span></header><div class="cr-body"><div class="cr-msgs"><div class="cr-b them tail">${t('¿Sigues despierta?')}</div><div class="cr-b me tail">${t('Sí, ¿qué pasó?')}</div></div></div><footer class="cr-foot pick"><span class="cr-opt">${t('Contarle todo')}</span></footer></span></span>`; }

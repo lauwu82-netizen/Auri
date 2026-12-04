@@ -3132,4 +3132,5 @@ window.I18N = { en: {
   "Picos góticos": "Gothic spikes",
   "Forma de banner": "Banner shape",
   "Cambia el borde de abajo de tu banner": "Changes the bottom edge of your banner",
+  "Así se vería en tu perfil.": "This is how it would look on your profile.",
 } };
