@@ -43,3 +43,16 @@ Estado: borradores hechos por Claude; ninguno es asesoría legal. Todo se revisa
    - Revisar las reglas de uso del proveedor (contenido permitido y prohibido) para que Auri no las incumpla.
    - Decidir con el abogado/a la redacción y los límites (por ejemplo, +18 «soft»: nada explícito).
    - Guardar la clave del proveedor solo como secreto de las Edge Functions de Supabase, nunca en el código ni en GitHub.
+
+## Comentarios de la abogada (3 dic 2026) — se trabajan por partes
+Prioridad alta antes de cobrar dinero real: menores y compras. (Lo de investigar la ley venezolana de compras electrónicas ya lo hizo Daniela.)
+A. Identidad del vendedor (PayPal): ¿basta «Auri, Caracas, Venezuela» o hace falta nombre legal y dirección? ¿Hace falta constituir una empresa? (la dirección personal no debe salir en textos públicos)
+B. Impuestos/IVA digital por país del comprador: consultar a un contador (ya anotado en el punto 2).
+C. Redactar la cláusula de entrega inmediata «sin perjuicio de los derechos legales» en términos de compra, para que ella la revise.
+D. Saldo (monedas/gemas): no caduca; prohibido venderlo o transferirlo fuera de la app, lo cual puede causar suspensión. Redactarlo.
+E. Reglas y faltas que pueden causar suspensión de la cuenta (con un buen procedimiento, de acuerdo con la normativa actual): listar las faltas posibles en Auri.
+F. Privacidad: proveedores (Supabase en Estados Unidos, OpenAI, Replicate…): tratamiento de datos en otros países; confirmar con abogado base legal o cláusulas adicionales. Comparar con políticas de apps parecidas (inspirarse, no copiar).
+G. Menores (lo más delicado): clasificar el contenido por público al que va dirigido; hay que leer/filtrar libros; sección de menores muy clara y didáctica.
+H. Punto 6 (cambios de términos): confirmar con abogado; pedir nueva aceptación en todo cambio importante.
+I. Compras de menores: la edad es solo declaración; para pagos con tarjeta/PayPal verificar datos de la persona (verificación de edad/identidad) según el contenido a comprar; contenido explícito solo para mayores; posible foto del documento (ID) para comprar.
+J. Documentos legales a preparar para su revisión: términos y condiciones generales, política de privacidad, términos de compra y pagos, términos de suscripciones (VIP), política de monedas. Prioridad: términos de compra y pagos (comparar con apps similares, sin copiar).
