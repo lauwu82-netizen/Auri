@@ -327,8 +327,8 @@ img{max-width:100%}
 @media (hover:hover){.button:not(:disabled):hover,.icon-btn:hover,.chip:hover,.char-card:hover,.mini-fav:hover,.ch-open:hover{transform:scale(.98)}}
 .button:not(:disabled):active,.icon-btn:active,.chip:active,.char-card:active,.mini-fav:active,.tab:active,.ch-open:active,.switch:active{transform:scale(.97)}
 @keyframes vFade{from{opacity:0}to{opacity:1}}
-@keyframes vNext{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
-@keyframes vPrev{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+@keyframes vNext{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes vPrev{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
 @keyframes vOut{from{opacity:1}to{opacity:0}}
 .v-fade{animation:vFade .25s ease-out backwards}
 .v-next{animation:vNext .25s ease-out backwards}
@@ -5281,3 +5281,38 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .vip2-rib{position:absolute;top:-11px;left:16px;font-size:11.5px;font-weight:800;letter-spacing:.03em;padding:4px 12px;border-radius:999px;color:#3a2605;background:linear-gradient(135deg,#f0d27a,#d9a229)}
 .vip2-pl.best{color:#fff;border-color:color-mix(in oklab,hsl(var(--primary)) 55%,#000);background:linear-gradient(160deg,color-mix(in oklab,hsl(var(--primary)) 26%,#000),color-mix(in oklab,hsl(var(--primary)) 50%,#000))}
 .vip2-pl.best .vip2-pt small{color:rgba(255,255,255,.8)}.vip2-pl.best .vip2-buy{color:#3a2605;background:linear-gradient(135deg,#f0d27a,#d9a229)}
+
+/* ---- Tienda: categorías de cosméticos con dibujos (siguen el tema y claro/oscuro) ---- */
+.sh-cats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.sh-cc{display:flex;flex-direction:column;overflow:hidden;border-radius:20px;border:1px solid hsl(var(--border));background:hsl(var(--card));color:inherit;text-decoration:none}
+.sh-art{height:112px;display:grid;place-items:center;position:relative;background:radial-gradient(120% 100% at 50% 0%,color-mix(in oklab,hsl(var(--primary)) 26%,hsl(var(--card))),hsl(var(--card)) 75%)}
+.sh-ct{padding:8px 12px 12px}.sh-ct b{display:block;font-size:15px}.sh-ct small{font-size:12px;color:hsl(var(--muted-foreground))}
+.sh-cc.wide{grid-column:1/-1;flex-direction:row;align-items:center;background:linear-gradient(135deg,color-mix(in oklab,hsl(var(--primary)) 30%,hsl(var(--card))),color-mix(in oklab,hsl(var(--primary)) 14%,hsl(var(--card))))}
+.sh-cc.wide .sh-art{width:112px;flex:none;background:none}.sh-cc.wide .sh-ct{padding:12px 12px 12px 0}
+.sh-art svg{display:block;overflow:visible}
+.sa-fr{width:70px;height:70px;border-radius:50%;padding:5px;background:conic-gradient(from 30deg,#f0d27a,#d9a229,#fff3c2,#d9a229,#f0d27a);box-shadow:0 0 0 3px color-mix(in oklab,hsl(var(--primary)) 40%,transparent),0 6px 14px -6px #000}
+.sa-fr i{display:block;width:100%;height:100%;border-radius:50%;background:linear-gradient(160deg,#c9b6f0,#8d6fd0);position:relative;overflow:hidden}
+.sa-fr i:before{content:"";position:absolute;left:50%;top:16%;width:34%;height:34%;margin-left:-17%;border-radius:50%;background:#f3ecff}
+.sa-fr i:after{content:"";position:absolute;left:50%;bottom:-18%;width:70%;height:50%;margin-left:-35%;border-radius:50% 50% 0 0;background:#f3ecff}
+.sa-fr2{position:absolute;left:calc(50% + 24px);top:18px;width:26px;height:26px;border-radius:7px;border:3px solid;border-color:#c58ae0 #9a6ae0 #6f45c2 #b383ec;transform:rotate(12deg);opacity:.85}
+.sa-fan{position:relative;width:130px;height:70px}.sa-fan svg{position:absolute;bottom:0;left:50%;margin-left:-27px;transform-origin:50% 100%;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35))}
+.sa-fan svg:nth-child(1){transform:rotate(-30deg) translateX(-24px)}.sa-fan svg:nth-child(2){transform:translateY(-12px);z-index:2}.sa-fan svg:nth-child(3){transform:rotate(30deg) translateX(24px)}
+.sa-sk{display:flex;flex-direction:column;gap:7px;width:86px;height:84px;border-radius:14px;padding:9px 8px;background:linear-gradient(160deg,#3b2a63,#7b4fb8 60%,#c58ae0);box-shadow:0 8px 16px -8px #000;border:2px solid rgba(255,255,255,.25)}
+.sa-sk u,.sa-sk2 u{display:block;text-decoration:none;border-radius:8px}.sa-sk u{height:13px}.sa-sk .l{width:62%;background:rgba(255,255,255,.88)}.sa-sk .r{width:50%;align-self:flex-end;background:#f0d27a}.sa-sk .l2{width:40%;background:rgba(255,255,255,.88)}
+.sa-sk2{position:absolute;left:calc(50% + 28px);top:26px;width:34px;height:52px;border-radius:9px;background:linear-gradient(160deg,#fbe3ef,#f3a9c9);border:2px solid rgba(255,255,255,.35);transform:rotate(10deg);padding:6px 4px;display:flex;flex-direction:column;gap:5px}
+.sa-sk2 u{height:8px;background:rgba(255,255,255,.9)}.sa-sk2 u:nth-child(2){align-self:flex-end;width:60%;background:#e0568f}
+.sa-bn{position:relative;width:96px;height:100px}
+.sa-rab{position:absolute;left:16px;bottom:6px;animation:saHop 4.5s steps(1) infinite}
+@keyframes saHop{0%,52%,100%{transform:translateY(0)}55%{transform:translateY(-8px)}60%{transform:translateY(0)}68%{transform:translateY(-8px)}73%{transform:translateY(0)}}
+.sa-h{position:absolute;bottom:62px;width:11px;height:10px;opacity:0;background:#f06a98;clip-path:polygon(0 20%,20% 0,50% 20%,80% 0,100% 20%,100% 50%,50% 100%,0 50%);animation:saFl 3.4s ease-in infinite}
+.sa-h.h1{left:12px}.sa-h.h2{left:72px;animation-delay:1.2s}.sa-h.h3{left:44px;animation-delay:2.2s;transform:scale(1.15)}
+@keyframes saFl{0%{opacity:0;margin-bottom:0}15%{opacity:1}100%{opacity:0;margin-bottom:42px}}
+@media (prefers-reduced-motion:reduce){.sa-rab,.sa-h{animation:none!important}.sa-h{opacity:1}}
+:root.lite .sa-rab,:root.lite .sa-h{animation:none!important}:root.lite .sa-h{opacity:1}
+.sa-gf{position:relative;width:60px;height:60px}.sa-gf i{position:absolute;display:block}
+.sa-gf .bx{left:6px;right:6px;bottom:2px;height:34px;border-radius:7px;background:linear-gradient(160deg,#f2a5cc,#d6609a)}
+.sa-gf .lid{left:2px;right:2px;bottom:32px;height:14px;border-radius:6px;background:linear-gradient(160deg,#f8c4de,#e27cae)}
+.sa-gf .rb{left:27px;width:8px;bottom:2px;height:44px;background:#f0d27a}.sa-gf .bw{left:19px;bottom:44px;width:24px;height:12px;border:4px solid #f0d27a;border-radius:50% 50% 40% 40%}
+.sa-gf .sp{width:6px;height:6px;background:#f0d27a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.sa-gf .s1{left:0;top:2px}.sa-gf .s2{right:0;top:12px;width:8px;height:8px}.sa-gf .s3{left:8px;top:-4px;width:4px;height:4px}
+

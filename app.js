@@ -7506,6 +7506,24 @@ const SH_IC = {
   frame: '<rect x="4" y="4" width="16" height="16" rx="3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/>', bg: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/>',
   sep: '<path d="M7 3h10v18l-5-4-5 4V3z"/>', pet: '<path d="M5 9l2-5 4 3h2l4-3 2 5v6a6 6 0 01-6 5h-2a6 6 0 01-6-5V9z"/>', vip: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5L3 8z"/>', tag: '<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/>' };
 const shSvg = k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SH_IC[k]}</svg>`;
+/* Conejito 8-bit de frente (16x16), dibujado con cuadritos; salta un poco cada pocos segundos */
+const SA_BUNNY = (() => {
+  const M = ['....oo....oo....', '...owwo..owwo...', '...owpo..owpo...', '...owpo..owpo...', '...owwo..owwo...', '...owwwoowwwo...', '..owwwwwwwwwwo..', '.owwwwwwwwwwwwo.', '.owwkwwwwwwkwwo.', '.owwkwwwwwwkwwo.', '.opwwwwppwwwwpo.', '.owwwwwowwwwwwo.', '..owwwwwwwwwwo..', '..owwwwwwwwwwo..', '..owwoowwoowwo..', '...oooo..oooo...'];
+  const C = { o: '#3a2a40', w: '#f6f0ff', p: '#f7a1c0', k: '#3a2a40' };
+  let r = ''; M.forEach((row, y) => [...row.padEnd(16, '.')].forEach((ch, x) => { if (C[ch]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${C[ch]}"/>`; }));
+  return `<svg class="sa-rab" viewBox="0 0 16 16" width="64" height="64" shape-rendering="crispEdges">${r}</svg>`;
+})();
+/* Dibujos en CSS/SVG de cada categoría de cosméticos (no usan cosméticos reales: son ilustraciones) */
+function shArt(k) {
+  if (k === 'marcos') return '<span class="sa-fr"><i></i></span><span class="sa-fr2"></span>';
+  if (k === 'formas') {
+    const av = (getUsers()[S.user] || {}).avatar;
+    return '<span class="sa-fan">' + ['cloud', 'heart', 'star'].map((s, i) => `<svg viewBox="0 0 1 1" width="54" height="54"><defs><clipPath id="saf${i}" clipPathUnits="objectBoundingBox"><path d="${SHAPE_D[s]}"/></clipPath><linearGradient id="sag${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b79ce8"/><stop offset="1" stop-color="#7452c0"/></linearGradient></defs><g clip-path="url(#saf${i})">${av ? `<image href="${esc(av)}" width="1" height="1" preserveAspectRatio="xMidYMid slice"/>` : `<rect width="1" height="1" fill="url(#sag${i})"/><circle cx=".5" cy=".4" r=".16" fill="#e6dcfb"/><ellipse cx=".5" cy=".98" rx=".3" ry=".28" fill="#e6dcfb"/>`}</g></svg>`).join('') + '</span>';
+  }
+  if (k === 'skins') return '<span class="sa-sk"><u class="l"></u><u class="r"></u><u class="l2"></u></span><span class="sa-sk2"><u></u><u></u></span>';
+  if (k === 'mascotas') return `<span class="sa-bn"><i class="sa-h h1"></i><i class="sa-h h2"></i><i class="sa-h h3"></i>${SA_BUNNY}</span>`;
+  return '<span class="sa-gf"><i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i><i class="bx"></i><i class="rb"></i><i class="lid"></i><i class="bw"></i></span>';
+}
 function shopTab() {
   shopWallet(); shopDb(); const b = shopBal(), offers = shopOffers(), all = shopCatalog();
   const bal = (kind, ico, lab, val) => `<a class="sh-bal" href="#/shop/comprar/${kind}" aria-label="${esc(t('Comprar') + ' ' + lab)}"><span class="sh-bi">${ico}</span><span class="sh-bt"><small>${esc(lab)}</small><b>${val}</b></span><span class="sh-plus" aria-hidden="true">${SH_IC.plus}</span></a>`;
@@ -7514,7 +7532,7 @@ function shopTab() {
   <div class="section-head sh-sec"><div><h2>${t('Ofertas')}</h2></div></div>
   ${offers.length ? `<div class="sh-cgrid">${offers.map(shCard).join('')}</div>` : `<div class="panel sh-empty"><span class="sh-ti">${shSvg('tag')}</span><span>${t('Aún no hay ofertas esta semana.')}</span></div>`}
   <div class="section-head sh-sec"><div><h2>${t('Cosméticos')}</h2></div></div>
-  <div class="sh-tiles">${SHOP_CATS.map(([k, n, ic]) => `<a class="sh-tile" href="#/shop/cosmeticos/${k}"><span class="sh-ti">${shSvg(ic)}</span><span class="sh-tx"><b>${t(n)}</b><small>${k === 'sprites' ? t('Al azar · 100 AuriCoins') : t('{n} cosméticos', { n: all.filter(x => x.cat === k).length })}</small></span></a>`).join('')}</div>`;
+  <div class="sh-cats">${SHOP_CATS.map(([k, n]) => `<a class="sh-cc${k === 'sprites' ? ' wide' : ''}" href="#/shop/cosmeticos/${k}"><span class="sh-art" aria-hidden="true">${shArt(k)}</span><span class="sh-ct"><b>${t(n)}</b><small>${k === 'sprites' ? t('Al azar · 100 AuriCoins') : t('{n} cosméticos', { n: all.filter(x => x.cat === k).length })}</small></span></a>`).join('')}</div>`;
 }
 const buyOk = () => !!LS.get(uk('buyok'), null);          // aceptación de los términos de compra (fecha en que la marcó)
 /* ---- Pagos con PayPal (por ahora solo Owner y cuentas de prueba). El precio y las gemas los decide el servidor (paypal-pay). ---- */
