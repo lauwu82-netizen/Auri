@@ -7655,7 +7655,7 @@ function shopCatalog() {                                 // lista de lo que se v
   Object.keys(BOWS).forEach(k => add('bow:' + k, 'marcos', t('Lazo {c}', { c: t(BOWS[k][3]).toLowerCase() }), 'Moñito para tu foto de perfil', 100, ['bow:' + k], ['bow:' + k], 'Lazo para el perfil'));
   ['cat', 'heart', 'star', 'flower', 'cloud'].forEach(k => add('shape:' + k, 'formas', SHAPES[k], 'Cambia la forma de tu foto de perfil', 150, ['shape:' + k], ['shape:' + k], 'Forma de la foto'));
   Object.keys(HALOS).forEach(k => add('halo:' + k, 'marcos', t('Borde {c}', { c: t(HALOS[k][1]).toLowerCase() }), 'Un aro de color alrededor de tu foto', 100, ['halo:' + k], ['halo:' + k], 'Borde de la foto'));
-  ['gato', 'perro', 'conejo', 'pinguino'].forEach(k => add('pet:' + k, 'mascotas', PETS[k][0], 'Camina por tu portada en 8-bit', 250, ['pet:' + k], ['pet:' + k], 'Mascota 8-bit'));
+  ['gato', 'perro', 'conejo'].forEach(k => add('pet:' + k, 'mascotas', PETS[k][0], 'Camina por tu portada en 8-bit', 250, ['pet:' + k], ['pet:' + k], 'Mascota 8-bit'));
   return l.filter(x => !SHOP_DB || SHOP_DB[x.sku]).map(x => { const d = SHOP_DB && SHOP_DB[x.sku]; if (d) { x.price = d.price; x.offer = d.offer_price && d.offer_price < d.price ? d.offer_price : 0; } else x.offer = 0; x.cost = x.offer || x.price; return x; });
 }
 function shOwned(x) {
