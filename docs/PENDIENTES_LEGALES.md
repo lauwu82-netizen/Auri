@@ -56,3 +56,6 @@ G. Menores (lo más delicado): clasificar el contenido por público al que va di
 H. Punto 6 (cambios de términos): confirmar con abogado; pedir nueva aceptación en todo cambio importante.
 I. Compras de menores: la edad es solo declaración; para pagos con tarjeta/PayPal verificar datos de la persona (verificación de edad/identidad) según el contenido a comprar; contenido explícito solo para mayores; posible foto del documento (ID) para comprar.
 J. Documentos legales a preparar para su revisión: términos y condiciones generales, política de privacidad, términos de compra y pagos, términos de suscripciones (VIP), política de monedas. Prioridad: términos de compra y pagos (comparar con apps similares, sin copiar).
+
+## Colaboraciones mensuales con novelas visuales (pendiente, prioridad)
+Daniela quiere hacer colaboraciones mensuales con novelas visuales. Aprovechar a la abogada para los términos de colaboración (derechos de autor y licencia de la obra, pagos o reparto, plazos y exclusividad, créditos, uso de imágenes y personajes, contenido +18 y menores, cómo se termina la colaboración). Se arma después de los términos de compra y de menores.
