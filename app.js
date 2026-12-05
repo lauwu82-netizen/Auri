@@ -6941,7 +6941,31 @@ function pcTap(p) {                                      // tocar un párrafo: s
   const n = pcList(sid, ci, pi).length;
   p.classList.add('pc-on');
   const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-pill'; b.dataset.act = 'pc-open'; b.dataset.pi = pi;
-  b.textContent = n ? '💬 ' + tn(n, '{n} comentario', '{n} comentarios') : '💬 ' + t('Comentar'); p.appendChild(b);
+  b.textContent = n ? '💬 ' + tn(n, '{n} comentario', '{n} comentarios') : '💬 ' + t('Comentar');
+  if (passOn() && rwOn() && st0 && st0.owner !== S.user) { const d = document.createElement('button'); d.type = 'button'; d.className = 'pc-pill pc-don'; d.dataset.act = 'pc-don'; d.dataset.pi = pi; d.textContent = t('Donar'); const row = document.createElement('div'); row.className = 'pc-pills'; row.append(d, b); p.appendChild(row); }
+  else p.appendChild(b);
+}
+function paraDonate(sid, ci, pi) {                       // donar gemas cian a un párrafo: a la autora le llegan moradas (menos la comisión)
+  const CUT = 20, MAX = 50; let n = 5; const m = document.createElement('div'); m.className = 'modal sheet';
+  const cy = () => (WALLET && WALLET.cyan) || 0;
+  m.innerHTML = `<div class="modal-box pd-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Donar a este párrafo')}</h2>
+  <p class="helper">${t('Donas gemas cian y a la autora le llegan gemas moradas. Una parte no le llega (comisión).')}</p>
+  <div class="pd-chips">${[1, 5, 10, 25, 50].map(v => `<button type="button" class="pill" data-v="${v}">${v}</button>`).join('')}</div>
+  <div class="pd-step"><button type="button" class="icon-btn" data-d="-1" aria-label="${esc(t('Menos'))}">−</button><b data-n></b><button type="button" class="icon-btn" data-d="1" aria-label="${esc(t('Más'))}">+</button></div>
+  <p class="pd-get" data-get></p><p class="helper" data-bal></p><p class="helper" data-st></p>
+  <button type="button" class="button" data-go>${t('Donar')}</button><button type="button" class="button ghost" data-no>${t('Ahora no')}</button></div>`;
+  const paint = () => { n = Math.max(1, Math.min(MAX, n)); m.querySelector('[data-n]').innerHTML = gemI() + ' ' + n; m.querySelector('[data-get]').textContent = t('A la autora le llegan {x} gemas moradas.', { x: qFmt(Math.floor(n * 4 * (100 - CUT) / 100)) });
+    m.querySelector('[data-bal]').textContent = t('Tienes {n} gemas cian. Máximo {m} por donación y 3 donaciones al día.', { n: qFmt(cy()), m: MAX }); m.querySelector('[data-go]').disabled = n * 4 > cy(); m.querySelectorAll('.pd-chips .pill').forEach(b => b.classList.toggle('on', +b.dataset.v === n)); };
+  m.addEventListener('click', async ev => {
+    const c = ev.target.closest('[data-v]'), d = ev.target.closest('[data-d]');
+    if (c) { n = +c.dataset.v; paint(); return; } if (d) { n += +d.dataset.d; paint(); return; }
+    if (ev.target === m || ev.target.closest('[data-no]')) { m.remove(); return; }
+    const go = ev.target.closest('[data-go]'); if (!go || go.disabled) return;
+    go.disabled = true; const st = m.querySelector('[data-st]'); st.textContent = '';
+    const r = await sbApi('/rest/v1/rpc/para_donate', { method: 'POST', body: { p_story: sid, p_chapter: ci, p_para: pi, p_gems: n } });
+    if (r.ok && r.data && r.data.ok) { m.remove(); toast(t('¡Donación enviada! Gracias por apoyar a la autora.')); walletLoad(); } else { go.disabled = false; st.textContent = rpcMsg(r); }
+  });
+  document.body.appendChild(m); paint(); walletLoad().then(paint);
 }
 function pcHintOnce() { const mh = (location.hash || '').match(/^#\/story\/([^/]+)/), sh = mh && findStory(decodeURIComponent(mh[1])); if (sh && sh.paraOff) return; if (cfg('pcom') !== 'off' && !cfg('pcHint')) { setCfg('pcHint', true); toast(t('Tip: toca un párrafo para comentarlo 💬')); } }
 let PCREPLY = null, PCREPPRE = ''; const PCREPOPEN = new Set();       // comentarios de párrafo: hilo en el que respondes · hilos abiertos
@@ -7180,6 +7204,7 @@ document.addEventListener('click', e => {
     'av-clear': () => { const u = getUsers(); u[S.user].avatar = ''; G.set('users', u); render(); },
     settings: () => go('/settings'),
     'pc-open': () => openParaSheet(+el.dataset.pi),
+    'pc-don': () => { const mm = (location.hash || '').match(/^#\/story\/([^/]+)\/(\d+)/); if (mm) paraDonate(decodeURIComponent(mm[1]), +mm[2] - 1, +el.dataset.pi); },
     'pc-close': () => { const m = $('#pc-sheet'); if (m) m.remove(); PCS = null; pcClear(); },
     'pc-send': sendParaComment,
     'pc-more': () => { MENUC = MENUC === el.dataset.cid ? null : el.dataset.cid; paintPcList(); },

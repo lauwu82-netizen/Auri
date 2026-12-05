@@ -5439,3 +5439,11 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .pv-buy{padding:14px 14px;border:1.5px solid hsl(var(--primary)/.55);background:linear-gradient(115deg,hsl(var(--primary)/.18),hsl(var(--accent)) 60%,hsl(var(--card)));box-shadow:0 10px 26px -14px hsl(var(--primary)/.7)}
 .pv-buy b{font-size:15.5px}.pv-buy small{font-size:12px;opacity:.8}
 .pv-buy .button{background:var(--btn);color:#fff;border:0;font-size:16px;font-weight:800;padding:11px 26px;border-radius:999px;box-shadow:0 8px 18px -8px hsl(var(--primary)/.9)}
+
+/* donar a un párrafo */
+.pc-pills{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.pc-pills .pc-pill{margin:0}
+.pc-pill.pc-don{background:hsl(var(--card));color:hsl(var(--primary));border:1.5px solid hsl(var(--primary)/.5);box-shadow:none}
+.pd-box{text-align:center}.pd-chips{display:flex;gap:6px;justify-content:center;margin:10px 0;flex-wrap:wrap}
+.pd-chips .pill{border:1.5px solid hsl(var(--border));background:hsl(var(--card));border-radius:999px;padding:6px 14px;font-size:13px}.pd-chips .pill.on{border-color:hsl(var(--primary));background:hsl(var(--primary)/.12)}
+.pd-step{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0}.pd-step b{font:700 26px var(--serif);display:flex;align-items:center;gap:6px;min-width:90px;justify-content:center}
+.pd-get{font-weight:600;margin:6px 0}.pd-box .button{width:100%;margin-top:6px}

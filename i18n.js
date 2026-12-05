@@ -3180,4 +3180,8 @@ window.I18N = { en: {
   'Volver a ver mi pase': 'Back to my pass', 'Ver como si no tuviera el pase': 'View as if I did not have the pass',
   'Desbloquea todos los premios de la columna Pase de esta temporada. Pago único, sin renovación.': 'Unlock every reward in the Pass column for this season. One-time payment, no renewal.',
   'Tu pase ya está activo. Ya puedes reclamar los premios de la columna Pase.': 'Your pass is active. You can now claim the rewards in the Pass column.',
+  'Donar': 'Donate', 'Donar a este párrafo': 'Donate to this paragraph', 'Donas gemas cian y a la autora le llegan gemas moradas. Una parte no le llega (comisión).': 'You donate cyan gems and the author receives purple gems. A part does not reach her (fee).',
+  'A la autora le llegan {x} gemas moradas.': 'The author receives {x} purple gems.', 'Tienes {n} gemas cian. Máximo {m} por donación y 3 donaciones al día.': 'You have {n} cyan gems. Maximum {m} per donation and 3 donations a day.',
+  'Menos': 'Less', 'Más': 'More', '¡Donación enviada! Gracias por apoyar a la autora.': 'Donation sent! Thank you for supporting the author.',
+  '¡Te donaron gemas moradas en un párrafo de tu historia! ({n})': 'Someone donated purple gems on a paragraph of your story! ({n})',
 } };
