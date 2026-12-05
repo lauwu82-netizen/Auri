@@ -5435,3 +5435,7 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .dm-note{font-weight:600}
 
 .pv-prev{display:block;margin:0 auto 8px;font-size:12px;opacity:.75}
+/* banner de compra más llamativo (sin animación) */
+.pv-buy{padding:14px 14px;border:1.5px solid hsl(var(--primary)/.55);background:linear-gradient(115deg,hsl(var(--primary)/.18),hsl(var(--accent)) 60%,hsl(var(--card)));box-shadow:0 10px 26px -14px hsl(var(--primary)/.7)}
+.pv-buy b{font-size:15.5px}.pv-buy small{font-size:12px;opacity:.8}
+.pv-buy .button{background:var(--btn);color:#fff;border:0;font-size:16px;font-weight:800;padding:11px 26px;border-radius:999px;box-shadow:0 8px 18px -8px hsl(var(--primary)/.9)}
