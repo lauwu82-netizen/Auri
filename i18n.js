@@ -3178,4 +3178,6 @@ window.I18N = { en: {
   'Para obtenerlo necesitas el {n}. Todo lo que llevas de nivel queda guardado y lo recibes al comprarlo.': 'To get it you need the {n}. Your level progress is saved and you receive it when you buy.',
   'Comprar pase · {p}': 'Buy pass · {p}', 'El pase estará disponible para comprar muy pronto.': 'The pass will be available to buy very soon.',
   'Volver a ver mi pase': 'Back to my pass', 'Ver como si no tuviera el pase': 'View as if I did not have the pass',
+  'Desbloquea todos los premios de la columna Pase de esta temporada. Pago único, sin renovación.': 'Unlock every reward in the Pass column for this season. One-time payment, no renewal.',
+  'Tu pase ya está activo. Ya puedes reclamar los premios de la columna Pase.': 'Your pass is active. You can now claim the rewards in the Pass column.',
 } };

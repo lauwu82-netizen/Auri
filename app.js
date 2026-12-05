@@ -7254,9 +7254,9 @@ document.addEventListener('click', e => {
       if (rows.some(x => !x.claimed && x.kind !== 'sprite_pick')) { el.disabled = true; return passClaimMany([[tier, n]]); }
       if (pk && !pk.claimed) return vnPick(); },
     'pass-prev': () => { PASS_PREVIEW = !PASS_PREVIEW; KEEP = true; render(); },
-    'pass-buy': () => toast(t('El pase estará disponible para comprar muy pronto.')),
+    'pass-buy': () => { if (passOn()) passBuyModal(); },
     'pass-tile': () => { const [tier, lv] = (el.dataset.id || '').split(':'), n = +lv, st = MS[MS.track], rows = rwRows(tier, n); if (!st || !rows.length) return;
-      if (tier === 'paid' && !hasPass(st) && st.level >= n) return passBuyModal();
+      if (tier === 'paid' && !hasPass(st) && st.level >= n) return passBuyModal(true);
       const open = st.level >= n && (tier === 'free' || hasPass(st)), lab = (tier === 'paid' ? PASS_PAID : PASS_FREE)[MS.track][n] || '', done = rows.every(x => x.claimed), pend = open && !done;
       rwModal(rows.filter(x => x.kind !== 'sprite_pick' && x.kind !== 'sprite_random'), t('Nivel {n}', { n }), `<p class="rw-lab">${esc(t(lab))}</p><p class="helper">${esc(t(done ? 'Ya lo reclamaste.' : pend ? 'Listo para reclamar: usa el botón Reclamar.' : st.level < n ? 'Todavía no llegas a este nivel.' : 'Necesitas el pase para reclamar esto.'))}</p>`); },
     'badges-pick': () => openBadgePick(),
@@ -7702,16 +7702,17 @@ function ppSdk() {
 /* ventanita de «compra hecha»: aparece suave de pequeña a grande, sin movimiento brusco */
 function buyDone(kind, txt) {
   const m = document.createElement('div'); m.className = 'modal buy-done';
-  m.innerHTML = `<div class="modal-box bd-box" role="dialog" aria-modal="true"><div class="bd-ico" aria-hidden="true">${kind === 'monedas' ? '🪙' : kind === 'vip' ? '👑' : '💎'}</div><h2>${t('¡Compra hecha!')}</h2>
-  <p class="bd-big">${esc(txt)}</p><p>${kind === 'monedas' ? t('Las monedas ya son tuyas.') : kind === 'vip' ? t('Tu VIP ya está activo.') : t('Las gemas ya son tuyas.')}</p>
+  m.innerHTML = `<div class="modal-box bd-box" role="dialog" aria-modal="true"><div class="bd-ico" aria-hidden="true">${kind === 'monedas' ? '🪙' : kind === 'vip' ? '👑' : kind === 'pase' ? '🎟️' : '💎'}</div><h2>${t('¡Compra hecha!')}</h2>
+  <p class="bd-big">${esc(txt)}</p><p>${kind === 'pase' ? t('Tu pase ya está activo. Ya puedes reclamar los premios de la columna Pase.') : kind === 'monedas' ? t('Las monedas ya son tuyas.') : kind === 'vip' ? t('Tu VIP ya está activo.') : t('Las gemas ya son tuyas.')}</p>
   ${kind === 'vip' ? `<p class="helper">${t('Ya puedes usar los estilos de tu nombre: 8-bit, cursiva, letras bonitas, elegante y redondita. Duran mientras tengas VIP.')}</p>` : ''}<button type="button" class="button" data-x>${t('Listo')}</button></div>`;
   const close = () => m.remove(); m.querySelector('[data-x]').onclick = close; m.onclick = ev => { if (ev.target === m) close(); };
   document.body.appendChild(m);
 }
 function payModal(kind, usd, plan) {
-  const vp = kind === 'vip' ? VIP_PLANS.find(x => x.id === plan) : null, p = SHOP_PACKS.find(x => x.usd === usd); if (kind === 'vip' ? !vp : !p) return;
+  if (kind === 'pase') usd = PASS_USD;
+  const vp = kind === 'vip' ? VIP_PLANS.find(x => x.id === plan) : null, p = SHOP_PACKS.find(x => x.usd === usd); if (kind === 'pase' ? false : kind === 'vip' ? !vp : !p) return;
   if (vp) usd = vp.usd;
-  const n = vp ? 0 : kind === 'gemas' ? p.g + p.gx : p.c + p.cx, txt = vp ? t(vp.name) : kind === 'gemas' ? t('{n} gemas', { n: fmtN(n) }) : t('{n} AuriCoins', { n: fmtN(n) });
+  const n = vp || kind === 'pase' ? 0 : kind === 'gemas' ? p.g + p.gx : p.c + p.cx, txt = kind === 'pase' ? t(plan === 'writer' ? 'Pase de escritor' : 'Pase de lector') : vp ? t(vp.name) : kind === 'gemas' ? t('{n} gemas', { n: fmtN(n) }) : t('{n} AuriCoins', { n: fmtN(n) });
   const m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-x aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Pagar con PayPal')}</h2>
   <p>${esc(txt)} · <b>$${usd} USD</b></p><p class="helper" data-st>${t('Cargando PayPal…')}</p><div data-pp style="min-height:60px;margin-top:10px"></div><p class="helper">${t('El pago lo procesa PayPal. Auri no ve ni guarda los datos de tu tarjeta.')}</p></div>`;
@@ -8003,10 +8004,14 @@ function passBuyBanner() {
   const nm = MS.track === 'writer' ? 'Pase de escritor' : 'Pase de lector';
   return `<div class="pv-buy"><div><b>${esc(t(nm))}</b><small>${esc(t('Desbloquea la columna Pase'))}</small></div><button type="button" class="button sm" data-act="pass-buy" aria-label="${esc(t('Comprar {n} por {p} dólares', { n: t(nm), p: PASS_USD }))}">$${PASS_USD}</button></div>`;
 }
-function passBuyModal() {                                // mini pantalla: "para obtenerlo necesitas el pase"
-  const nm = MS.track === 'writer' ? 'Pase de escritor' : 'Pase de lector', m = document.createElement('div'); m.className = 'modal sheet';
-  m.innerHTML = `<div class="modal-box rw-box pv-ov" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Este premio es del pase')}</h2><p>${esc(t('Para obtenerlo necesitas el {n}. Todo lo que llevas de nivel queda guardado y lo recibes al comprarlo.', { n: t(nm) }))}</p><button type="button" class="button" data-act="pass-buy">${esc(t('Comprar pase · {p}', { p: '$' + PASS_USD }))}</button><button type="button" class="button ghost" data-no>${t('Ahora no')}</button></div>`;
-  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-no]')) m.remove(); else if (ev.target.closest('[data-act="pass-buy"]')) { m.remove(); } });
+function passBuyModal(why) {                              // mini pantalla: términos + pagar con PayPal
+  const nm = MS.track === 'writer' ? 'Pase de escritor' : 'Pase de lector', tr = MS.track === 'writer' ? 'writer' : 'reader', m = document.createElement('div'); m.className = 'modal sheet';
+  m.innerHTML = `<div class="modal-box rw-box pv-ov" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t(why ? 'Este premio es del pase' : nm)}</h2><p>${esc(why ? t('Para obtenerlo necesitas el {n}. Todo lo que llevas de nivel queda guardado y lo recibes al comprarlo.', { n: t(nm) }) : t('Desbloquea todos los premios de la columna Pase de esta temporada. Pago único, sin renovación.'))}</p>
+  <label class="check-line buy-ok pv-ok"><input type="checkbox" data-pbk ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>. ${t('Pido que mi compra se entregue de inmediato y entiendo que, cuando la ley lo permita, pierdo el derecho a desistir una vez entregada.')}</span></label>
+  <button type="button" class="button" data-go ${buyOk() ? '' : 'disabled'}>${esc(t('Comprar pase · {p}', { p: '$' + PASS_USD }))}</button><button type="button" class="button ghost" data-no>${t('Ahora no')}</button></div>`;
+  const go = m.querySelector('[data-go]');
+  m.addEventListener('change', ev => { if (ev.target.matches('[data-pbk]')) { LS.set(uk('buyok'), ev.target.checked ? new Date().toISOString() : null); go.disabled = !ev.target.checked; } });
+  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-no]')) m.remove(); else if (ev.target.closest('[data-go]') && buyOk()) { m.remove(); payModal('pase', PASS_USD, tr); } });
   document.body.appendChild(m);
 }
 function passTab() {

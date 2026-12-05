@@ -23,6 +23,9 @@ export const VIP: Record<string, { usd: number; days: number; name: string }> = 
   semana: { usd: 1.5, days: 7, name: 'VIP semanal' }, mes: { usd: 4, days: 30, name: 'VIP mensual' }, anio: { usd: 35, days: 365, name: 'VIP anual' },
 };
 
+/** Precio de cada pase (lector o escritor) en USD. Debe coincidir con PASS_USD de la app. */
+export const PASS_USD = 5;
+
 let LAST = '';   // motivo del último fallo con PayPal (sin claves), para poder mostrarlo
 async function token(env: Env, base: string): Promise<string | null> {
   const r = await fetch(base + '/v1/oauth2/token', { method: 'POST', headers: { Authorization: 'Basic ' + btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
@@ -52,6 +55,24 @@ async function run(req: Request, env: Env): Promise<Response> {
   const pr = await fetch(`${URL_}/rest/v1/profiles?id=eq.${user.id}&select=role,items`, { headers: H });
   const prof = pr.ok ? ((await pr.json())[0] || {}) : {};
   if (prof.role !== 'OWNER' && !(prof.items || []).includes('tester:store')) return json({ error: 'closed' }, 403);
+
+  if (body.action === 'create' && body.kind === 'pase') {
+    if (body.consent !== true) return json({ error: 'consent' }, 400);
+    const track = body.plan === 'writer' ? 'writer' : body.plan === 'reader' ? 'reader' : ''; if (!track) return json({ error: 'pack' }, 400);
+    const day = new Date().toISOString().slice(0, 10);
+    const sq = await fetch(`${URL_}/rest/v1/pass_seasons?starts=lte.${day}&ends=gte.${day}&select=id,name&order=starts.desc&limit=1`, { headers: H });
+    const season = sq.ok ? ((await sq.json())[0] || null) : null; if (!season) return json({ error: 'season' }, 400);
+    const oq = await fetch(`${URL_}/rest/v1/pass_owned?uid=eq.${user.id}&season=eq.${encodeURIComponent(season.id)}&track=eq.${track}&select=uid`, { headers: H });
+    if (oq.ok && ((await oq.json()) || []).length) return json({ error: 'owned' }, 409);
+    const tk = await token(env, base); if (!tk) return json({ error: 'paypal', detail: LAST }, 502);
+    const o = await fetch(base + '/v2/checkout/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ amount: { currency_code: 'USD', value: PASS_USD.toFixed(2) }, description: `Auri: Pase de ${track === 'writer' ? 'escritor' : 'lector'} · ${season.name}`.slice(0, 120) }] }) });
+    if (!o.ok) { const tx = await o.text(); console.error('paypal create', o.status, tx); return json({ error: 'paypal', detail: `orden ${o.status}` }, 502); }
+    const oj = await o.json();
+    const ins = await fetch(URL_ + '/rest/v1/payments', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ order_id: oj.id, uid: user.id, kind: 'pase', usd: PASS_USD, amount: 1, item: `${track}:${season.id}`, consent_at: new Date().toISOString() }) });
+    if (!ins.ok) { console.error('payments insert', ins.status, await ins.text()); return json({ error: 'db' }, 500); }
+    return json({ id: oj.id });
+  }
 
   if (body.action === 'create') {
     const isVip = body.kind === 'vip', plan = isVip ? VIP[String(body.plan || '')] : null;
