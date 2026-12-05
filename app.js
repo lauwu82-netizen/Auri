@@ -7253,7 +7253,9 @@ document.addEventListener('click', e => {
       if (!open) return;
       if (rows.some(x => !x.claimed && x.kind !== 'sprite_pick')) { el.disabled = true; return passClaimMany([[tier, n]]); }
       if (pk && !pk.claimed) return vnPick(); },
+    'pass-buy': () => toast(t('El pase estará disponible para comprar muy pronto.')),
     'pass-tile': () => { const [tier, lv] = (el.dataset.id || '').split(':'), n = +lv, st = MS[MS.track], rows = rwRows(tier, n); if (!st || !rows.length) return;
+      if (tier === 'paid' && !st.owned && st.level >= n) return passBuyModal();
       const open = st.level >= n && (tier === 'free' || st.owned), lab = (tier === 'paid' ? PASS_PAID : PASS_FREE)[MS.track][n] || '', done = rows.every(x => x.claimed), pend = open && !done;
       rwModal(rows.filter(x => x.kind !== 'sprite_pick' && x.kind !== 'sprite_random'), t('Nivel {n}', { n }), `<p class="rw-lab">${esc(t(lab))}</p><p class="helper">${esc(t(done ? 'Ya lo reclamaste.' : pend ? 'Listo para reclamar: usa el botón Reclamar.' : st.level < n ? 'Todavía no llegas a este nivel.' : 'Necesitas el pase para reclamar esto.'))}</p>`); },
     'badges-pick': () => openBadgePick(),
@@ -7994,12 +7996,24 @@ function rwTile(tier, n, st) {
   return pend ? `<div class="rw-cell">${tile}<button type="button" class="rw-claim" data-act="pass-claim1" data-id="${tier}:${n}" aria-label="${esc(t('Reclamar {x}', { x: t(label || 'Premio') }))}">${t('Reclamar')}</button></div>` : tile;
 }
 const rwReady = st => { const l = []; for (let n = 1; n <= 20; n++) for (const tier of ['free', 'paid']) { const rows = rwRows(tier, n); if (rows.length && st.level >= n && (tier === 'free' || st.owned) && rows.some(x => !x.claimed && x.kind !== 'sprite_pick')) l.push([tier, n]); } return l; };
+const PASS_USD = 5;
+function passBuyBanner() {
+  const nm = MS.track === 'writer' ? 'Pase de escritor' : 'Pase de lector';
+  return `<div class="pv-buy"><div><b>${esc(t(nm))}</b><small>${esc(t('Desbloquea la columna Pase'))}</small></div><button type="button" class="button sm" data-act="pass-buy" aria-label="${esc(t('Comprar {n} por {p} dólares', { n: t(nm), p: PASS_USD }))}">$${PASS_USD}</button></div>`;
+}
+function passBuyModal() {                                // mini pantalla: "para obtenerlo necesitas el pase"
+  const nm = MS.track === 'writer' ? 'Pase de escritor' : 'Pase de lector', m = document.createElement('div'); m.className = 'modal sheet';
+  m.innerHTML = `<div class="modal-box rw-box pv-ov" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Este premio es del pase')}</h2><p>${esc(t('Para obtenerlo necesitas el {n}. Todo lo que llevas de nivel queda guardado y lo recibes al comprarlo.', { n: t(nm) }))}</p><button type="button" class="button" data-act="pass-buy">${esc(t('Comprar pase · {p}', { p: '$' + PASS_USD }))}</button><button type="button" class="button ghost" data-no>${t('Ahora no')}</button></div>`;
+  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-no]')) m.remove(); else if (ev.target.closest('[data-act="pass-buy"]')) { m.remove(); } });
+  document.body.appendChild(m);
+}
 function passTab() {
   const st = MS[MS.track]; if (!st) return `<p class="helper">${t('Cargando tus misiones…')}</p>`;
   if (!st.season) return `<p class="helper">${t('No hay una temporada activa ahora.')}</p>`;
   const span = st.next == null ? 1 : st.next - st.floor, got = st.next == null ? 1 : st.xp - st.floor, pct = Math.round(Math.min(1, got / span) * 100), rd = rwReady(st).length;
   const days = Math.max(0, Math.ceil((new Date(st.season.ends + 'T23:59:59Z') - Date.now()) / 864e5));
   return `<div class="pv-bar"><div class="pv-top"><b>${t('Nivel {n}', { n: st.level })}</b><small>${esc(st.season.name)} · ${t('{n} días', { n: days })}</small>${rd ? `<button type="button" class="button sm pv-all" data-act="pass-all">${t('Reclamar {n}', { n: rd })}</button>` : ''}</div><span class="ms-bar big"><i style="width:${pct}%"></i></span><small class="helper">${st.next == null ? t('¡Nivel máximo!') : t('{a} de {b} XP para el nivel {n}', { a: st.xp - st.floor, b: st.next - st.floor, n: st.level + 1 })}</small></div>
+  ${st.owned ? '' : passBuyBanner()}
   <div class="pv-head"><b>${t('Gratis')}</b><span></span><b>${t('Pase')}</b></div>
   <div class="pv-list" data-pv="${st.level}">${Array.from({ length: 20 }, (_, i) => i + 1).map(n => `<div class="pv-row ${st.level >= n ? 'reached' : ''} ${st.level === n ? 'now' : ''}">${rwTile('free', n, st)}<span class="pv-n">${n}</span><div class="pv-p ${st.owned ? '' : 'nopass'}">${rwTile('paid', n, st)}</div></div>`).join('')}</div>`;
 }

@@ -3173,5 +3173,8 @@ window.I18N = { en: {
  "Cambiaste el fondo del chat": "You changed the chat background",
  "{n} cambió el fondo del chat": "{n} changed the chat background",
  "Cambió el fondo del chat": "Changed the chat background",
- "Las dos personas verán este fondo y les saldrá un aviso.": "Both people will see this background and get a notice."
+ "Las dos personas verán este fondo y les saldrá un aviso.": "Both people will see this background and get a notice.",
+  'Desbloquea la columna Pase': 'Unlock the Pass column', 'Este premio es del pase': 'This reward is part of the pass',
+  'Para obtenerlo necesitas el {n}. Todo lo que llevas de nivel queda guardado y lo recibes al comprarlo.': 'To get it you need the {n}. Your level progress is saved and you receive it when you buy.',
+  'Comprar pase · {p}': 'Buy pass · {p}', 'El pase estará disponible para comprar muy pronto.': 'The pass will be available to buy very soon.',
 } };
