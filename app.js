@@ -7249,14 +7249,15 @@ document.addEventListener('click', e => {
     },
     'rw-tab': () => { RW_TAB = el.dataset.v === 'hist' ? 'hist' : 'pending'; KEEP = true; render(); },
     'pass-claim1': () => { const [tier, lv] = (el.dataset.id || '').split(':'), n = +lv, st = MS[MS.track], rows = rwRows(tier, n); if (!st || !rows.length || el.disabled) return;
-      const open = st.level >= n && (tier === 'free' || st.owned), pk = rows.find(x => x.kind === 'sprite_pick');
+      const open = st.level >= n && (tier === 'free' || hasPass(st)), pk = rows.find(x => x.kind === 'sprite_pick');
       if (!open) return;
       if (rows.some(x => !x.claimed && x.kind !== 'sprite_pick')) { el.disabled = true; return passClaimMany([[tier, n]]); }
       if (pk && !pk.claimed) return vnPick(); },
+    'pass-prev': () => { PASS_PREVIEW = !PASS_PREVIEW; KEEP = true; render(); },
     'pass-buy': () => toast(t('El pase estará disponible para comprar muy pronto.')),
     'pass-tile': () => { const [tier, lv] = (el.dataset.id || '').split(':'), n = +lv, st = MS[MS.track], rows = rwRows(tier, n); if (!st || !rows.length) return;
-      if (tier === 'paid' && !st.owned && st.level >= n) return passBuyModal();
-      const open = st.level >= n && (tier === 'free' || st.owned), lab = (tier === 'paid' ? PASS_PAID : PASS_FREE)[MS.track][n] || '', done = rows.every(x => x.claimed), pend = open && !done;
+      if (tier === 'paid' && !hasPass(st) && st.level >= n) return passBuyModal();
+      const open = st.level >= n && (tier === 'free' || hasPass(st)), lab = (tier === 'paid' ? PASS_PAID : PASS_FREE)[MS.track][n] || '', done = rows.every(x => x.claimed), pend = open && !done;
       rwModal(rows.filter(x => x.kind !== 'sprite_pick' && x.kind !== 'sprite_random'), t('Nivel {n}', { n }), `<p class="rw-lab">${esc(t(lab))}</p><p class="helper">${esc(t(done ? 'Ya lo reclamaste.' : pend ? 'Listo para reclamar: usa el botón Reclamar.' : st.level < n ? 'Todavía no llegas a este nivel.' : 'Necesitas el pase para reclamar esto.'))}</p>`); },
     'badges-pick': () => openBadgePick(),
     'founder-gift': () => founderClaim(),
@@ -7989,14 +7990,15 @@ function rwVis(r) {                                      // el dibujo del premio
 function rwTile(tier, n, st) {
   const rows = rwRows(tier, n), label = (tier === 'paid' ? PASS_PAID : PASS_FREE)[MS.track][n] || '';
   if (!rows.length) return `<div class="rw-t empty"><i>${label ? '?' : '—'}</i></div>`;
-  const reached = st.level >= n, open = reached && (tier === 'free' || st.owned), done = rows.every(x => x.claimed) && !(rows.some(x => x.kind === 'sprite_pick' && !x.claimed));
+  const reached = st.level >= n, open = reached && (tier === 'free' || hasPass(st)), done = rows.every(x => x.claimed) && !(rows.some(x => x.kind === 'sprite_pick' && !x.claimed));
   const cls = done ? 'done' : open ? 'ready' : 'lock', main = rows.find(x => x.kind !== 'cyan' && x.kind !== 'purple' && x.kind !== 'coins') || rows[0];
   const tile = `<button type="button" class="rw-t ${cls}" data-act="pass-tile" data-id="${tier}:${n}" aria-label="${esc(t(label || 'Premio'))}"><span class="rw-v">${rwVis(main)}</span>${rows.length > 1 ? `<em class="rw-more">+${rows.length - 1}</em>` : ''}<small>${esc(t(label))}</small>${done ? '<u class="rw-ck">✓</u>' : open ? '' : '<u class="rw-lk"><svg viewBox="0 0 24 24" width="14" height="14"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></u>'}</button>`;
   const pend = open && (rows.some(x => !x.claimed && x.kind !== 'sprite_pick') || rows.some(x => x.kind === 'sprite_pick' && !x.claimed));
   return pend ? `<div class="rw-cell">${tile}<button type="button" class="rw-claim" data-act="pass-claim1" data-id="${tier}:${n}" aria-label="${esc(t('Reclamar {x}', { x: t(label || 'Premio') }))}">${t('Reclamar')}</button></div>` : tile;
 }
-const rwReady = st => { const l = []; for (let n = 1; n <= 20; n++) for (const tier of ['free', 'paid']) { const rows = rwRows(tier, n); if (rows.length && st.level >= n && (tier === 'free' || st.owned) && rows.some(x => !x.claimed && x.kind !== 'sprite_pick')) l.push([tier, n]); } return l; };
-const PASS_USD = 5;
+const rwReady = st => { const l = []; for (let n = 1; n <= 20; n++) for (const tier of ['free', 'paid']) { const rows = rwRows(tier, n); if (rows.length && st.level >= n && (tier === 'free' || hasPass(st)) && rows.some(x => !x.claimed && x.kind !== 'sprite_pick')) l.push([tier, n]); } return l; };
+const PASS_USD = 5; let PASS_PREVIEW = false;           // vista previa: ver el pase como quien no lo tiene
+const hasPass = st => !!st.owned && !PASS_PREVIEW;
 function passBuyBanner() {
   const nm = MS.track === 'writer' ? 'Pase de escritor' : 'Pase de lector';
   return `<div class="pv-buy"><div><b>${esc(t(nm))}</b><small>${esc(t('Desbloquea la columna Pase'))}</small></div><button type="button" class="button sm" data-act="pass-buy" aria-label="${esc(t('Comprar {n} por {p} dólares', { n: t(nm), p: PASS_USD }))}">$${PASS_USD}</button></div>`;
@@ -8013,9 +8015,10 @@ function passTab() {
   const span = st.next == null ? 1 : st.next - st.floor, got = st.next == null ? 1 : st.xp - st.floor, pct = Math.round(Math.min(1, got / span) * 100), rd = rwReady(st).length;
   const days = Math.max(0, Math.ceil((new Date(st.season.ends + 'T23:59:59Z') - Date.now()) / 864e5));
   return `<div class="pv-bar"><div class="pv-top"><b>${t('Nivel {n}', { n: st.level })}</b><small>${esc(st.season.name)} · ${t('{n} días', { n: days })}</small>${rd ? `<button type="button" class="button sm pv-all" data-act="pass-all">${t('Reclamar {n}', { n: rd })}</button>` : ''}</div><span class="ms-bar big"><i style="width:${pct}%"></i></span><small class="helper">${st.next == null ? t('¡Nivel máximo!') : t('{a} de {b} XP para el nivel {n}', { a: st.xp - st.floor, b: st.next - st.floor, n: st.level + 1 })}</small></div>
-  ${st.owned ? '' : passBuyBanner()}
+  ${hasPass(st) ? '' : passBuyBanner()}
+  ${st.owned ? `<button type="button" class="button ghost sm pv-prev" data-act="pass-prev">${t(PASS_PREVIEW ? 'Volver a ver mi pase' : 'Ver como si no tuviera el pase')}</button>` : ''}
   <div class="pv-head"><b>${t('Gratis')}</b><span></span><b>${t('Pase')}</b></div>
-  <div class="pv-list" data-pv="${st.level}">${Array.from({ length: 20 }, (_, i) => i + 1).map(n => `<div class="pv-row ${st.level >= n ? 'reached' : ''} ${st.level === n ? 'now' : ''}">${rwTile('free', n, st)}<span class="pv-n">${n}</span><div class="pv-p ${st.owned ? '' : 'nopass'}">${rwTile('paid', n, st)}</div></div>`).join('')}</div>`;
+  <div class="pv-list" data-pv="${st.level}">${Array.from({ length: 20 }, (_, i) => i + 1).map(n => `<div class="pv-row ${st.level >= n ? 'reached' : ''} ${st.level === n ? 'now' : ''}">${rwTile('free', n, st)}<span class="pv-n">${n}</span><div class="pv-p ${hasPass(st) ? '' : 'nopass'}">${rwTile('paid', n, st)}</div></div>`).join('')}</div>`;
 }
 function rwModal(rows, title, extra) {                  // recompensa reclamada / detalle: dibujo grande + Equipar + X
   const m = document.createElement('div'); m.className = 'modal sheet';
