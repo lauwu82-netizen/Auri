@@ -3184,4 +3184,11 @@ window.I18N = { en: {
   'A la autora le llegan {x} gemas moradas.': 'The author receives {x} purple gems.', 'Tienes {n} gemas cian. Máximo {m} por donación y 3 donaciones al día.': 'You have {n} cyan gems. Maximum {m} per donation and 3 donations a day.',
   'Menos': 'Less', 'Más': 'More', '¡Donación enviada! Gracias por apoyar a la autora.': 'Donation sent! Thank you for supporting the author.',
   '¡Te donaron gemas moradas en un párrafo de tu historia! ({n})': 'Someone donated purple gems on a paragraph of your story! ({n})',
+  '¿Para quién es?': 'Who is it for?', 'Para mí': 'For me', 'Para otro usuario': 'For another user',
+  'Recibes {n} gemas moradas por regalar. La otra persona lo reclama en Recompensas.': 'You get {n} purple gems for gifting. The other person claims it in Rewards.',
+  'Escribe el nombre de usuario de quien recibirá el regalo.': 'Type the username of who will receive the gift.', 'No se encontró a esa persona.': 'We could not find that person.',
+  'Tu regalo para @{u} ya va en camino. Recibiste {n} gemas moradas de regalo.': 'Your gift for @{u} is on its way. You received {n} purple gems.',
+  '¡Regalo reclamado!': 'Gift claimed!', '¡Recibiste un regalo!': 'You received a gift!', '{n} te regaló {x}.': '{n} gifted you {x}.', 'Un amigo': 'A friend', 'Más tarde': 'Later',
+  'Regalos': 'Gifts', 'De': 'From', 'Para': 'To', 'No tienes regalos por reclamar.': 'You have no gifts to claim.', 'Regalos que enviaste': 'Gifts you sent', 'Reclamado': 'Claimed', 'Esperando a que lo reclame': 'Waiting to be claimed',
+  '¡Te regalaron algo! Reclámalo en Recompensas.': 'Someone gifted you something! Claim it in Rewards.',
 } };

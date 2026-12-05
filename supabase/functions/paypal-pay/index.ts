@@ -26,6 +26,12 @@ export const VIP: Record<string, { usd: number; days: number; name: string }> = 
 /** Precio de cada pase (lector o escritor) en USD. Debe coincidir con PASS_USD de la app. */
 export const PASS_USD = 5;
 
+/** Comprueba (en la base de datos) a quién se regala: existe, no es la misma cuenta, no hay bloqueo y es del mismo rango de edad. */
+async function giftCheck(url: string, H: Record<string, string>, buyer: string, username: string): Promise<{ ok?: boolean; uid?: string; error?: string }> {
+  const r = await fetch(`${url}/rest/v1/rpc/gift_check`, { method: 'POST', headers: H, body: JSON.stringify({ p_buyer: buyer, p_username: username }) });
+  return r.ok ? await r.json().catch(() => ({ error: 'gift' })) : { error: 'gift' };
+}
+
 let LAST = '';   // motivo del último fallo con PayPal (sin claves), para poder mostrarlo
 async function token(env: Env, base: string): Promise<string | null> {
   const r = await fetch(base + '/v1/oauth2/token', { method: 'POST', headers: { Authorization: 'Basic ' + btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
@@ -47,7 +53,7 @@ async function run(req: Request, env: Env): Promise<Response> {
   const ur = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: ANON, Authorization: req.headers.get('Authorization') || '' } });
   if (!ur.ok) return json({ error: 'auth' }, 401);
   const user = await ur.json();
-  let body: { action?: string; kind?: string; plan?: string; usd?: number; consent?: boolean; order_id?: string } = {};
+  let body: { action?: string; kind?: string; plan?: string; usd?: number; consent?: boolean; order_id?: string; gift_to?: string } = {};
   try { body = await req.json(); } catch { return json({ error: 'body' }, 400); }
   const H = { apikey: SVC, Authorization: 'Bearer ' + SVC, 'Content-Type': 'application/json' };
 
@@ -59,17 +65,19 @@ async function run(req: Request, env: Env): Promise<Response> {
   if (body.action === 'create' && body.kind === 'pase') {
     if (body.consent !== true) return json({ error: 'consent' }, 400);
     const track = body.plan === 'writer' ? 'writer' : body.plan === 'reader' ? 'reader' : ''; if (!track) return json({ error: 'pack' }, 400);
+    let giftUid: string | null = null;
+    if (body.gift_to) { const g = await giftCheck(URL_, H, user.id, String(body.gift_to)); if (!g.ok || !g.uid) return json({ error: 'gift_user', detail: g.error || '' }, 400); giftUid = g.uid; }
     const day = new Date().toISOString().slice(0, 10);
     const sq = await fetch(`${URL_}/rest/v1/pass_seasons?starts=lte.${day}&ends=gte.${day}&select=id,name&order=starts.desc&limit=1`, { headers: H });
     const season = sq.ok ? ((await sq.json())[0] || null) : null; if (!season) return json({ error: 'season' }, 400);
-    const oq = await fetch(`${URL_}/rest/v1/pass_owned?uid=eq.${user.id}&season=eq.${encodeURIComponent(season.id)}&track=eq.${track}&select=uid`, { headers: H });
+    const oq = await fetch(`${URL_}/rest/v1/pass_owned?uid=eq.${giftUid || user.id}&season=eq.${encodeURIComponent(season.id)}&track=eq.${track}&select=uid`, { headers: H });
     if (oq.ok && ((await oq.json()) || []).length) return json({ error: 'owned' }, 409);
     const tk = await token(env, base); if (!tk) return json({ error: 'paypal', detail: LAST }, 502);
     const o = await fetch(base + '/v2/checkout/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
       body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ amount: { currency_code: 'USD', value: PASS_USD.toFixed(2) }, description: `Auri: Pase de ${track === 'writer' ? 'escritor' : 'lector'} · ${season.name}`.slice(0, 120) }] }) });
     if (!o.ok) { const tx = await o.text(); console.error('paypal create', o.status, tx); return json({ error: 'paypal', detail: `orden ${o.status}` }, 502); }
     const oj = await o.json();
-    const ins = await fetch(URL_ + '/rest/v1/payments', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ order_id: oj.id, uid: user.id, kind: 'pase', usd: PASS_USD, amount: 1, item: `${track}:${season.id}`, consent_at: new Date().toISOString() }) });
+    const ins = await fetch(URL_ + '/rest/v1/payments', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ order_id: oj.id, uid: user.id, kind: 'pase', usd: PASS_USD, amount: 1, item: `${track}:${season.id}`, gift_to: giftUid, consent_at: new Date().toISOString() }) });
     if (!ins.ok) { console.error('payments insert', ins.status, await ins.text()); return json({ error: 'db' }, 500); }
     return json({ id: oj.id });
   }
@@ -79,13 +87,15 @@ async function run(req: Request, env: Env): Promise<Response> {
     const kind = isVip ? 'vip' : body.kind === 'monedas' ? 'monedas' : body.kind === 'gemas' ? 'gemas' : '', usd = isVip && plan ? plan.usd : Number(body.usd), pack = isVip ? null : PACKS[usd];
     if (!kind || (isVip ? !plan : !pack)) return json({ error: 'pack' }, 400);
     if (body.consent !== true) return json({ error: 'consent' }, 400);
+    let giftUid: string | null = null;
+    if (body.gift_to) { const g = await giftCheck(URL_, H, user.id, String(body.gift_to)); if (!g.ok || !g.uid) return json({ error: 'gift_user', detail: g.error || '' }, 400); giftUid = g.uid; }
     const tk = await token(env, base); if (!tk) return json({ error: 'paypal', detail: LAST }, 502);
     const amount = isVip && plan ? plan.days : pack![kind as 'gemas' | 'monedas'];
     const o = await fetch(base + '/v2/checkout/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
       body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ amount: { currency_code: 'USD', value: usd.toFixed(2) }, description: kind === 'vip' && plan ? `Auri: ${plan.name}` : kind === 'gemas' ? `Auri: ${amount} AuriGems` : `Auri: ${amount} AuriCoins` }] }) });
     if (!o.ok) { const tx = await o.text(); console.error('paypal create', o.status, tx); let nm = ''; try { const j = JSON.parse(tx); nm = String(j.name || '') + ' ' + String(j.message || '') + ' ' + JSON.stringify((j.details || []).map((d: { issue?: string }) => d.issue)); } catch { nm = ''; } return json({ error: 'paypal', detail: `orden ${o.status} ${nm}`.slice(0, 300) }, 502); }
     const oj = await o.json();
-    const ins = await fetch(URL_ + '/rest/v1/payments', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ order_id: oj.id, uid: user.id, kind, usd, amount, consent_at: new Date().toISOString() }) });
+    const ins = await fetch(URL_ + '/rest/v1/payments', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ order_id: oj.id, uid: user.id, kind, usd, amount, gift_to: giftUid, consent_at: new Date().toISOString() }) });
     if (!ins.ok) { console.error('payments insert', ins.status, await ins.text()); return json({ error: 'db' }, 500); }
     return json({ id: oj.id });
   }

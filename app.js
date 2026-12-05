@@ -867,7 +867,7 @@ async function sbRefresh(only) {                          // sube lo tuyo, trae 
     }
   } catch (e) { console.warn('sync', e); }
   finally { SB_BUSY = false; }
-  walletLoad();
+  walletLoad(); giftTick();
 }
 async function sbSyncOwn() {
   const ses = sbSes(), me = ses && String(ses.email || '').toLowerCase(); if (!ses || !S.user || S.user !== me) return false;
@@ -6531,7 +6531,7 @@ function notifView() {                                   // (pantalla completa, 
 }
 
 /* --- Recompensas y billetera de AuriGems (cian = se compran y se donan; moradas = anuncios, no se donan) --- */
-let WALLET = null, RWS = null, RW_TAB = 'pending', PRICES = { chapter: 24, cg: 24, sprite: 16 };      // precios en cuartos de gema (los reales vienen de vn_prices)
+let GIFTS = null, GIFT_T = 0, GIFT_SHOWN = false, WALLET = null, RWS = null, RW_TAB = 'pending', PRICES = { chapter: 24, cg: 24, sprite: 16 };      // precios en cuartos de gema (los reales vienen de vn_prices)
 const qFmt = q => { q = Math.max(0, Math.round(+q || 0)); const w = Math.floor(q / 4), f = ['', '¼', '½', '¾'][q % 4]; return (w || !f ? String(w) : '') + f; };   // cuartos de gema → "6", "1½", "¼"
 const gemI = (c = '') => `<i class="gem ${c}" aria-hidden="true"></i>`;      // la gema es solo CSS por ahora; luego se cambia por tu diseño
 const rwOn = () => !!S.user && !isGuest() && cloud() && !!sbSes();
@@ -6542,9 +6542,38 @@ async function walletLoad() {
   if (pq.ok && Array.isArray(pq.data)) pq.data.forEach(x => { if (x.q > 0) PRICES[x.item] = x.q; });
   if (r.ok && r.data && typeof r.data === 'object' && !Array.isArray(r.data)) { WALLET = r.data; if (typeof ISLE !== 'undefined' && ISLE && ISLE_ST.open) isleFill(); }
 }
+async function giftsLoad() {
+  if (!rwOn()) return; const r = await sbApi('/rest/v1/rpc/my_gifts', { method: 'POST', body: {} });
+  if (r.ok && Array.isArray(r.data)) GIFTS = r.data;
+}
+const giftsIn = () => (GIFTS || []).filter(g => g.dir === 'in' && !g.claimed);
+function giftLabel(g) {
+  if (g.kind === 'gemas') return t('{n} gemas', { n: fmtN(g.amount) });
+  if (g.kind === 'monedas') return t('{n} AuriCoins', { n: fmtN(g.amount) });
+  if (g.kind === 'vip') { const v = VIP_PLANS.find(x => x.days === g.amount); return v ? t(v.name) : 'VIP'; }
+  return t(String(g.item || '').startsWith('writer') ? 'Pase de escritor' : 'Pase de lector');
+}
+async function giftClaim(id) {
+  const r = await sbApi('/rest/v1/rpc/gift_claim', { method: 'POST', body: { p_id: id } });
+  if (r.ok && r.data && r.data.ok) { toast(t('¡Regalo reclamado!')); await Promise.all([giftsLoad(), walletLoad()]); try { await passRefresh(); } catch (e) { /* luego */ } RWS = null; KEEP = true; render(); return true; }
+  toast(rpcMsg(r)); return false;
+}
+function giftPrompt() {                                  // mini pantalla: «recibiste un regalo de un amigo» (nunca mientras lees)
+  const g = giftsIn()[0]; if (!g || document.querySelector('.modal') || document.hidden) return false;
+  if (/^#\/(story\/[^/]+\/\d|write|vn|chat)/.test(location.hash || '')) return false;
+  const m = document.createElement('div'); m.className = 'modal sheet';
+  m.innerHTML = `<div class="modal-box pv-ov" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><div class="bd-ico" aria-hidden="true">🎁</div><h2>${t('¡Recibiste un regalo!')}</h2><p>${esc(t('{n} te regaló {x}.', { n: g.other_name || t('Un amigo'), x: giftLabel(g) }))}</p><button type="button" class="button" data-go>${t('Reclamar')}</button><button type="button" class="button ghost" data-no>${t('Más tarde')}</button></div>`;
+  m.addEventListener('click', async ev => { if (ev.target === m || ev.target.closest('[data-no]')) m.remove(); else if (ev.target.closest('[data-go]')) { ev.target.closest('[data-go]').disabled = true; if (await giftClaim(g.id)) m.remove(); else ev.target.closest('[data-go]').disabled = false; } });
+  document.body.appendChild(m); return true;
+}
+function giftTick() {                                    // al entrar y luego en momentos al azar
+  if (GIFT_T) return; GIFT_T = 1;
+  const next = first => setTimeout(async () => { try { if (rwOn()) { await giftsLoad(); if (giftsIn().length) giftPrompt(); } } catch (e) { /* ignorar */ } next(false); }, first ? 5000 : (6 + Math.random() * 12) * 60000);
+  next(true);
+}
 async function rwLoad() {
   if (!rwOn() || RWS === 'loading') return; RWS = 'loading';
-  const [a, b] = await Promise.all([sbApi('/rest/v1/rpc/my_wallet', { method: 'POST', body: {} }), sbApi('/rest/v1/rpc/my_rewards', { method: 'POST', body: {} })]);
+  const [a, b] = await Promise.all([sbApi('/rest/v1/rpc/my_wallet', { method: 'POST', body: {} }), sbApi('/rest/v1/rpc/my_rewards', { method: 'POST', body: {} }), giftsLoad()]);
   if (a.ok && a.data && !Array.isArray(a.data)) WALLET = a.data;
   RWS = b.ok && Array.isArray(b.data) ? b.data : [];
   if (/^#\/rewards/.test(location.hash)) { KEEP = true; render(); }
@@ -6573,6 +6602,12 @@ function ipView() {
     <p class="helper" id="ip-err" role="alert"></p><button type="button" class="button" data-act="ip-send">${t('Enviar')}</button>
   </section></main>`;
 }
+function giftsSection() {                                // regalos de otras personas (compras con dinero real)
+  const l = GIFTS || [], inn = l.filter(g => g.dir === 'in' && !g.claimed), out = l.filter(g => g.dir === 'out').slice(0, 5); if (!inn.length && !out.length) return '';
+  return `<section class="panel rw-gifts"><h3 style="margin:0 0 4px">${t('Regalos')}</h3>
+  ${inn.map(g => `<article class="rw-card"><div class="rw-main"><strong>${esc(giftLabel(g))}</strong><span class="rw-sub">${t('De')} ${esc(g.other_name || '')}${g.other_username ? ' @' + esc(g.other_username) : ''}</span></div><button type="button" class="button sm" data-act="gift-claim" data-id="${esc(g.id)}">${t('Reclamar')}</button></article>`).join('') || `<p class="helper">${t('No tienes regalos por reclamar.')}</p>`}
+  ${out.length ? `<p class="helper" style="margin:10px 0 4px">${t('Regalos que enviaste')}</p>${out.map(g => `<article class="rw-card claimed"><div class="rw-main"><strong>${esc(giftLabel(g))}</strong><span class="rw-sub">${t('Para')} ${esc(g.other_name || '')}${g.other_username ? ' @' + esc(g.other_username) : ''} · ${g.claimed ? t('Reclamado') : t('Esperando a que lo reclame')}</span></div></article>`).join('')}` : ''}</section>`;
+}
 function voucherSection(w) {                                  // cupones de pase (y pases activos) del evento Top 50
   const V = Array.isArray(w.vouchers) ? w.vouchers : [], fmt = d => new Date(d).toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' });
   const act = [w.pass_r ? t('Pase de lector activo hasta {d}', { d: fmt(w.pass_r) }) : '', w.pass_w ? t('Pase de escritor activo hasta {d}', { d: fmt(w.pass_w) }) : ''].filter(Boolean);
@@ -6593,6 +6628,7 @@ function rewardsView() {
   ${w.purple > 0 ? `<div class="rw-bal">${gemI('p')}<div><b>${qFmt(w.purple)}</b><span>${t('Gemas moradas')}</span></div></div>` : ''}
   ${w.coins > 0 ? `<div class="rw-bal"><i class="coin" aria-hidden="true"></i><div><b>${w.coins}</b><span>${t('AuriCoins')}</span></div></div>` : ''}</section>
   ${voucherSection(w)}
+  ${giftsSection()}
   ${passOn() ? (DR || msAll(), drCard()) : ''}
   <div class="tabs" role="tablist"><button class="tab ${RW_TAB === 'pending' ? 'active' : ''}" data-act="rw-tab" data-v="pending">${t('Por reclamar')}${pend.length ? ' (' + pend.length + ')' : ''}</button><button class="tab ${RW_TAB === 'hist' ? 'active' : ''}" data-act="rw-tab" data-v="hist">${t('Historial')}</button></div>
   ${body}
@@ -7272,6 +7308,7 @@ document.addEventListener('click', e => {
       if (!r.ok) return (e.textContent = /5 reclamaciones/.test(JSON.stringify(r.data || '')) ? t('Ya tienes 5 reclamaciones abiertas.') : t('No se pudo enviar. Inténtalo otra vez.'));
       $('#ip-msg').value = ''; toast(t('Recibido. Lo revisaremos.'));
     },
+    'gift-claim': () => { el.disabled = true; giftClaim(el.dataset.id).then(ok => { if (!ok) el.disabled = false; }); },
     'rw-tab': () => { RW_TAB = el.dataset.v === 'hist' ? 'hist' : 'pending'; KEEP = true; render(); },
     'pass-claim1': () => { const [tier, lv] = (el.dataset.id || '').split(':'), n = +lv, st = MS[MS.track], rows = rwRows(tier, n); if (!st || !rows.length || el.disabled) return;
       const open = st.level >= n && (tier === 'free' || hasPass(st)), pk = rows.find(x => x.kind === 'sprite_pick');
@@ -7725,10 +7762,10 @@ function ppSdk() {
   return PP_SDK;
 }
 /* ventanita de «compra hecha»: aparece suave de pequeña a grande, sin movimiento brusco */
-function buyDone(kind, txt) {
+function buyDone(kind, txt, who) {
   const m = document.createElement('div'); m.className = 'modal buy-done';
-  m.innerHTML = `<div class="modal-box bd-box" role="dialog" aria-modal="true"><div class="bd-ico" aria-hidden="true">${kind === 'monedas' ? '🪙' : kind === 'vip' ? '👑' : kind === 'pase' ? '🎟️' : '💎'}</div><h2>${t('¡Compra hecha!')}</h2>
-  <p class="bd-big">${esc(txt)}</p><p>${kind === 'pase' ? t('Tu pase ya está activo. Ya puedes reclamar los premios de la columna Pase.') : kind === 'monedas' ? t('Las monedas ya son tuyas.') : kind === 'vip' ? t('Tu VIP ya está activo.') : t('Las gemas ya son tuyas.')}</p>
+  m.innerHTML = `<div class="modal-box bd-box" role="dialog" aria-modal="true"><div class="bd-ico" aria-hidden="true">${kind === 'monedas' ? '🪙' : kind === 'vip' ? '👑' : kind === 'pase' ? '🎟️' : kind === 'regalo' ? '🎁' : '💎'}</div><h2>${t('¡Compra hecha!')}</h2>
+  <p class="bd-big">${esc(txt)}</p><p>${kind === 'regalo' ? t('Tu regalo para @{u} ya va en camino. Recibiste {n} gemas moradas de regalo.', { u: esc(who || ''), n: GIFT_BONUS }) : kind === 'pase' ? t('Tu pase ya está activo. Ya puedes reclamar los premios de la columna Pase.') : kind === 'monedas' ? t('Las monedas ya son tuyas.') : kind === 'vip' ? t('Tu VIP ya está activo.') : t('Las gemas ya son tuyas.')}</p>
   ${kind === 'vip' ? `<p class="helper">${t('Ya puedes usar los estilos de tu nombre: 8-bit, cursiva, letras bonitas, elegante y redondita. Duran mientras tengas VIP.')}</p>` : ''}<button type="button" class="button" data-x>${t('Listo')}</button></div>`;
   const close = () => m.remove(); m.querySelector('[data-x]').onclick = close; m.onclick = ev => { if (ev.target === m) close(); };
   document.body.appendChild(m);
@@ -7740,21 +7777,27 @@ function payModal(kind, usd, plan) {
   const n = vp || kind === 'pase' ? 0 : kind === 'gemas' ? p.g + p.gx : p.c + p.cx, txt = kind === 'pase' ? t(plan === 'writer' ? 'Pase de escritor' : 'Pase de lector') : vp ? t(vp.name) : kind === 'gemas' ? t('{n} gemas', { n: fmtN(n) }) : t('{n} AuriCoins', { n: fmtN(n) });
   const m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-x aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Pagar con PayPal')}</h2>
-  <p>${esc(txt)} · <b>$${usd} USD</b></p><p class="helper" data-st>${t('Cargando PayPal…')}</p><div data-pp style="min-height:60px;margin-top:10px"></div><p class="helper">${t('El pago lo procesa PayPal. Auri no ve ni guarda los datos de tu tarjeta.')}</p></div>`;
+  <p>${esc(txt)} · <b>$${usd} USD</b></p>
+  <div class="pm-who" role="radiogroup" aria-label="${esc(t('¿Para quién es?'))}"><button type="button" class="pill on" role="radio" aria-checked="true" data-who="me">${t('Para mí')}</button><button type="button" class="pill" role="radio" aria-checked="false" data-who="other">${t('Para otro usuario')}</button></div>
+  <div class="pm-gift" data-gift hidden><input class="field" id="pm-user" autocapitalize="none" spellcheck="false" maxlength="21" placeholder="@usuario" aria-label="${esc(t('Nombre de usuario'))}"><p class="helper">${t('Recibes {n} gemas moradas por regalar. La otra persona lo reclama en Recompensas.', { n: GIFT_BONUS })}</p></div>
+  <p class="helper" data-st>${t('Cargando PayPal…')}</p><div data-pp style="min-height:60px;margin-top:10px"></div><p class="helper">${t('El pago lo procesa PayPal. Auri no ve ni guarda los datos de tu tarjeta.')}</p></div>`;
   const close = () => m.remove(); m.querySelector('[data-x]').onclick = close; m.onclick = ev => { if (ev.target === m) close(); };
+  let GFT = '', GMSG = '';
+  m.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { const o = b.dataset.who === 'other'; m.querySelectorAll('[data-who]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); m.querySelector('[data-gift]').hidden = !o; if (o) m.querySelector('#pm-user').focus(); });
   document.body.appendChild(m); const st = m.querySelector('[data-st]');
   ppSdk().then(() => {
     st.textContent = '';
     window.paypal.Buttons({ style: { layout: 'vertical', shape: 'rect', label: 'pay' },
-      createOrder: async () => { const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'create', kind, usd, plan, consent: true } }); if (!r.ok || !r.data || !r.data.id) { PP_ERR = 'crear orden: ' + (r.status || '') + ' ' + ((r.data && ((r.data.error || r.data.message || r.data.msg) + (r.data.detail ? ' · ' + r.data.detail : ''))) || (r.net ? 'sin conexión' : '')); throw new Error('create'); } return r.data.id; },
+      createOrder: async () => { GMSG = ''; const other = !m.querySelector('[data-gift]').hidden; GFT = other ? m.querySelector('#pm-user').value.trim().replace(/^@/, '') : ''; if (other && !GFT) { GMSG = t('Escribe el nombre de usuario de quien recibirá el regalo.'); throw new Error('gift'); }
+        const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'create', kind, usd, plan, consent: true, gift_to: GFT || undefined } }); if (!r.ok && r.data && r.data.error === 'gift_user') { GMSG = (r.data.detail && String(r.data.detail)) || t('No se encontró a esa persona.'); throw new Error('gift'); } if (!r.ok || !r.data || !r.data.id) { PP_ERR = 'crear orden: ' + (r.status || '') + ' ' + ((r.data && ((r.data.error || r.data.message || r.data.msg) + (r.data.detail ? ' · ' + r.data.detail : ''))) || (r.net ? 'sin conexión' : '')); throw new Error('create'); } return r.data.id; },
       onApprove: async d => {
         st.textContent = t('Confirmando tu pago…');
         const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'capture', order_id: d.orderID } });
-        if (r.ok && r.data && r.data.ok) { close(); try { await passRefresh(); } catch (e) { /* se actualiza luego */ } if (kind === 'vip' && !(getUsers()[S.user] || {}).nameColor) openNameColor(true); else buyDone(kind, txt); KEEP = true; render(); }
+        if (r.ok && r.data && r.data.ok) { close(); try { await passRefresh(); } catch (e) { /* se actualiza luego */ } walletLoad(); if (GFT) buyDone('regalo', txt, GFT); else if (kind === 'vip' && !(getUsers()[S.user] || {}).nameColor) openNameColor(true); else buyDone(kind, txt); KEEP = true; render(); }
         else st.textContent = t('No se pudo confirmar el pago. Si PayPal te cobró, escríbenos con «Pedir un reembolso» y lo revisamos.') + ' [' + (r.status || '') + ' ' + ((r.data && (r.data.error || r.data.message)) || '') + ']';
       },
       onCancel: () => { st.textContent = t('Pago cancelado. No se cobró nada.'); },
-      onError: e => { st.textContent = t('No se pudo completar el pago. No se cobró nada o se revisará; inténtalo de nuevo.') + (PP_ERR ? ' [' + PP_ERR + ']' : e && e.message ? ' [' + e.message + ']' : ''); PP_ERR = ''; } }).render(m.querySelector('[data-pp]'));
+      onError: e => { if (GMSG) { st.textContent = GMSG; GMSG = ''; return; } st.textContent = t('No se pudo completar el pago. No se cobró nada o se revisará; inténtalo de nuevo.') + (PP_ERR ? ' [' + PP_ERR + ']' : e && e.message ? ' [' + e.message + ']' : ''); PP_ERR = ''; } }).render(m.querySelector('[data-pp]'));
   }).catch(() => { st.textContent = t('No se pudo cargar PayPal. Revisa tu conexión e inténtalo de nuevo.'); });
 }
 const VIP_PLANS = [{ id: 'semana', name: 'VIP semanal', usd: 1.5, days: 7, per: 'por 7 días', bonus: 10 }, { id: 'mes', name: 'VIP mensual', usd: 4, days: 30, per: 'por 30 días', bonus: 20 }, { id: 'anio', name: 'VIP anual', usd: 35, days: 365, per: 'por 365 días', bonus: 100 }];   // bonus = gemas cian de regalo al comprar (el servidor tiene los mismos números: _vip_bonus)   // el servidor (paypal-pay) tiene los mismos precios y decide
@@ -8023,6 +8066,7 @@ function rwTile(tier, n, st) {
   return pend ? `<div class="rw-cell">${tile}<button type="button" class="rw-claim" data-act="pass-claim1" data-id="${tier}:${n}" aria-label="${esc(t('Reclamar {x}', { x: t(label || 'Premio') }))}">${t('Reclamar')}</button></div>` : tile;
 }
 const rwReady = st => { const l = []; for (let n = 1; n <= 20; n++) for (const tier of ['free', 'paid']) { const rows = rwRows(tier, n); if (rows.length && st.level >= n && (tier === 'free' || hasPass(st)) && rows.some(x => !x.claimed && x.kind !== 'sprite_pick')) l.push([tier, n]); } return l; };
+const GIFT_BONUS = 20;                                    // gemas moradas que recibe quien regala (el servidor tiene el mismo número: vn_config gift_bonus_gems)
 const PASS_USD = 5; let PASS_PREVIEW = false;           // vista previa: ver el pase como quien no lo tiene
 const hasPass = st => !!st.owned && !PASS_PREVIEW;
 function passBuyBanner() {

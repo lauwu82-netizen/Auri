@@ -5447,3 +5447,9 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .pd-chips .pill{border:1.5px solid hsl(var(--border));background:hsl(var(--card));border-radius:999px;padding:6px 14px;font-size:13px}.pd-chips .pill.on{border-color:hsl(var(--primary));background:hsl(var(--primary)/.12)}
 .pd-step{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0}.pd-step b{font:700 26px var(--serif);display:flex;align-items:center;gap:6px;min-width:90px;justify-content:center}
 .pd-get{font-weight:600;margin:6px 0}.pd-box .button{width:100%;margin-top:6px}
+
+/* regalos */
+.pm-who{display:flex;gap:6px;margin:10px 0 6px;flex-wrap:wrap}
+.pm-who .pill{border:1.5px solid hsl(var(--border));background:hsl(var(--card));border-radius:999px;padding:7px 14px;font-size:13px}.pm-who .pill.on{border-color:hsl(var(--primary));background:hsl(var(--primary)/.12)}
+.pm-gift{margin:4px 0 8px}.pm-gift .field{width:100%}
+.rw-gifts{margin-top:12px}.pv-ov .bd-ico{font-size:38px;margin-bottom:4px}
