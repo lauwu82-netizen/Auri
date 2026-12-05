@@ -3133,4 +3133,11 @@ window.I18N = { en: {
   "Forma de banner": "Banner shape",
   "Cambia el borde de abajo de tu banner": "Changes the bottom edge of your banner",
   "Así se vería en tu perfil.": "This is how it would look on your profile.",
+ "Leer menos": "Read less",
+ "Leer más": "Read more",
+ "Mensajes silenciados": "Messages muted",
+ "Dejar de silenciar mensajes": "Unmute messages",
+ "Silenciar mensajes": "Mute messages",
+ "Mensajes silenciados. No verás avisos de esta conversación; los leerás al abrir el chat.": "Messages muted. You won't get alerts from this chat; you'll read them when you open it.",
+ "Dejaste de silenciar esta conversación.": "You unmuted this conversation."
 } };

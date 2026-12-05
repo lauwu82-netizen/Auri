@@ -1082,7 +1082,7 @@ function sbIds(us) {                                        // correo/clave loca
   for (const k in us) { const u = us[k]; if (u && u.uid && u.remote) { fw.set(k, u.uid); if (u.uid !== me) bw.set(u.uid, k); } }   // si hubo otra sesión en este dispositivo, la copia de tu propia cuenta no debe reemplazar tu clave
   return { me, uid: k => fw.get(k) || null, key: u => bw.get(u) || null };
 }
-const SOC_KV = ['cols', 'progress', 'pos', 'cfg', 'chars', 'dmread'];
+const SOC_KV = ['cols', 'progress', 'pos', 'cfg', 'chars', 'dmread', 'dmmuted'];
 const rowSets = {                                            // tablas de pares (persona, cosa)
   follows: { path: '/rest/v1/follows?select=*&limit=50000', table: 'follows', id: r => r.follower + '>' + r.followee, mine: (r, c) => r.follower === c.me, del: r => `follower=eq.${r.follower}&followee=eq.${r.followee}` },
   likes: { path: '/rest/v1/likes?select=*&limit=50000', table: 'likes', id: r => r.user_id + '|' + r.story_id, mine: (r, c) => r.user_id === c.me, del: r => `user_id=eq.${r.user_id}&story_id=eq.${r.story_id}` },
@@ -1370,6 +1370,7 @@ const csSel = () => { const o = { bubble: 'fluid', font: '', bg: '', top: '', bo
   for (const [k] of CS_PIECES) { const v = c[k]; if (typeof v === 'string' && ((CS_FREE[k] || []).some(x => x[0] === v) || own.includes(v))) o[k] = v; } if (Object.values(CS_HUES2).some(l => l.some(x => x[0] === c.hue)) && hueOK(c.hue)) o.hue = c.hue; return o; };
 function csFont(sel) { for (const v of Object.values(sel)) { const f = CS_FONT[v]; if (f && !FONT_LOADED.has('cs-' + v)) { FONT_LOADED.add('cs-' + v); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + f + '&display=swap'; document.head.appendChild(l); } } }
 function csApply(el, sel) { sel = sel || csSel(); csFont(sel); for (const [k] of CS_PIECES) el.setAttribute('data-sk-' + k, sel[k] || ''); el.setAttribute('data-sk-hue', sel.hue || ''); }
+const csAttrs = () => { const sel = csSel(); csFont(sel); return CS_PIECES.map(([k]) => `data-sk-${k}="${esc(sel[k] || '')}"`).join(' ') + ` data-sk-hue="${esc(sel.hue || '')}"`; };
 function csSet(patch) { setCfg('chatSkin', { ...csSel(), ...patch }); KEEP = true; render(); }
 function csPreview() {
   const sel = csSel(); csFont(sel);
@@ -1705,7 +1706,7 @@ function startGuest() {
   if (!users[GUEST]) { users[GUEST] = { name: 'Invitado', guest: true, onboarded: true, termsAccepted: today(), created: today(), role: 'USER', strikes: [] }; LS.set('auri.users', users); }
   startSession(GUEST);
 }
-const GUEST_ACTS = { 'dm-why': 'enviar mensajes', 'dm-book': 'enviar mensajes', like: 'dar me gusta', 'c-like': 'dar me gusta', 'pc-like': 'dar me gusta', follow: 'seguir a otras personas', 'c-reply': 'comentar', 'c-edit': 'comentar', 'c-save': 'comentar', 'c-del': 'comentar', 'c-more': 'comentar', 'pc-reply': 'comentar', 'pc-send': 'comentar', 'pc-more': 'comentar', 'pc-del': 'comentar', 'report-story': 'reportar contenido', 'report-comment': 'reportar contenido', 'report-pc': 'reportar contenido', 'report-user': 'reportar contenido', mute: 'silenciar o bloquear', block: 'silenciar o bloquear' };
+const GUEST_ACTS = { 'dm-why': 'enviar mensajes', 'dm-mute': 'enviar mensajes', 'dm-book': 'enviar mensajes', like: 'dar me gusta', 'c-like': 'dar me gusta', 'pc-like': 'dar me gusta', follow: 'seguir a otras personas', 'c-reply': 'comentar', 'c-edit': 'comentar', 'c-save': 'comentar', 'c-del': 'comentar', 'c-more': 'comentar', 'pc-reply': 'comentar', 'pc-send': 'comentar', 'pc-more': 'comentar', 'pc-del': 'comentar', 'report-story': 'reportar contenido', 'report-comment': 'reportar contenido', 'report-pc': 'reportar contenido', 'report-user': 'reportar contenido', mute: 'silenciar o bloquear', block: 'silenciar o bloquear' };
 function guestGate(why) {                              // pantallazo: primero crear cuenta o iniciar sesión
   const old = $('#guest-gate'); if (old) old.remove();
   const m = document.createElement('div'); m.className = 'modal sheet'; m.id = 'guest-gate';
@@ -1867,7 +1868,10 @@ function dmConvos() {
   if (!S.user) return []; const all = dmAll();
   return Object.keys(all).filter(k => k.split('|').includes(S.user)).map(k => ({ key: k, other: k.split('|').find(x => x !== S.user), last: all[k][all[k].length - 1] })).filter(x => x.last && getUsers()[x.other] && !dmBlocked(x.other) && dmMode(S.user, x.other) !== 'incoming' && !dmHidden(x.other)).sort((a, b) => b.last.id - a.last.id);
 }
-const dmUnread = () => { if (!S.user || isGuest()) return 0; const r = dmRead(); return dmConvos().filter(x => x.last.by !== S.user && x.last.id > (r[x.key] || 0)).length + dmIncoming().length; };
+/** Silenciar mensajes de una conversación: sin contador ni punto de "sin leer"; se entera al abrir el chat */
+const dmMuteOn = e => !!S.user && LS.get(uk('dmmuted'), []).includes(e);
+function dmMuteSet(e, on) { const l = LS.get(uk('dmmuted'), []).filter(x => x !== e); if (on) l.push(e); LS.set(uk('dmmuted'), l); }
+const dmUnread = () => { if (!S.user || isGuest()) return 0; const r = dmRead(); return dmConvos().filter(x => x.last.by !== S.user && x.last.id > (r[x.key] || 0) && !dmMuteOn(x.other)).length + dmIncoming().length; };
 /** Filtro de chats de menores: teléfonos, correos, enlaces, usuarios y redes sociales, y frases para pedir datos o fotos */
 const DM_NET = ['kik', 'wechat', 'imessage', 'facebook', 'instagram', 'tiktok', 'whatsapp', 'wasap', 'guasap', 'telegram', 'snapchat', 'discord', 'twitter', 'youtube', 'messenger', 'skype', 'onlyfans', 'twitch', 'omegle', 'pinterest', 'tumblr'];
 const DM_NUM = { cero: 0, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
@@ -1901,23 +1905,35 @@ function dmSend(to, msg) {                              // devuelve '' si se env
 }
 const hm = ts => new Date(ts).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
 const dayLab = ts => { const d = new Date(ts), now = new Date(), y = new Date(Date.now() - 864e5), same = (a, b) => a.toDateString() === b.toDateString(); return same(d, now) ? t('Hoy') : same(d, y) ? t('Ayer') : d.toLocaleDateString(LOC(), { day: 'numeric', month: 'long' }); };
-function dmBubble(m) {
-  const mine = m.by === S.user; let body = '';
+const DM_MAX = 2000, DM_OPEN = new Set();
+/** Contenido de un mensaje (texto, obra o foto). Los textos largos salen recortados con "Leer más" */
+function dmBody(m) {
   if (m.sid) { const st = publishedStories().find(x => x.id === m.sid);
-    body = !st ? '<div class="dm-book gone">' + t('Esta obra ya no está disponible.') + '</div>' : st.mature && !matureOK(st) ? '<div class="dm-book gone">' + t('Obra +18 oculta por la configuración de contenido.') + '</div>'
+    return !st ? '<div class="dm-book gone">' + t('Esta obra ya no está disponible.') + '</div>' : st.mature && !matureOK(st) ? '<div class="dm-book gone">' + t('Obra +18 oculta por la configuración de contenido.') + '</div>'
       : `<a class="dm-book" href="#/story/${esc(st.id)}" data-dir="next"><span class="dm-cv">${coverHTML(st, 0)}</span><span class="dm-bt"><small>${t('Obra recomendada')}</small><b>${esc(st.title)}</b><em>${t('por {a}', { a: esc(st.author || '') })}</em><span class="pill">${t('Abrir')}</span></span></a>`; }
-  else if (m.img && safeImg(m.img)) body = `<img class="dm-img" src="${esc(m.img)}" alt="${esc(t('Foto enviada'))}">`;
-  else body = `<span class="dm-txt">${esc(m.text || '')}</span>`;
-  return `<div class="dm-row ${mine ? 'me' : 'you'}"><div class="dm-b">${body}<time>${hm(m.id)}</time></div></div>`;
+  if (m.img && safeImg(m.img)) return `<img class="dm-img" src="${esc(m.img)}" alt="${esc(t('Foto enviada'))}">`;
+  const tx = String(m.text || ''), long = tx.length > 220 || tx.split('\n').length > 6, open = DM_OPEN.has(String(m.id));
+  return `<span class="dm-txt${long && !open ? ' dm-cl' : ''}">${esc(tx)}</span>${long ? `<button type="button" class="dm-more" data-act="dm-more" data-id="${esc(String(m.id))}" hidden>${open ? t('Leer menos') : t('Leer más')}</button>` : ''}`;
 }
+/** Mensajes seguidos de la misma persona se agrupan: su foto sale una sola vez (junto al último) y su nombre arriba del primero */
 function dmMsgsHTML(to) {
   const th = dmHidden(to) ? [] : dmThread(to); if (!th.length) return '<p class="helper dm-empty">' + t('Aún no hay mensajes. Escribe el primero o recomienda una obra.') + '</p>';
-  let out = '', last = ''; th.forEach(m => { const d = dayLab(m.id); if (d !== last) { out += `<div class="dm-day">${esc(d)}</div>`; last = d; } out += dmBubble(m); }); return out;
+  let out = '', lastDay = '', g = null;
+  const flush = () => { if (!g) return; const mine = g.by === S.user, n = g.l.length;
+    const bs = g.l.map((m, i) => `<div class="cr-b ${mine ? 'me' : 'them'}${i === n - 1 ? ' tail' : ''}${m.img && safeImg(m.img) ? ' img' : ''}">${dmBody(m)}${i === n - 1 ? `<time class="cr-time">${hm(m.id)}</time>` : ''}</div>`).join('');
+    out += mine ? `<div class="dm-grp me"><div class="dm-bs">${bs}</div></div>`
+      : `<div class="dm-grp you"><b class="dm-nm"${vcAttr(g.by)}>${esc(uName(g.by))}</b><div class="dm-gr"><a class="dm-av" href="#/user/${encodeURIComponent(g.by)}" data-dir="next" aria-label="${esc(uName(g.by))}">${framedAvatar(g.by)}</a><div class="dm-bs">${bs}</div></div></div>`;
+    g = null; };
+  th.forEach(m => { const d = dayLab(m.id); if (d !== lastDay) { flush(); out += `<div class="cr-day">${esc(d)}</div>`; lastDay = d; } if (g && g.by !== m.by) flush(); if (!g) g = { by: m.by, l: [] }; g.l.push(m); });
+  flush(); return out;
 }
+/** Muestra "Leer más" solo en los textos que de verdad quedaron recortados */
+function dmClamp(box) { box.querySelectorAll('.dm-more').forEach(b => { const tx = b.previousElementSibling; if (!tx) return; const open = DM_OPEN.has(b.dataset.id); b.hidden = !(open || tx.scrollHeight - tx.clientHeight > 2); }); }
 function paintDm(to, force) {
-  const box = $('#dm-msgs'); if (!box) return; const th = dmHidden(to) ? [] : dmThread(to), sig = th.length + ':' + ((th[th.length - 1] || {}).id || 0) + ':' + dmMode(S.user, to);
+  const box = $('#dm-msgs'); if (!box) return; const th = dmHidden(to) ? [] : dmThread(to), sig = th.length + ':' + ((th[th.length - 1] || {}).id || 0) + ':' + dmMode(S.user, to) + ':' + [...DM_OPEN].join(',');
   if (!force && box.dataset.sig === sig) return;
-  box.innerHTML = dmMsgsHTML(to); box.dataset.sig = sig; window.scrollTo(0, document.body.scrollHeight);
+  const sc = $('#dm-body'), near = !sc || force || box.dataset.sig == null || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140;
+  box.innerHTML = dmMsgsHTML(to); box.dataset.sig = sig; dmClamp(box); if (sc && near) sc.scrollTop = sc.scrollHeight;
   if (th.length && dmMode(S.user, to) !== 'incoming') { const r = dmRead(); r[dmKey(S.user, to)] = th[th.length - 1].id; LS.set(uk('dmread'), r); }
 }
 function dmAfter() { const m = location.hash.match(/^#\/messages\/(.+)$/); if (m && S.user && !isGuest()) paintDm(decodeURIComponent(m[1]), true); }
@@ -1930,19 +1946,24 @@ function dmView(sub) {
       : mode === 'sent' ? `<div class="notice dm-lock">${t('Solicitud enviada. Si la persona la acepta, podrán seguir escribiéndose.')}</div>` : '';
     const reqForm = mode === 'new' ? `<div class="dm-compose"><p class="dm-safe">${t('Primero envía una solicitud: un solo mensaje escrito, sin fotos ni enlaces. La otra persona decide si la acepta.')}</p>
       <form data-form="dm" data-to="${esc(to)}" class="c-compose"><div class="c-pill"><input id="dm-text" maxlength="${REQ_MAX}" placeholder="${esc(t('Escribe tu mensaje de solicitud…'))}" aria-label="${esc(t('Escribe un mensaje'))}" autocomplete="off"><button class="c-send" type="submit" aria-label="${esc(t('Enviar solicitud'))}">${ICO_SEND}</button></div></form><p class="error" id="dm-err" role="alert"></p></div>` : '';
-    return `<main class="dm"><header class="dm-head"><a class="icon-btn" href="#/messages" data-dir="prev" aria-label="${esc(t('Volver a mensajes'))}">‹</a><a class="dm-who" href="#/user/${encodeURIComponent(to)}" data-dir="next">${userAvatar(to)}<b${vcAttr(to)}>${esc(u.name)}</b></a>
-      <span class="dm-hacts"><button type="button" class="link-btn" data-act="report-user" data-id="${esc(to)}">${t('Reportar')}</button><button type="button" class="link-btn danger-link" data-act="block" data-id="${esc(to)}">${t('Bloquear')}</button></span></header>
-      ${minor ? '<p class="dm-safe">' + t('Chat de menores: no se permiten teléfonos, enlaces, redes sociales ni fotos.') + '</p>' : ''}
-      <div id="dm-msgs" class="dm-msgs" aria-live="polite"></div>
-      ${why ? `<div class="notice dm-lock">${esc(why)}</div>` : mode !== 'ok' ? reqBox + reqForm : `<div class="dm-compose"><div class="dm-tools"><button type="button" class="chip" data-act="dm-book" data-id="${esc(to)}">${t('Enviar una obra para recomendar')}</button>${minor ? '' : `<label class="chip" style="cursor:pointer">${t('Enviar una foto')}<input id="dm-img" type="file" accept="image/*" data-to="${esc(to)}" hidden></label>`}</div>
-      <form data-form="dm" data-to="${esc(to)}" class="c-compose"><div class="c-pill"><input id="dm-text" maxlength="500" placeholder="${esc(t('Escribe un mensaje…'))}" aria-label="${esc(t('Escribe un mensaje'))}" autocomplete="off"><button class="c-send" type="submit" aria-label="${esc(t('Enviar mensaje'))}">${ICO_SEND}</button></div></form><p class="error" id="dm-err" role="alert"></p></div>`}</main>`;
+    const muted = dmMuteOn(to), skin = csAttrs();
+    const pic = `<span class="dm-ib img" aria-hidden="true"><i class="sun"></i><i class="hl"></i><i class="hr"></i></span>`, bk = `<span class="dm-ib bk" aria-hidden="true"><i class="pg"></i><i class="rb"></i></span>`;
+    const compose = why ? `<div class="notice dm-lock">${esc(why)}</div>` : mode !== 'ok' ? reqBox + reqForm
+      : `<form data-form="dm" data-to="${esc(to)}" class="dm-cf"><div class="dm-tl">${minor ? '' : `<label class="dm-tb" title="${esc(t('Enviar una foto'))}" aria-label="${esc(t('Enviar una foto'))}">${pic}<input id="dm-img" type="file" accept="image/*" data-to="${esc(to)}" hidden></label>`}<button type="button" class="dm-tb" data-act="dm-book" data-id="${esc(to)}" title="${esc(t('Enviar una obra para recomendar'))}" aria-label="${esc(t('Enviar una obra para recomendar'))}">${bk}</button></div>
+        <div class="c-pill dm-pill"><textarea id="dm-text" rows="1" maxlength="${DM_MAX}" placeholder="${esc(t('Escribe un mensaje…'))}" aria-label="${esc(t('Escribe un mensaje'))}" autocomplete="off"></textarea><button class="c-send" type="submit" aria-label="${esc(t('Enviar mensaje'))}">${ICO_SEND}</button></div></form><p class="error" id="dm-err" role="alert"></p>`;
+    return `<main class="cr dm-cr" id="dm-cr" ${skin}><header class="cr-top dm-top"><a class="icon-btn" href="#/messages" data-dir="prev" aria-label="${esc(t('Volver a mensajes'))}">‹</a>
+      <a class="cr-who dm-who" href="#/user/${encodeURIComponent(to)}" data-dir="next">${framedAvatar(to)}<span class="dm-wn"><b${vcAttr(to)}>${esc(u.name)}</b>${muted ? `<small>${t('Mensajes silenciados')}</small>` : ''}</span></a>
+      <button type="button" class="icon-btn dm-warn" data-act="dm-menu" aria-label="${esc(t('Más opciones'))}" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6 2.9 19.6c-.4.7.1 1.6.9 1.6h16.4c.8 0 1.3-.9.9-1.6z"/><path d="M12 10v4.4"/><path d="M12 17.4v.1"/></svg></button>
+      <div class="dm-menu" id="dm-menu" role="menu" hidden><button type="button" role="menuitem" data-act="dm-mute" data-id="${esc(to)}">${muted ? t('Dejar de silenciar mensajes') : t('Silenciar mensajes')}</button><button type="button" role="menuitem" data-act="report-user" data-id="${esc(to)}">${t('Reportar')}</button><button type="button" role="menuitem" class="danger-link" data-act="block" data-id="${esc(to)}">${t('Bloquear')}</button></div></header>
+      <div class="cr-body dm-body" id="dm-body">${minor ? '<p class="dm-safe">' + t('Chat de menores: no se permiten teléfonos, enlaces, redes sociales ni fotos.') + '</p>' : ''}<div id="dm-msgs" class="cr-msgs dm-msgs" aria-live="polite"></div></div>
+      <footer class="cr-foot dm-foot">${compose}</footer></main>`;
   }
   const cv = dmConvos(), r = dmRead(), have = new Set(cv.map(x => x.other)), inc = dmIncoming(), cand = following(S.user).filter(e => !have.has(e) && !inc.some(x => x.other === e) && dmWhy(S.user, e) === '' && dmMode(S.user, e) !== 'sent');
   const row = (e, sub, right, href) => `<a class="dm-item" href="#/messages/${encodeURIComponent(e)}" data-dir="next">${framedAvatar(e)}<span class="dm-it"><b${vcAttr(e)}>${esc(uName(e))}</b><small>${sub}</small></span>${right}</a>`;
   const prev = m => m.sid ? t('Obra recomendada') : m.img ? t('Foto') : esc(clip(m.text, 60));
   return `<main class="page story-layout"><div class="set-head"><a class="icon-btn" href="#/" data-dir="prev" aria-label="${esc(t('Volver'))}">‹</a><h2>${t('Mensajes')}</h2></div>
   ${inc.length ? `<h3 class="set-group">${t('Solicitudes de mensaje')}</h3><div class="set-list">${inc.map(x => row(x.other, esc(clip(x.last.text, 60)), `<span class="dm-meta"><i class="dm-dot" aria-label="${esc(t('Sin leer'))}"></i></span>`)).join('')}</div>` : ''}
-  ${cv.length ? `<div class="set-list">${cv.map(x => { const un = x.last.by !== S.user && x.last.id > (r[x.key] || 0); return row(x.other, `${x.last.by === S.user ? t('Tú: ') : ''}${prev(x.last)}`, `<span class="dm-meta">${relSpan(x.last)}${un ? '<i class="dm-dot" aria-label="' + esc(t('Sin leer')) + '"></i>' : ''}</span>`); }).join('')}</div>` : ''}
+  ${cv.length ? `<div class="set-list">${cv.map(x => { const mu = dmMuteOn(x.other), un = !mu && x.last.by !== S.user && x.last.id > (r[x.key] || 0); return row(x.other, mu ? t('Mensajes silenciados') : `${x.last.by === S.user ? t('Tú: ') : ''}${prev(x.last)}`, `<span class="dm-meta">${relSpan(x.last)}${un ? '<i class="dm-dot" aria-label="' + esc(t('Sin leer')) + '"></i>' : ''}</span>`); }).join('')}</div>` : ''}
   ${cand.length ? `<h3 class="set-group">${t('Escribir a')}</h3><div class="set-list">${cand.map(e => row(e, ageGroup(S.user) === 'minor' ? t('Se siguen mutuamente') : t('Enviar solicitud de mensaje'), '<span class="dm-meta">›</span>')).join('')}</div>` : ''}
   ${!cv.length && !cand.length && !inc.length ? empty('Aún no hay conversaciones', ageGroup(S.user) === 'minor' ? 'Cuando dos personas se sigan mutuamente y estén en el mismo rango de edad, podrán escribirse desde aquí o desde el perfil.' : 'Entra al perfil de otra persona mayor de edad y envíale una solicitud de mensaje. Aquí verás las que te lleguen.') : ''}
   <section class="panel dm-rules"><h3>${t('Quiénes pueden escribirse')}</h3><ul><li>${t('Menores de 18 solo hablan con menores de 18, y mayores de edad solo con mayores de edad.')}</li><li>${t('Menores de 18: ambas personas deben seguirse mutuamente.')}</li><li>${t('Mayores de edad: primero se envía una solicitud con un solo mensaje escrito, sin fotos ni enlaces. La otra persona puede aceptar, rechazar o bloquear.')}</li><li>${t('Con la solicitud aceptada, entre mayores de edad se pueden enviar fotos.')}</li><li>${t('En chats de menores no hay fotos y se bloquean teléfonos, enlaces y redes sociales.')}</li><li>${t('Una vez que pueden chatear, se pueden recomendar obras.')}</li></ul></section></main>`;
@@ -1978,6 +1999,12 @@ function openDmBookPicker(to) {
 setInterval(() => { if (!S.user || isGuest()) return; const m = location.hash.match(/^#\/messages\/(.+)$/); if (m) paintDm(decodeURIComponent(m[1])); }, 2500);
 document.addEventListener('change', e => { const f = e.target; if (!f || f.id !== 'dm-img' || !f.files || !f.files[0]) return; const to = f.dataset.to, file = f.files[0]; f.value = '';
   fitPhoto(file, 900, 900, img => { const r = dmSend(to, { img }); if (r) return toast(r); paintDm(to, true); }, .72); });
+
+/** La caja de escribir crece con el texto (hasta 6 líneas). Enter envía en computador; en teléfono, Enter es salto de línea */
+function dmGrow(x) { if (!x || x.tagName !== 'TEXTAREA') return; x.style.height = 'auto'; x.style.height = Math.min(x.scrollHeight, 132) + 'px'; }
+document.addEventListener('input', e => { if (e.target && e.target.id === 'dm-text') dmGrow(e.target); });
+document.addEventListener('keydown', e => { const x = e.target; if (!x || x.id !== 'dm-text' || x.tagName !== 'TEXTAREA' || e.key !== 'Enter' || e.shiftKey || e.isComposing) return; if (matchMedia('(pointer:coarse)').matches) return; e.preventDefault(); const f = x.closest('form'); if (f && f.requestSubmit) f.requestSubmit(); });
+document.addEventListener('click', e => { const m = $('#dm-menu'); if (m && !m.hidden && !e.target.closest('[data-act="dm-menu"]')) { m.hidden = true; const b = $('[data-act="dm-menu"]'); if (b) b.setAttribute('aria-expanded', 'false'); } });
 
 /* --- Primer uso: bienvenida, acceso e invitado --- */
 let WLI = 0;
@@ -6898,7 +6925,10 @@ document.addEventListener('click', e => {
   const actions = {
     'dmr-ok': () => dmAnswer(id, 'accept'), 'dmr-no': () => dmAnswer(id, 'reject'),
     'dmr-block': () => dialog(t('¿Bloquear a {n}?', { n: uName(id) }), t('No verás sus comentarios ni sus obras, dejarán de seguirse y no habrá avisos entre ustedes. Puedes desbloquearla en Ajustes.'), t('Bloquear'), t('Cancelar'), () => dmAnswer(id, 'block'), true),
-    'dm-book': () => openDmBookPicker(id), 'dm-why': () => toast(dmWhy(S.user, id) || 'Ya pueden escribirse.'),
+    'dm-book': () => openDmBookPicker(id),
+    'dm-menu': () => { const m = $('#dm-menu'); if (!m) return; m.hidden = !m.hidden; el.setAttribute('aria-expanded', String(!m.hidden)); },
+    'dm-mute': () => { const on = !dmMuteOn(id); dmMuteSet(id, on); toast(on ? t('Mensajes silenciados. No verás avisos de esta conversación; los leerás al abrir el chat.') : t('Dejaste de silenciar esta conversación.')); KEEP = true; render(); },
+    'dm-more': () => { const k = el.dataset.id; if (DM_OPEN.has(k)) DM_OPEN.delete(k); else DM_OPEN.add(k); paintDm(decodeURIComponent((location.hash.match(/^#\/messages\/(.+)$/) || [])[1] || ''), true); }, 'dm-why': () => toast(dmWhy(S.user, id) || 'Ya pueden escribirse.'),
     'wl-next': () => { WLI = Math.min(WLI + 1, WL_SLIDES.length - 1); KEEP = true; render(); }, 'wl-prev': () => { WLI = Math.max(WLI - 1, 0); KEEP = true; render(); },
     'wl-go': () => { WLI = +el.dataset.i || 0; KEEP = true; render(); }, 'wl-done': () => { LS.set('auri.intro', true); WLI = 0; go('/start'); },
     'wl-replay': () => { WLI = 0; go('/welcome'); }, 'guest-enter': () => startGuest(),
@@ -7331,7 +7361,7 @@ document.addEventListener('submit', async e => {
   const kind = form.dataset.form, v = id => ($(id) ? $(id).value : '');
   if (isGuest() && ['comment', 'reply', 'pcreply', 'myprofile', 'dm'].includes(kind)) return guestGate(kind === 'dm' ? 'enviar mensajes' : 'comentar');
   if (kind === 'dm') { const to = form.dataset.to, inp = $('#dm-text'), er = $('#dm-err'), tx0 = ((inp || {}).value || '').trim(); if (!tx0) return;
-    const m0 = dmMode(S.user, to), r = dmSend(to, { text: tx0.slice(0, m0 === 'new' ? REQ_MAX : 500) }); if (er) er.textContent = r; if (r) return; inp.value = ''; if (m0 === 'new') { toast(t('Solicitud enviada')); KEEP = true; render(); return; } paintDm(to, true); return; }
+    const m0 = dmMode(S.user, to), r = dmSend(to, { text: tx0.slice(0, m0 === 'new' ? REQ_MAX : DM_MAX) }); if (er) er.textContent = r; if (r) return; inp.value = ''; dmGrow(inp); if (m0 === 'new') { toast(t('Solicitud enviada')); KEEP = true; render(); return; } paintDm(to, true); return; }
   if (kind === 'myprofile') {
     const name = $('#pf-name').value.trim(); if (!name) return toast(t('Escribe tu nombre para mostrar.'));
     const un = unKey($('#pf-un') ? $('#pf-un').value : (getUsers()[S.user] || {}).username), un0 = unKey((getUsers()[S.user] || {}).username);

@@ -2249,10 +2249,10 @@ html.lite .cr-b.in,html.lite .cr-r.in{animation-duration:.14s}
 
 /* 91 · Paquete Retro 2000 (personalizable: azul, rosa, verde, amarillo, morado) */
 .cs-prev,#chat-rd{--r1:#d6eaff;--r2:#9ec9fb;--r3:#7fb4f4;--r4:#a9d1fb;--rb:#8fb0dc;--rg:rgba(110,150,210,.14);--rgd:rgba(120,160,240,.1);--rbg:#e6f1fd;--rbgd:#141c2e;--rt1:#b5d8ff;--rt2:#7fb4f4;--rd:#5d8fd0;--ra:#3d7fdc;--rw:#eef5fe;--rwd1:#3d4e6e;--rwd2:#27334c;--rk:#1c2f52;--rkd:#e2ecff;--rdb:#e8eefc;--rdbd:#9db3d6;--rdt:#2f4a80;--rdd:#243252;--rme:#17376b;--rms:rgba(255,255,255,.6);--rtt:#17376b;--rok:#1f7a3e}
-#chat-rd[data-sk-hue=pink],.cs-prev[data-sk-hue=pink]{--r1:#ffe0ee;--r2:#ffb3d4;--r3:#ff98c4;--r4:#ffc0dc;--rb:#e3a1c0;--rg:rgba(230,130,175,.15);--rgd:rgba(255,140,190,.1);--rbg:#ffeef5;--rbgd:#2a1424;--rt1:#ffcde3;--rt2:#ff9fc8;--rd:#d9739f;--ra:#e0518f;--rw:#fff0f6;--rwd1:#6e3d58;--rwd2:#4c2840;--rk:#5a1b3c;--rkd:#ffe0f0;--rdb:#fde6f1;--rdbd:#e2a3c2;--rdt:#8a2b5c;--rdd:#5a2846;--rms:rgba(255,255,255,.6);--rme:#6b1f46;--rtt:#6b1f46;--rok:#1f7a3e}
-#chat-rd[data-sk-hue=green],.cs-prev[data-sk-hue=green]{--r1:#dcf8e3;--r2:#a6e8b8;--r3:#86dc9e;--r4:#b2ecc2;--rb:#8fc4a0;--rg:rgba(100,185,130,.15);--rgd:rgba(120,220,150,.1);--rbg:#eefaf0;--rbgd:#10241a;--rt1:#bdf0cb;--rt2:#86dc9e;--rd:#5fb07a;--ra:#34a85a;--rw:#f0fbf3;--rwd1:#3d6e4e;--rwd2:#274c34;--rk:#1c4a2a;--rkd:#e0ffe9;--rdb:#e5f8ea;--rdbd:#9acfa8;--rdt:#2a6b3c;--rdd:#24523a;--rms:rgba(255,255,255,.6);--rme:#1c4a2a;--rtt:#1c4a2a;--rok:#14602d}
-#chat-rd[data-sk-hue=yellow],.cs-prev[data-sk-hue=yellow]{--r1:#fff3b8;--r2:#ffe27a;--r3:#ffd650;--r4:#ffe88f;--rb:#d9c06a;--rg:rgba(220,180,60,.16);--rgd:rgba(255,215,100,.1);--rbg:#fff9dc;--rbgd:#2a2110;--rt1:#ffeea0;--rt2:#ffd650;--rd:#c9a227;--ra:#c99100;--rw:#fffbe8;--rwd1:#6e5a2a;--rwd2:#4c3f1c;--rk:#4d3b0a;--rkd:#fff1c4;--rdb:#fff6d8;--rdbd:#dcc47a;--rdt:#7a5a00;--rdd:#54431c;--rme:#4d3b0a;--rms:rgba(255,255,255,.6);--rtt:#4d3b0a;--rok:#3f6b00}
-#chat-rd[data-sk-hue=purple],.cs-prev[data-sk-hue=purple]{--r1:#e6d9ff;--r2:#c4a8fa;--r3:#ae8af4;--r4:#cdb3fb;--rb:#b0a0d6;--rg:rgba(160,120,220,.15);--rgd:rgba(180,140,250,.1);--rbg:#f3ecfd;--rbgd:#1d142e;--rt1:#d6c2ff;--rt2:#ae8af4;--rd:#8a63cf;--ra:#8a52e0;--rw:#f6f0fe;--rwd1:#54407a;--rwd2:#3a2b57;--rk:#3a1f66;--rkd:#efe6ff;--rdb:#eee6fc;--rdbd:#b9a3e0;--rdt:#5a3a99;--rdd:#3c2c62;--rms:rgba(255,255,255,.6);--rme:#3a1f66;--rtt:#3a1f66;--rok:#1f6b3a}
+#chat-rd[data-sk-hue=pink],.cs-prev[data-sk-hue=pink],.dm-cr[data-sk-hue=pink]{--r1:#ffe0ee;--r2:#ffb3d4;--r3:#ff98c4;--r4:#ffc0dc;--rb:#e3a1c0;--rg:rgba(230,130,175,.15);--rgd:rgba(255,140,190,.1);--rbg:#ffeef5;--rbgd:#2a1424;--rt1:#ffcde3;--rt2:#ff9fc8;--rd:#d9739f;--ra:#e0518f;--rw:#fff0f6;--rwd1:#6e3d58;--rwd2:#4c2840;--rk:#5a1b3c;--rkd:#ffe0f0;--rdb:#fde6f1;--rdbd:#e2a3c2;--rdt:#8a2b5c;--rdd:#5a2846;--rms:rgba(255,255,255,.6);--rme:#6b1f46;--rtt:#6b1f46;--rok:#1f7a3e}
+#chat-rd[data-sk-hue=green],.cs-prev[data-sk-hue=green],.dm-cr[data-sk-hue=green]{--r1:#dcf8e3;--r2:#a6e8b8;--r3:#86dc9e;--r4:#b2ecc2;--rb:#8fc4a0;--rg:rgba(100,185,130,.15);--rgd:rgba(120,220,150,.1);--rbg:#eefaf0;--rbgd:#10241a;--rt1:#bdf0cb;--rt2:#86dc9e;--rd:#5fb07a;--ra:#34a85a;--rw:#f0fbf3;--rwd1:#3d6e4e;--rwd2:#274c34;--rk:#1c4a2a;--rkd:#e0ffe9;--rdb:#e5f8ea;--rdbd:#9acfa8;--rdt:#2a6b3c;--rdd:#24523a;--rms:rgba(255,255,255,.6);--rme:#1c4a2a;--rtt:#1c4a2a;--rok:#14602d}
+#chat-rd[data-sk-hue=yellow],.cs-prev[data-sk-hue=yellow],.dm-cr[data-sk-hue=yellow]{--r1:#fff3b8;--r2:#ffe27a;--r3:#ffd650;--r4:#ffe88f;--rb:#d9c06a;--rg:rgba(220,180,60,.16);--rgd:rgba(255,215,100,.1);--rbg:#fff9dc;--rbgd:#2a2110;--rt1:#ffeea0;--rt2:#ffd650;--rd:#c9a227;--ra:#c99100;--rw:#fffbe8;--rwd1:#6e5a2a;--rwd2:#4c3f1c;--rk:#4d3b0a;--rkd:#fff1c4;--rdb:#fff6d8;--rdbd:#dcc47a;--rdt:#7a5a00;--rdd:#54431c;--rme:#4d3b0a;--rms:rgba(255,255,255,.6);--rtt:#4d3b0a;--rok:#3f6b00}
+#chat-rd[data-sk-hue=purple],.cs-prev[data-sk-hue=purple],.dm-cr[data-sk-hue=purple]{--r1:#e6d9ff;--r2:#c4a8fa;--r3:#ae8af4;--r4:#cdb3fb;--rb:#b0a0d6;--rg:rgba(160,120,220,.15);--rgd:rgba(180,140,250,.1);--rbg:#f3ecfd;--rbgd:#1d142e;--rt1:#d6c2ff;--rt2:#ae8af4;--rd:#8a63cf;--ra:#8a52e0;--rw:#f6f0fe;--rwd1:#54407a;--rwd2:#3a2b57;--rk:#3a1f66;--rkd:#efe6ff;--rdb:#eee6fc;--rdbd:#b9a3e0;--rdt:#5a3a99;--rdd:#3c2c62;--rms:rgba(255,255,255,.6);--rme:#3a1f66;--rtt:#3a1f66;--rok:#1f6b3a}
 [data-sk-bubble=retro] .cr-b.me,[data-sk-bubble=retro] .cr-b.them{border-radius:8px;border:1px solid var(--rb);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 2px 4px rgba(30,60,120,.25)}
 [data-sk-bubble=retro] .cr-b.me{background:linear-gradient(var(--r1) 0%,var(--r2) 50%,var(--r3) 51%,var(--r4) 100%);color:var(--rme);text-shadow:0 1px 1px var(--rms)}
 [data-sk-bubble=retro] .cr-b.them{background:linear-gradient(#fff,var(--rw));color:var(--rk)}
@@ -2387,8 +2387,8 @@ html.lite .cr-b.fx-glitch{animation:none}
 
 /* 97 · Paquete San Valentín (cartas de amor; rosa pastel, rojo o lila) */
 .cs-prev,#chat-rd{--vb1:#ffc2d9;--vb2:#ff9cc2;--vbt:#7a1c44;--vbd:#f06c9f;--vth:#fff7fa;--vtb:#f5a3c4;--vtt:#6b2142;--vbg:#ffe6ef;--vac:#f0508a;--vtp1:#ffd3e4;--vtp2:#ffb3d1;--vtx:#7a1c44;--vfoot:#fff2f7;--vsh:rgba(224,69,123,.22);--vbgd:#2b1220;--vthd:#4a2236;--vtbd:#a8507f;--vttd:#ffdbe8}
-#chat-rd[data-sk-hue=red],.cs-prev[data-sk-hue=red]{--vb1:#f0556d;--vb2:#cf1f3f;--vbt:#fff;--vbd:#9e1230;--vth:#fff3f4;--vtb:#e58a98;--vtt:#6a1424;--vbg:#ffe0e4;--vac:#d81b3c;--vtp1:#e4465f;--vtp2:#b3122f;--vtx:#fff;--vfoot:#fff0f1;--vsh:rgba(179,18,47,.25);--vbgd:#2a0f14;--vthd:#4d1f28;--vtbd:#a64a5a;--vttd:#ffdde2}
-#chat-rd[data-sk-hue=lilac],.cs-prev[data-sk-hue=lilac]{--vb1:#dcc8fb;--vb2:#bb97f2;--vbt:#3f2170;--vbd:#9a72e0;--vth:#faf6ff;--vtb:#c8b0ef;--vtt:#3d2566;--vbg:#f0e7fd;--vac:#a56ae0;--vtp1:#e6d8fc;--vtp2:#c8aef3;--vtx:#3f2170;--vfoot:#f7f1ff;--vsh:rgba(120,80,200,.22);--vbgd:#1f1430;--vthd:#3a2b57;--vtbd:#7a5fb0;--vttd:#eadfff}
+#chat-rd[data-sk-hue=red],.cs-prev[data-sk-hue=red],.dm-cr[data-sk-hue=red]{--vb1:#f0556d;--vb2:#cf1f3f;--vbt:#fff;--vbd:#9e1230;--vth:#fff3f4;--vtb:#e58a98;--vtt:#6a1424;--vbg:#ffe0e4;--vac:#d81b3c;--vtp1:#e4465f;--vtp2:#b3122f;--vtx:#fff;--vfoot:#fff0f1;--vsh:rgba(179,18,47,.25);--vbgd:#2a0f14;--vthd:#4d1f28;--vtbd:#a64a5a;--vttd:#ffdde2}
+#chat-rd[data-sk-hue=lilac],.cs-prev[data-sk-hue=lilac],.dm-cr[data-sk-hue=lilac]{--vb1:#dcc8fb;--vb2:#bb97f2;--vbt:#3f2170;--vbd:#9a72e0;--vth:#faf6ff;--vtb:#c8b0ef;--vtt:#3d2566;--vbg:#f0e7fd;--vac:#a56ae0;--vtp1:#e6d8fc;--vtp2:#c8aef3;--vtx:#3f2170;--vfoot:#f7f1ff;--vsh:rgba(120,80,200,.22);--vbgd:#1f1430;--vthd:#3a2b57;--vtbd:#7a5fb0;--vttd:#eadfff}
 /* burbujas: corazón de colita y lacito en la esquina */
 [data-sk-bubble=sanvalentin] .cr-b.me,[data-sk-bubble=sanvalentin] .cr-b.them{position:relative;border-radius:20px;border:0;padding:10px 15px;box-shadow:0 3px 10px var(--vsh)}
 [data-sk-bubble=sanvalentin] .cr-b.me{background:linear-gradient(135deg,var(--vb1),var(--vb2));color:var(--vbt)}
@@ -5333,3 +5333,53 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .bs-pa{position:absolute;left:14px;top:62px;width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid hsl(var(--card));background:hsl(var(--card))}
 .bs-pa .avatar{width:100%;height:100%}.bs-pn{position:absolute;left:90px;top:128px;font:700 16px Georgia,serif}
 .sh-sheet .close-x{z-index:5}
+
+/* 110 · Mensajes entre personas: usan las skins del chat (data-sk-*) y un diseño de apps de mensajería */
+.dm-cr{max-width:none}
+.dm-top{position:relative;z-index:6}
+.dm-who{flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
+.dm-wn{display:flex;flex-direction:column;min-width:0}
+.dm-wn small{color:var(--soft)}
+.dm-warn{flex:none}
+.dm-menu{position:absolute;right:12px;top:calc(100% - 4px);min-width:210px;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:hsl(var(--card));color:hsl(var(--foreground));border:1px solid hsl(var(--border));box-shadow:0 12px 30px rgba(30,15,60,.22);z-index:20}
+.dm-menu[hidden]{display:none}
+.dm-menu button{text-align:left;padding:11px 12px;border:0;border-radius:10px;background:none;color:inherit;font:600 14px var(--sans);cursor:pointer}
+.dm-menu button:active,.dm-menu button:hover{background:hsl(var(--accent))}
+.dm-menu .danger-link{color:hsl(var(--destructive,0 70% 50%))}
+.dm-body .dm-safe{margin:0 0 10px}
+.dm-msgs{width:100%;max-width:720px;margin:0 auto}
+.dm-grp{display:flex;flex-direction:column;gap:3px;min-width:0}
+.dm-grp.me{align-items:flex-end}
+.dm-nm{margin:0 0 0 42px;width:fit-content;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 9px;border-radius:99px;background:hsl(var(--card)/.78);font:700 12px var(--sans);color:var(--soft)}
+.dm-gr{display:flex;align-items:flex-end;gap:8px;min-width:0}
+.dm-av{flex:none;display:block;line-height:0}
+.dm-bs{display:flex;flex-direction:column;gap:3px;min-width:0;flex:0 1 auto;max-width:calc(100% - 44px)}
+.dm-grp.me .dm-bs{align-items:flex-end;max-width:100%}
+.dm-grp.you .dm-bs{align-items:flex-start}
+.dm-bs .cr-b{max-width:100%;width:fit-content;margin:0}
+.dm-txt{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.dm-txt.dm-cl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}
+.dm-more{display:block;margin-top:4px;padding:0;border:0;background:none;color:inherit;font:700 12.5px var(--sans);text-decoration:underline;text-underline-offset:2px;opacity:.85;cursor:pointer}
+.dm-more[hidden]{display:none}
+.dm-bs .cr-b.img{padding:5px}.dm-img{display:block;max-width:100%;max-height:300px;border-radius:12px}
+.dm-bs .cr-b .dm-book{min-width:min(230px,60vw)}
+.dm-foot{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;min-height:0}
+.dm-foot>*{width:100%;max-width:720px;margin-left:auto;margin-right:auto}
+.dm-foot .dm-lock{margin:0}.dm-foot .error{margin:0}
+.dm-cf{display:flex;align-items:flex-end;gap:8px;margin:0}
+.dm-tl{display:flex;gap:8px;flex:none}
+.dm-tb{flex:none;width:42px;height:42px;display:grid;place-items:center;padding:0;border:1.5px solid hsl(var(--border));border-radius:50%;background:hsl(var(--card));cursor:pointer}
+.dm-tb:active{transform:scale(.95)}
+.dm-pill{flex:1;min-width:0;align-items:flex-end}
+.dm-pill textarea{flex:1;min-width:0;resize:none;border:0;outline:0;background:transparent;color:inherit;font:400 15.5px/1.4 var(--sans);padding:8px 4px;max-height:132px;overflow-y:auto}
+/* botones dibujados con CSS */
+.dm-ib{position:relative;display:block;width:24px;height:24px;border-radius:6px;border:2px solid hsl(var(--primary));background:linear-gradient(hsl(var(--primary)/.14),hsl(var(--primary)/.28));overflow:hidden}
+.dm-ib i{position:absolute;display:block}
+.dm-ib.img .sun{width:6px;height:6px;border-radius:50%;background:hsl(var(--primary));top:3px;right:3px}
+.dm-ib.img .hl{left:-5px;bottom:-7px;width:17px;height:15px;border-radius:50% 50% 0 0;background:hsl(var(--primary))}
+.dm-ib.img .hr{right:-6px;bottom:-8px;width:18px;height:12px;border-radius:50% 50% 0 0;background:hsl(var(--primary)/.6)}
+.dm-ib.bk{width:22px;height:26px;border-radius:3px 6px 6px 3px;border-width:2px 2px 2px 6px}
+.dm-ib.bk .pg{left:3px;right:3px;top:5px;height:2px;border-radius:2px;background:hsl(var(--primary));box-shadow:0 5px 0 hsl(var(--primary)/.7),0 10px 0 hsl(var(--primary)/.45)}
+.dm-ib.bk .rb{right:3px;top:-2px;width:6px;height:9px;background:hsl(var(--primary));clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
+.dm-cr .c-send{flex:none}
+@media (prefers-reduced-motion:reduce){.dm-tb:active{transform:none}}
