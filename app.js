@@ -88,7 +88,7 @@ const cfg = k => {
   if (k === 'ntSound') return c.ntSound == null ? (isOwner() && !reduceMotion()) : !!c.ntSound;   // apagado por defecto (la Owner lo tiene encendido); si lo enciendes tú, suena siempre
   return c[k] ?? CFG_DEFAULTS[k];
 };
-const READ = { pad: { sm: '12px', md: '20px', lg: '34px' }, wd: { sm: '760px', md: '680px', lg: '600px' }, size: { sm: '17px', md: '19px', lg: '22px' }, lh: { compact: '1.7', normal: '1.95', relaxed: '2.25' }, font: { serif: 'var(--serif)', sans: 'var(--sans)' } };
+const READ = { pad: { sm: '10px', md: '16px', lg: '30px' }, wd: { sm: '880px', md: '780px', lg: '660px' }, size: { sm: '15.5px', md: '17px', lg: '20px', xl: '23px' }, lh: { compact: '1.6', normal: '1.8', relaxed: '2.1' }, font: { serif: 'var(--serif)', sans: 'var(--sans)' } };
 const FONTS = [['serif', 'Clásica', null], ['sans', 'Moderna', null], ['lora', 'Lora', 'Lora:ital,wght@0,400;0,700;1,400;1,700'], ['literata', 'Literata', 'Literata:ital,wght@0,400;0,700;1,400;1,700'], ['crimson', 'Crimson Pro', 'Crimson+Pro:ital,wght@0,400;0,700;1,400;1,700'], ['garamond', 'EB Garamond', 'EB+Garamond:ital,wght@0,400;0,700;1,400;1,700'], ['merri', 'Merriweather', 'Merriweather:ital,wght@0,400;0,700;1,400;1,700'], ['baskerville', 'Libre Baskerville', 'Libre+Baskerville:ital,wght@0,400;0,700;1,400'], ['nunito', 'Nunito', 'Nunito:ital,wght@0,400;0,700;1,400;1,700'], ['atkinson', 'Atkinson', 'Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700']];
 const FONT_CSS = { lora: "'Lora',Georgia,serif", literata: "'Literata',Georgia,serif", crimson: "'Crimson Pro',Georgia,serif", garamond: "'EB Garamond',Georgia,serif", merri: "'Merriweather',Georgia,serif", baskerville: "'Libre Baskerville',Georgia,serif", nunito: "'Nunito',system-ui,sans-serif", atkinson: "'Atkinson Hyperlegible',system-ui,sans-serif" };
 Object.assign(READ.font, FONT_CSS);
@@ -1082,7 +1082,7 @@ function sbIds(us) {                                        // correo/clave loca
   for (const k in us) { const u = us[k]; if (u && u.uid && u.remote) { fw.set(k, u.uid); if (u.uid !== me) bw.set(u.uid, k); } }   // si hubo otra sesión en este dispositivo, la copia de tu propia cuenta no debe reemplazar tu clave
   return { me, uid: k => fw.get(k) || null, key: u => bw.get(u) || null };
 }
-const SOC_KV = ['cols', 'progress', 'pos', 'cfg', 'chars', 'dmread', 'dmmuted'];
+const SOC_KV = ['cols', 'progress', 'pos', 'cfg', 'chars', 'dmread', 'dmmuted', 'dmbg'];
 const rowSets = {                                            // tablas de pares (persona, cosa)
   follows: { path: '/rest/v1/follows?select=*&limit=50000', table: 'follows', id: r => r.follower + '>' + r.followee, mine: (r, c) => r.follower === c.me, del: r => `follower=eq.${r.follower}&followee=eq.${r.followee}` },
   likes: { path: '/rest/v1/likes?select=*&limit=50000', table: 'likes', id: r => r.user_id + '|' + r.story_id, mine: (r, c) => r.user_id === c.me, del: r => `user_id=eq.${r.user_id}&story_id=eq.${r.story_id}` },
@@ -1370,7 +1370,7 @@ const csSel = () => { const o = { bubble: 'fluid', font: '', bg: '', top: '', bo
   for (const [k] of CS_PIECES) { const v = c[k]; if (typeof v === 'string' && ((CS_FREE[k] || []).some(x => x[0] === v) || own.includes(v))) o[k] = v; } if (Object.values(CS_HUES2).some(l => l.some(x => x[0] === c.hue)) && hueOK(c.hue)) o.hue = c.hue; return o; };
 function csFont(sel) { for (const v of Object.values(sel)) { const f = CS_FONT[v]; if (f && !FONT_LOADED.has('cs-' + v)) { FONT_LOADED.add('cs-' + v); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + f + '&display=swap'; document.head.appendChild(l); } } }
 function csApply(el, sel) { sel = sel || csSel(); csFont(sel); for (const [k] of CS_PIECES) el.setAttribute('data-sk-' + k, sel[k] || ''); el.setAttribute('data-sk-hue', sel.hue || ''); }
-const csAttrs = () => { const sel = csSel(); csFont(sel); return CS_PIECES.map(([k]) => `data-sk-${k}="${esc(sel[k] || '')}"`).join(' ') + ` data-sk-hue="${esc(sel.hue || '')}"`; };
+const csAttrs = (over = {}) => { const sel = { ...csSel(), ...over }; csFont(sel); return CS_PIECES.map(([k]) => `data-sk-${k}="${esc(sel[k] || '')}"`).join(' ') + ` data-sk-hue="${esc(sel.hue || '')}"`; };
 function csSet(patch) { setCfg('chatSkin', { ...csSel(), ...patch }); KEEP = true; render(); }
 function csPreview() {
   const sel = csSel(); csFont(sel);
@@ -1706,7 +1706,7 @@ function startGuest() {
   if (!users[GUEST]) { users[GUEST] = { name: 'Invitado', guest: true, onboarded: true, termsAccepted: today(), created: today(), role: 'USER', strikes: [] }; LS.set('auri.users', users); }
   startSession(GUEST);
 }
-const GUEST_ACTS = { 'dm-why': 'enviar mensajes', 'dm-mute': 'enviar mensajes', 'dm-book': 'enviar mensajes', like: 'dar me gusta', 'c-like': 'dar me gusta', 'pc-like': 'dar me gusta', follow: 'seguir a otras personas', 'c-reply': 'comentar', 'c-edit': 'comentar', 'c-save': 'comentar', 'c-del': 'comentar', 'c-more': 'comentar', 'pc-reply': 'comentar', 'pc-send': 'comentar', 'pc-more': 'comentar', 'pc-del': 'comentar', 'report-story': 'reportar contenido', 'report-comment': 'reportar contenido', 'report-pc': 'reportar contenido', 'report-user': 'reportar contenido', mute: 'silenciar o bloquear', block: 'silenciar o bloquear' };
+const GUEST_ACTS = { 'dm-why': 'enviar mensajes', 'dm-mute': 'enviar mensajes', 'dm-bg': 'enviar mensajes', 'dm-book': 'enviar mensajes', like: 'dar me gusta', 'c-like': 'dar me gusta', 'pc-like': 'dar me gusta', follow: 'seguir a otras personas', 'c-reply': 'comentar', 'c-edit': 'comentar', 'c-save': 'comentar', 'c-del': 'comentar', 'c-more': 'comentar', 'pc-reply': 'comentar', 'pc-send': 'comentar', 'pc-more': 'comentar', 'pc-del': 'comentar', 'report-story': 'reportar contenido', 'report-comment': 'reportar contenido', 'report-pc': 'reportar contenido', 'report-user': 'reportar contenido', mute: 'silenciar o bloquear', block: 'silenciar o bloquear' };
 function guestGate(why) {                              // pantallazo: primero crear cuenta o iniciar sesión
   const old = $('#guest-gate'); if (old) old.remove();
   const m = document.createElement('div'); m.className = 'modal sheet'; m.id = 'guest-gate';
@@ -1868,6 +1868,27 @@ function dmConvos() {
   if (!S.user) return []; const all = dmAll();
   return Object.keys(all).filter(k => k.split('|').includes(S.user)).map(k => ({ key: k, other: k.split('|').find(x => x !== S.user), last: all[k][all[k].length - 1] })).filter(x => x.last && getUsers()[x.other] && !dmBlocked(x.other) && dmMode(S.user, x.other) !== 'incoming' && !dmHidden(x.other)).sort((a, b) => b.last.id - a.last.id);
 }
+/** Fondo de cada conversación (por cuenta): { u: enlace de la imagen ya ajustada, fx: borroso arriba, dim: oscurecer 0-60 } */
+const dmBgOf = e => { const b = ((LS.get(uk('dmbg'), {}) || {})[e]); return b && isStoreUrl(b.u) ? { u: b.u, fx: b.fx !== false, dim: Math.max(0, Math.min(60, +b.dim || 0)) } : null; };
+function dmBgSave(e, v) { const all = { ...(LS.get(uk('dmbg'), {}) || {}) }; if (v) all[e] = v; else delete all[e]; LS.set(uk('dmbg'), all); }
+/** Editor del fondo: mover, zoom y una demostración con mensajes; el efecto borroso se puede apagar aquí */
+function dmBgOpen(to, src) {
+  const cur = dmBgOf(to); src = src || (cur && cur.u); if (!src) return;
+  const fx = cur ? cur.fx : true, dim = cur ? cur.dim : 15, ov = `<div class="cv-dim" style="--d:${dim / 100}"></div><div class="dm-bge-ov" ${csAttrs({ bg: '' })}><div class="cr-msgs"><div class="cr-day">${t('Hoy')}</div><div class="cr-b them tail">${t('¿Sigues despierta?')}</div><div class="cr-b me tail">${t('Sí, ¿qué pasó?')}</div><div class="cr-b them tail">${t('Te quería contar algo')}</div></div></div>`;
+  coverEditor(src, async (d, ex) => {
+    toast(t('Guardando el fondo…')); const u = await sbUpImg(d); if (!u) return toast(t('No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.'));
+    dmBgSave(to, { u, fx: ex.fx, dim: ex.dim }); KEEP = true; render();
+  }, 0, 0, { w: 540, h: 960, q: .78, blur: true, title: t('Fondo del chat'), ratio: t('Así se verá con los mensajes.'), info: t('Se guardará solo para ti, en este chat.'), overlay: ov,
+    extra: `<label class="dm-bge-r"><input type="checkbox" data-fx ${fx ? 'checked' : ''}><span>${t('Efecto borroso arriba')}</span></label><label class="cv-zoom"><span>${t('Oscurecer')}</span><input type="range" min="0" max="60" step="1" value="${dim}" data-dim aria-label="${esc(t('Oscurecer'))}"></label><div class="cv-quick"><label class="button ghost sm" style="cursor:pointer">${t('Cambiar imagen')}<input type="file" accept="image/*" data-new hidden></label>${cur ? `<button type="button" class="button ghost sm" data-rm>${t('Quitar fondo')}</button>` : ''}</div>`,
+    collect: m => ({ fx: m.querySelector('[data-fx]').checked, dim: +m.querySelector('[data-dim]').value }),
+    setup: m => {
+      const bl = m.querySelector('.cv-bl'), dm = m.querySelector('.cv-dim'); bl.hidden = !fx;
+      m.querySelector('[data-fx]').onchange = e => { bl.hidden = !e.target.checked; };
+      m.querySelector('[data-dim]').oninput = e => dm.style.setProperty('--d', e.target.value / 100);
+      m.querySelector('[data-new]').onchange = e => { const f = e.target.files[0]; if (!f || !f.type.startsWith('image/')) return; const r = new FileReader(); r.onload = () => { m.remove(); dmBgOpen(to, r.result); }; r.readAsDataURL(f); };
+      const rm = m.querySelector('[data-rm]'); if (rm) rm.onclick = () => { m.remove(); dmBgSave(to, null); toast(t('Fondo quitado')); KEEP = true; render(); };
+    } });
+}
 /** Silenciar mensajes de una conversación: sin contador ni punto de "sin leer"; se entera al abrir el chat */
 const dmMuteOn = e => !!S.user && LS.get(uk('dmmuted'), []).includes(e);
 function dmMuteSet(e, on) { const l = LS.get(uk('dmmuted'), []).filter(x => x !== e); if (on) l.push(e); LS.set(uk('dmmuted'), l); }
@@ -1946,15 +1967,15 @@ function dmView(sub) {
       : mode === 'sent' ? `<div class="notice dm-lock">${t('Solicitud enviada. Si la persona la acepta, podrán seguir escribiéndose.')}</div>` : '';
     const reqForm = mode === 'new' ? `<div class="dm-compose"><p class="dm-safe">${t('Primero envía una solicitud: un solo mensaje escrito, sin fotos ni enlaces. La otra persona decide si la acepta.')}</p>
       <form data-form="dm" data-to="${esc(to)}" class="c-compose"><div class="c-pill"><input id="dm-text" maxlength="${REQ_MAX}" placeholder="${esc(t('Escribe tu mensaje de solicitud…'))}" aria-label="${esc(t('Escribe un mensaje'))}" autocomplete="off"><button class="c-send" type="submit" aria-label="${esc(t('Enviar solicitud'))}">${ICO_SEND}</button></div></form><p class="error" id="dm-err" role="alert"></p></div>` : '';
-    const muted = dmMuteOn(to), skin = csAttrs();
+    const muted = dmMuteOn(to), bg = dmBgOf(to), skin = csAttrs(bg ? { bg: '' } : {}), bgl = bg ? `<div class="dm-bgl" style="background-image:url('${esc(bg.u)}')"></div>${bg.fx ? `<div class="dm-bgb" style="background-image:url('${esc(bg.u)}')"></div>` : ''}<div class="dm-bgd" style="--d:${bg.dim / 100}"></div>` : '';
     const pic = `<span class="dm-ib img" aria-hidden="true"><i class="sun"></i><i class="hl"></i><i class="hr"></i></span>`, bk = `<span class="dm-ib bk" aria-hidden="true"><i class="pg"></i><i class="rb"></i></span>`;
     const compose = why ? `<div class="notice dm-lock">${esc(why)}</div>` : mode !== 'ok' ? reqBox + reqForm
       : `<form data-form="dm" data-to="${esc(to)}" class="dm-cf"><div class="dm-tl">${minor ? '' : `<label class="dm-tb" title="${esc(t('Enviar una foto'))}" aria-label="${esc(t('Enviar una foto'))}">${pic}<input id="dm-img" type="file" accept="image/*" data-to="${esc(to)}" hidden></label>`}<button type="button" class="dm-tb" data-act="dm-book" data-id="${esc(to)}" title="${esc(t('Enviar una obra para recomendar'))}" aria-label="${esc(t('Enviar una obra para recomendar'))}">${bk}</button></div>
         <div class="c-pill dm-pill"><textarea id="dm-text" rows="1" maxlength="${DM_MAX}" placeholder="${esc(t('Escribe un mensaje…'))}" aria-label="${esc(t('Escribe un mensaje'))}" autocomplete="off"></textarea><button class="c-send" type="submit" aria-label="${esc(t('Enviar mensaje'))}">${ICO_SEND}</button></div></form><p class="error" id="dm-err" role="alert"></p>`;
-    return `<main class="cr dm-cr" id="dm-cr" ${skin}><header class="cr-top dm-top"><a class="icon-btn" href="#/messages" data-dir="prev" aria-label="${esc(t('Volver a mensajes'))}">‹</a>
+    return `<main class="cr dm-cr${bg ? ' has-bg' : ''}" id="dm-cr" ${skin}>${bgl}<header class="cr-top dm-top"><a class="icon-btn" href="#/messages" data-dir="prev" aria-label="${esc(t('Volver a mensajes'))}">‹</a>
       <a class="cr-who dm-who" href="#/user/${encodeURIComponent(to)}" data-dir="next">${framedAvatar(to)}<span class="dm-wn"><b${vcAttr(to)}>${esc(u.name)}</b>${muted ? `<small>${t('Mensajes silenciados')}</small>` : ''}</span></a>
       <button type="button" class="icon-btn dm-warn" data-act="dm-menu" aria-label="${esc(t('Más opciones'))}" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6 2.9 19.6c-.4.7.1 1.6.9 1.6h16.4c.8 0 1.3-.9.9-1.6z"/><path d="M12 10v4.4"/><path d="M12 17.4v.1"/></svg></button>
-      <div class="dm-menu" id="dm-menu" role="menu" hidden><button type="button" role="menuitem" data-act="dm-mute" data-id="${esc(to)}">${muted ? t('Dejar de silenciar mensajes') : t('Silenciar mensajes')}</button><button type="button" role="menuitem" data-act="report-user" data-id="${esc(to)}">${t('Reportar')}</button><button type="button" role="menuitem" class="danger-link" data-act="block" data-id="${esc(to)}">${t('Bloquear')}</button></div></header>
+      <div class="dm-menu" id="dm-menu" role="menu" hidden><button type="button" role="menuitem" data-act="dm-bg" data-id="${esc(to)}">${t('Fondo del chat')}</button><button type="button" role="menuitem" data-act="dm-mute" data-id="${esc(to)}">${muted ? t('Dejar de silenciar mensajes') : t('Silenciar mensajes')}</button><button type="button" role="menuitem" data-act="report-user" data-id="${esc(to)}">${t('Reportar')}</button><button type="button" role="menuitem" class="danger-link" data-act="block" data-id="${esc(to)}">${t('Bloquear')}</button></div></header>
       <div class="cr-body dm-body" id="dm-body">${minor ? '<p class="dm-safe">' + t('Chat de menores: no se permiten teléfonos, enlaces, redes sociales ni fotos.') + '</p>' : ''}<div id="dm-msgs" class="cr-msgs dm-msgs" aria-live="polite"></div></div>
       <footer class="cr-foot dm-foot">${compose}</footer></main>`;
   }
@@ -2904,7 +2925,21 @@ function insertCg() {
   const i = ta.value.indexOf('::cg ', a0); if (i >= 0) ta.setSelectionRange(i + 5, i + 5);
   toast(t('Escribe en esa línea qué pasa en la escena (quién, dónde y qué hacen).'));
 }
-function insertSep() { insertBlock('::sep'); }                 // inserta un separador de escena como párrafo propio
+function insertSep() { insertBlock('::sep'); }
+/** Imagen entre párrafos: se guarda como una línea propia «::img enlace descripción». La IA la revisa como las fotos de los chats; máximo 12 por capítulo */
+const CH_IMG_MAX = 12;
+async function insertImgFile(f) {
+  const ta = $('#w-ch-text'); if (!ta || !f) return;
+  if (!f.type.startsWith('image/')) return toast(t('Elige un archivo de imagen.'));
+  if ((ta.value.match(/^::img /gm) || []).length >= CH_IMG_MAX) return toast(t('Máximo {n} imágenes por capítulo.', { n: CH_IMG_MAX }));
+  if (!cloud() || !sbSes()) return toast(t('Para subir imágenes necesitas tener la sesión iniciada.'));
+  const pos = ta.selectionEnd; toast(t('Subiendo la imagen…'));
+  fitPhoto(f, 1200, 1600, async d => {
+    const u = await sbUpImg(d); if (!u) return toast(t('No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.'));
+    const t2 = $('#w-ch-text'); if (!t2) return; t2.focus(); t2.setSelectionRange(Math.min(pos, t2.value.length), Math.min(pos, t2.value.length));
+    insertBlock('::img ' + u + ' '); toast(t('Imagen añadida. Después del enlace puedes escribir una descripción (opcional).')); imgSweepSoon();
+  }, .8);
+}                 // inserta un separador de escena como párrafo propio
 function applyAlign(kind) {                            // alinea el párrafo (o los párrafos seleccionados): se guarda como ::c  ::r  ::j al inicio
   const ta = $('#w-ch-text'); if (!ta) return; ta.focus();
   const v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
@@ -3234,6 +3269,16 @@ function crSh(root) {
 const CIMG = new Map();                                       // enlace → 'ok' | 'hidden'; sin dato = todavía revisándose
 const ownImg = u => { const ses = sbSes(); return !!(ses && ses.uid && String(u).startsWith(IMG_PUB() + ses.uid + '/')); };
 const chatImgSt = u => CIMG.get(u) || (CR && CR.k.indexOf('w|') === 0 ? 'ok' : ownImg(u) ? 'ok' : 'wait');     // la vista previa de la autoría las muestra siempre
+/** Imágenes entre párrafos del capítulo: se ven cuando la IA ya las revisó (la autoría las ve siempre) */
+const figSt = u => CIMG.get(u) || (ownImg(u) ? 'ok' : 'wait');
+const figHTML = (u, cap) => { const st = figSt(u); return `<figure class="ch-fig ${st}" data-u="${esc(u)}">${st === 'ok' ? `<button type="button" class="ch-figb" data-act="fig-view" data-u="${esc(u)}" aria-label="${esc(t('Ver imagen'))}"><img src="${esc(u)}" alt="${esc(cap)}" loading="lazy" data-noguard></button>` : `<span class="cr-imgph ${st}">${t(st === 'hidden' ? 'Imagen oculta' : 'Revisando la imagen…')}</span>`}${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`; };
+async function figSync(n) {
+  const els = [...document.querySelectorAll('.ch-fig[data-u]:not(.ok)')]; if (!els.length || !cloud()) return;
+  const urls = [...new Set(els.map(e => e.dataset.u))], r = await sbApi('/rest/v1/rpc/img_state', { method: 'POST', body: { p_urls: urls.slice(0, 40) } });
+  if (r.ok && Array.isArray(r.data)) for (const x of r.data) CIMG.set(x.url, x.status === 'flagged' || x.status === 'appealed' || x.status === 'rejected' ? 'hidden' : 'ok');
+  document.querySelectorAll('.ch-fig[data-u]:not(.ok)').forEach(el => { const u = el.dataset.u, st = figSt(u); if (st === 'wait' || el.classList.contains(st)) return; const cap = (el.querySelector('figcaption') || {}).textContent || '', d = document.createElement('div'); d.innerHTML = figHTML(u, cap); el.replaceWith(d.firstChild); });
+  if (urls.some(u => !CIMG.has(u)) && n < 6) setTimeout(() => figSync(n + 1), 6000 + n * 2000);
+}
 const chatImgHTML = u => { const st = chatImgSt(u); return st === 'ok' ? `<button type="button" class="cr-imgb" data-act="cr-img" data-u="${esc(u)}" aria-label="${esc(t('Ver foto'))}"><img class="cr-img" src="${esc(u)}" alt="" loading="lazy" data-noguard></button>` : `<span class="cr-imgph ${st}" data-u="${esc(u)}">${t(st === 'hidden' ? 'Foto oculta' : 'Revisando la foto…')}</span>`; };
 function chatImgPaint() {
   document.querySelectorAll('#chat-rd .cr-imgph[data-u], #chat-rd .cr-imgb[data-u]').forEach(el => { const u = el.dataset.u, ok = el.classList.contains('cr-imgb'), st = chatImgSt(u); if ((st === 'ok') === ok && (ok || el.classList.contains(st))) return; const d = document.createElement('div'); d.innerHTML = chatImgHTML(u); el.replaceWith(d.firstChild); });
@@ -3248,7 +3293,7 @@ async function chatImgSync(n) {
 function chatImgView(u) {
   const m = document.createElement('div'); m.className = 'cr-view'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
   m.innerHTML = `<img src="${esc(u)}" alt="" data-noguard><div class="cr-vt"><button type="button" class="button ghost sm" data-v="rep">${t('Reportar foto')}</button><button type="button" class="button sm" data-v="x">${t('Cerrar')}</button></div>`;
-  m.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-v]'); if (!b && e.target.tagName === 'IMG') return; if (b && b.dataset.v === 'rep') { openImgReport({ url: u, kind: 'chat', sid: CR ? CR.k.split('|')[0] : '' }); return; } m.remove(); });
+  m.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-v]'); if (!b && e.target.tagName === 'IMG') return; if (b && b.dataset.v === 'rep') { openImgReport({ url: u, kind: 'chat', sid: CR ? CR.k.split('|')[0] : ((location.hash.match(/#\/story\/([^/]+)/) || [])[1] || '') }); return; } m.remove(); });
   document.body.appendChild(m);
 }
 const CALL_SVG = '<svg class="cr-callic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/><path d="M15 3l6 6M21 3l-6 6"/></svg>', GONE_SVG = '<svg class="cr-callic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600l12.800 12.800"/></svg>';
@@ -3375,6 +3420,7 @@ function readerText(text, on, pc) {
     const n = all && cfg('pcom') === 'dots' ? (all[pcKey(pc.sid, pc.ci, i)] || []).filter(c => c.q === pQ(raw[i])).length : 0;
     if (/^\s*::sep\s*$/.test(p)) return sepHTML('scene-sep');
     if (/^\s*::cg( |$)/.test(p)) return '';             // los CG solo se ven en la novela visual
+    const im = /^\s*::img\s+(\S+)(?:\s+([\s\S]*))?$/.exec(p); if (im) return isStoreUrl(im[1]) ? figHTML(im[1], (im[2] || '').trim()) : '';
     const cht = /^\s*::chat /.test(raw[i] || '') ? chatParse(raw[i]) : null; if (cht) return chatCard(cht, on, pc, i);
     if (!p.trim()) return '';                        // párrafos vacíos (líneas en blanco de más): no dibujan nada
     const am = /^::([crj]) /.exec(p); let h = fmtText(esc(am ? p.slice(4) : p)); if (first) { first = false; h = dcap(h); }
@@ -4223,7 +4269,7 @@ const sepHTML = (cls, k = sepKey()) => k === 'promesatinta' ? auriInkPromiseSepa
 const chHead = (num, title, kind = '') => { if (kind && headKey() === 'enamorados') return auriLoveChapterHeadHTML(kind === 'prologue' ? '✦' : '❦', title, kind === 'prologue' ? t('Prólogo') : t('Epílogo')); if (kind) { const lb = kind === 'prologue' ? t('Prólogo') : t('Epílogo'), tt = (title || '').trim(), same = !tt || tt.toLowerCase() === lb.toLowerCase(); return `<div class="ch-head">${same ? '' : `<span class="ch-no">${esc(lb)}</span>`}<h1 class="rf-h">${esc(same ? lb : tt)}</h1>${sepHTML('ch-orn')}</div>`; } if (headKey() === 'enamorados') return auriLoveChapterHeadHTML(num, title); const plain = /^\s*cap[ií]tulo\s*\d+\s*$/i.test(title || '') || !(title || '').trim(); return `<div class="ch-head">${plain ? '' : `<span class="ch-no">${t('Capítulo {n}', { n: num })}</span>`}<h1 class="rf-h">${esc(plain ? (title || '').trim() || t('Capítulo {n}', { n: num }) : title)}</h1>${sepHTML('ch-orn')}</div>`; };
 const chHero = (c, cls = 'ch-hero') => safeImg(c.cover) ? `<img class="${cls}" src="${esc(c.cover)}" alt="${esc(t('Portada del capítulo'))}">` : '';
 const chCoverBox = ch => `<div class="chc-box">${safeImg(ch.cover)
-  ? `<div class="chc-prev"><img src="${esc(ch.cover)}" alt="${esc(t('Portada del capítulo'))}"><label class="button secondary sm chc-change">${t('Cambiar')}<input id="chc-file" type="file" accept="image/*" hidden></label><button type="button" class="icon-btn chc-x" data-act="chc-clear" aria-label="${esc(t('Quitar portada del capítulo'))}">✕</button></div>`
+  ? `<div class="chc-prev"><img src="${esc(ch.cover)}" alt="${esc(t('Portada del capítulo'))}"><button type="button" class="button secondary sm chc-adj" data-act="chc-adjust">${t('Ajustar')}</button><label class="button secondary sm chc-change">${t('Cambiar')}<input id="chc-file" type="file" accept="image/*" hidden></label><button type="button" class="icon-btn chc-x" data-act="chc-clear" aria-label="${esc(t('Quitar portada del capítulo'))}">✕</button></div>`
   : `<label class="chc-add">🖼 ${t('Portada del capítulo (opcional)')}<input id="chc-file" type="file" accept="image/*" hidden></label>`}</div>`;
 /* Pantalla individual para escribir UN capítulo: a pantalla completa, sin la barra de la app */
 function chapterView(cid) {
@@ -4239,7 +4285,7 @@ function chapterView(cid) {
   ${chCoverBox(ch)}
   <div class="wf-paper"><input id="w-ch-title" class="wf-title" data-cid="${ch.id}" value="${esc(ch.title)}" placeholder="${esc(t('Título del capítulo'))}">
   <textarea id="w-ch-text" class="wf-text" autocomplete="off" autocapitalize="sentences" data-cid="${ch.id}" placeholder="${esc(W.mode === 'chat' ? t('Toca 💬 Chat para añadir una conversación.') : t('Érase una vez…'))}">${esc(chToView(ch.text))}</textarea>${editorPaperDecor(ebgKey())}</div>${chatCards(ch)}
-  <div class="fmt-bar" role="toolbar" aria-label="${esc(t('Formato del texto'))}"><button type="button" class="fmt-b" data-act="fmt" data-id="plain" aria-label="${esc(t('Texto normal'))}"><span>A</span></button><button type="button" class="fmt-b" data-act="fmt" data-id="bold" aria-pressed="false" aria-label="${esc(t('Negrita'))}"><span style="font-weight:800">A</span></button><button type="button" class="fmt-b" data-act="fmt" data-id="italic" aria-pressed="false" aria-label="${esc(t('Cursiva'))}"><span style="font-style:italic">A</span></button><span class="fmt-sep" aria-hidden="true"></span><button type="button" class="fmt-b fmt-al" data-act="scene-sep" aria-label="${esc(t('Separador de escena'))}" title="${esc(t('Separador de escena'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h6M15 12h6"/><path d="M12 8.5l3.5 3.5-3.5 3.5-3.5-3.5z"/></svg></button><button type="button" class="fmt-b fmt-chat" data-act="chat-add" aria-label="${esc(t('Añadir un chat'))}" title="${esc(t('Añadir un chat'))}">💬 <span>${t('Chat')}</span></button>${vnOn() && VN_AI.cg && W.mode !== 'chat' ? `<button type="button" class="fmt-b fmt-chat" data-act="cg-add" aria-label="${esc(t('Añadir un CG (ilustración especial)'))}" title="${esc(t('Añadir un CG (ilustración especial)'))}">🎬 <span>CG</span></button>` : ''}<span class="fmt-sep" aria-hidden="true"></span>${[['left', 'Alinear a la izquierda', '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'], ['c', 'Centrar', '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>'], ['r', 'Alinear a la derecha', '<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'], ['j', 'Justificar', '<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>']].map(a => `<button type="button" class="fmt-b fmt-al" data-act="align" data-id="${a[0]}" aria-pressed="${a[0] === 'left'}" aria-label="${esc(t(a[1]))}" title="${esc(t(a[1]))}"><svg viewBox="0 0 24 24" aria-hidden="true">${a[2]}</svg></button>`).join('')}<span class="helper fmt-hint">${t('Selecciona texto o escribe para aplicar el formato')}</span></div>
+  <div class="fmt-bar" role="toolbar" aria-label="${esc(t('Formato del texto'))}"><button type="button" class="fmt-b" data-act="fmt" data-id="plain" aria-label="${esc(t('Texto normal'))}"><span>A</span></button><button type="button" class="fmt-b" data-act="fmt" data-id="bold" aria-pressed="false" aria-label="${esc(t('Negrita'))}"><span style="font-weight:800">A</span></button><button type="button" class="fmt-b" data-act="fmt" data-id="italic" aria-pressed="false" aria-label="${esc(t('Cursiva'))}"><span style="font-style:italic">A</span></button><span class="fmt-sep" aria-hidden="true"></span><button type="button" class="fmt-b fmt-al" data-act="scene-sep" aria-label="${esc(t('Separador de escena'))}" title="${esc(t('Separador de escena'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h6M15 12h6"/><path d="M12 8.5l3.5 3.5-3.5 3.5-3.5-3.5z"/></svg></button><button type="button" class="fmt-b fmt-chat" data-act="chat-add" aria-label="${esc(t('Añadir un chat'))}" title="${esc(t('Añadir un chat'))}">💬 <span>${t('Chat')}</span></button><label class="fmt-b fmt-chat fmt-img" role="button" tabindex="0" aria-label="${esc(t('Añadir una imagen entre párrafos'))}" title="${esc(t('Añadir una imagen entre párrafos'))}">🖼 <span>${t('Imagen')}</span><input id="ch-img-file" type="file" accept="image/*" hidden></label>${vnOn() && VN_AI.cg && W.mode !== 'chat' ? `<button type="button" class="fmt-b fmt-chat" data-act="cg-add" aria-label="${esc(t('Añadir un CG (ilustración especial)'))}" title="${esc(t('Añadir un CG (ilustración especial)'))}">🎬 <span>CG</span></button>` : ''}<span class="fmt-sep" aria-hidden="true"></span>${[['left', 'Alinear a la izquierda', '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'], ['c', 'Centrar', '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>'], ['r', 'Alinear a la derecha', '<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'], ['j', 'Justificar', '<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>']].map(a => `<button type="button" class="fmt-b fmt-al" data-act="align" data-id="${a[0]}" aria-pressed="${a[0] === 'left'}" aria-label="${esc(t(a[1]))}" title="${esc(t(a[1]))}"><svg viewBox="0 0 24 24" aria-hidden="true">${a[2]}</svg></button>`).join('')}<span class="helper fmt-hint">${t('Selecciona texto o escribe para aplicar el formato')}</span></div>
   <footer class="wf-bottom"><details class="wf-music" ${ch.music ? 'open' : ''}><summary class="helper" style="cursor:pointer">🎵 ${t('Canción del capítulo (opcional)')}</summary><input id="w-ch-music" class="field" style="margin-top:8px" value="${esc(ch.music || '')}" placeholder="${esc(t('Enlace de YouTube, Spotify o un .mp3'))}"><span class="helper">${t('Quien lee decide si la reproduce. Se revisa junto con el capítulo.')} ${t('Cada capítulo tiene su propio enlace: la música se detiene al pasar al siguiente capítulo.')}</span></details>
   <div class="wf-actions"><span class="wf-cnt"><span class="helper" id="w-count">${wc(ch.text)}</span><button type="button" class="copy-ch" data-act="copy-ch" aria-label="${esc(t('Copiar este capítulo'))}" title="${esc(t('Copiar este capítulo'))}"><span class="copy-ic" aria-hidden="true"></span></button></span><span class="wf-btns">${before ? `<button type="button" class="button ghost sm" data-act="ch-go" data-cid="${before.id}">‹ ${chLabel(W.chapters, i - 1)}</button>` : ''}<button class="button secondary sm" data-act="save-draft">💾 ${t('Guardar borrador')}</button>${after ? `<button type="button" class="button sm" data-act="ch-go" data-cid="${after.id}">${chLabel(W.chapters, i + 1)} ›</button>` : chKind(ch) === 'epilogue' ? '' : `<button type="button" class="button sm" data-act="ch-add">＋ ${t('Cap. {n}', { n: W.chapters.filter(c => !chKind(c)).length + 1 })}</button>`}</span></div></footer></div>`;
 }
@@ -4370,6 +4416,11 @@ function loadCover(file) {
   r.readAsDataURL(file);
 }
 function applyCover(d) { W.cover = d; const p = $('#cover-prev'); if (p) p.innerHTML = coverPrev(); const u = $('#cover-url'); if (u) u.value = ''; }
+/** Portada del capítulo (16:9): mover, zoom y ver completa antes de guardar */
+function chcAdjust(src) {
+  coverEditor(src, d => { collect(); const cid = +$('#w-ch-text').dataset.cid; W.chapters = W.chapters.map(c => c.id === cid ? { ...c, cover: d, coverSrc: undefined } : c); persistDraft(); KEEP = true; render(); },
+    0, 0, { w: 720, h: 405, q: .72, wide: true, title: t('Ajusta la portada del capítulo'), ratio: t('Se guarda en proporción 16:9.'), info: t('Se guardará a 720×405 px.') });
+}
 function coverEditor(src, done, ow, oh, o = {}) {
   const OW = o.w || 480, OH = o.h || 720, asp = OH / OW;
   const img = new Image(); if (/^https?:/i.test(src)) img.crossOrigin = 'anonymous';
@@ -4379,16 +4430,18 @@ function coverEditor(src, done, ow, oh, o = {}) {
     let z = 1, ox = (FW - iw * kc) / 2, oy = (FH - ih * kc) / 2;
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<div class="modal-box cv-box" role="dialog" aria-modal="true" aria-label="${esc(o.title || t('Ajustar portada'))}"><h2>${o.title || t('Ajusta tu portada')}</h2><p class="helper" style="margin:0 0 10px">${t('Arrastra la imagen para moverla y usa el zoom.')} ${o.ratio || t('Se guarda en proporción 2:3.')}</p>
-    <div class="cv-frame ${o.round ? 'cv-round' : ''}${o.shape && SHAPES[o.shape] ? ' cv-shape' : ''}" ${o.shape && SHAPES[o.shape] ? `data-shape="${o.shape}"` : ''} style="width:${FW}px;height:${FH}px"><img class="cv-img" alt="" draggable="false" src="${esc(src)}"></div>
+    <div class="cv-frame ${o.round ? 'cv-round' : ''}${o.shape && SHAPES[o.shape] ? ' cv-shape' : ''}" ${o.shape && SHAPES[o.shape] ? `data-shape="${o.shape}"` : ''} style="width:${FW}px;height:${FH}px"><img class="cv-img" alt="" draggable="false" src="${esc(src)}">${o.blur ? `<div class="cv-bl"><img class="cv-img" alt="" draggable="false" src="${esc(src)}"></div>` : ''}${o.overlay || ''}</div>
     <label class="cv-zoom"><span>Zoom</span><input type="range" min="${zmin}" max="3" step="0.01" value="1" aria-label="Zoom"></label>
     <div class="cv-quick"><button type="button" class="button ghost sm" data-q="fill">${t('Rellenar')}</button><button type="button" class="button ghost sm" data-q="fit">${t('Ver completa')}</button><button type="button" class="button ghost sm" data-q="center">${t('Centrar')}</button></div>
     <p class="helper cv-info">${ow && oh ? t('Original: {w}×{h} px.', { w: ow, h: oh }) + ' ' : ''}${o.info || t('Se guardará a 480×720 px, el tamaño ideal para portadas (las imágenes grandes se reducen solas).')}</p>
+    ${o.extra || ''}
     <div style="display:flex;gap:10px;margin-top:12px"><button class="button ghost" data-no style="flex:1">${t('Cancelar')}</button><button class="button" data-yes style="flex:1">${t('Aplicar')}</button></div></div>`;
-    const el = m.querySelector('.cv-img'), fr = m.querySelector('.cv-frame'), rg = m.querySelector('input[type=range]');
+    const el = m.querySelector('.cv-img'), bli = m.querySelector('.cv-bl .cv-img'), fr = m.querySelector('.cv-frame'), rg = m.querySelector('input[type=range]');
     const paint = () => {
       const w = iw * kc * z, h = ih * kc * z;
       ox = w <= FW ? (FW - w) / 2 : Math.min(0, Math.max(FW - w, ox)); oy = h <= FH ? (FH - h) / 2 : Math.min(0, Math.max(FH - h, oy));
       el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.left = ox + 'px'; el.style.top = oy + 'px'; rg.value = z;
+      if (bli) { bli.style.width = w + 'px'; bli.style.height = h + 'px'; bli.style.left = ox + 'px'; bli.style.top = oy + 'px'; }
     };
     const setZ = nz => { const w0 = iw * kc * z, h0 = ih * kc * z, fx = (FW / 2 - ox) / w0, fy = (FH / 2 - oy) / h0; z = Math.min(3, Math.max(zmin, nz)); ox = FW / 2 - fx * iw * kc * z; oy = FH / 2 - fy * ih * kc * z; paint(); };
     rg.oninput = () => setZ(+rg.value);
@@ -4405,9 +4458,9 @@ function coverEditor(src, done, ow, oh, o = {}) {
         const kb = Math.max(OW / iw, OH / ih); x.fillStyle = '#e8dcf5'; x.fillRect(0, 0, OW, OH);
         try { x.filter = 'blur(18px)'; x.drawImage(img, (OW - iw * kb) / 2, (OH - ih * kb) / 2, iw * kb, ih * kb); x.filter = 'none'; } catch (e) { /* sin filtro: queda el color liso */ }
       }
-      x.drawImage(img, ox * k, oy * k, w * k, h * k); m.remove(); done(c.toDataURL('image/jpeg', o.q || .85));
+      x.drawImage(img, ox * k, oy * k, w * k, h * k); const ex = o.collect ? o.collect(m) : undefined; m.remove(); done(c.toDataURL('image/jpeg', o.q || .85), ex);
     };
-    document.body.appendChild(m); paint();
+    if (o.setup) o.setup(m); document.body.appendChild(m); paint();
   };
   img.onerror = () => toast(t('No se pudo leer esa imagen.')); img.src = src;
 }
@@ -4752,7 +4805,7 @@ function modChapterView(id, cid) {
   return `<main class="page story-layout"><div class="set-head"><a class="icon-btn" href="${bk}" data-dir="prev" aria-label="${esc(t('Volver'))}">‹</a><h2>${chLabel(s.chapters, i)} · ${esc(s.title)}</h2></div>
   <p class="story-meta">${t('por {a}', { a: esc(s.author) })}${c.live ? ' · ' + t('versión editada') : ''}</p>
   ${st === 'flag' ? aiNote(c.ai) : `<div class="ai-note ${st === 'ok' ? 'ok' : ''}"><b>${st === 'ok' ? t('La IA no encontró problemas en este capítulo.') : t('La IA todavía no revisó este capítulo (o la revisión falló). Revísalo tú.')}</b></div>`}
-  <article class="panel mod-read">${chHero(c, 'mod-cover')}<h2 class="serif" style="margin:0 0 10px">${esc(c.title)}</h2><div class="mod-text">${fmtText(esc(String(c.text || '').replace(/^::chat \{.*\}$/gm, m => { const k = chatParse(m); return k ? chatPlain(k) : m; }).replace(/^::sep$/gm, '* * *').replace(/^::[crj] /gm, '')))}</div>${c.music ? `<p class="helper" style="margin-top:10px">🎵 ${t('Canción')}: ${musicEmbed(c.music) ? `<a href="${esc(c.music)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">${esc(c.music)}</a>` : esc(c.music) + ' (' + t('enlace no válido') + ')'}</p>` : ''}</article>
+  <article class="panel mod-read">${chHero(c, 'mod-cover')}<h2 class="serif" style="margin:0 0 10px">${esc(c.title)}</h2><div class="mod-text">${fmtText(esc(String(c.text || '').replace(/^::img\s+\S+/gm, '[' + t('Imagen entre párrafos') + ']').replace(/^::chat \{.*\}$/gm, m => { const k = chatParse(m); return k ? chatPlain(k) : m; }).replace(/^::sep$/gm, '* * *').replace(/^::[crj] /gm, '')))}</div>${c.music ? `<p class="helper" style="margin-top:10px">🎵 ${t('Canción')}: ${musicEmbed(c.music) ? `<a href="${esc(c.music)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">${esc(c.music)}</a>` : esc(c.music) + ' (' + t('enlace no válido') + ')'}</p>` : ''}</article>
   <div class="panel mod-decide"><textarea id="rej-${esc(s.id)}-${c.id}" class="textarea" style="min-height:70px" placeholder="${esc(t('Motivo del rechazo (obligatorio para rechazar)'))}"></textarea>
   <div class="mod-actions"><button class="button" data-act="approve" data-id="${esc(s.id)}" data-owner="${esc(s.owner)}" data-cid="${c.id}" ${ok ? '' : 'disabled'}>${t('✓ Aprobar')}</button><button class="button danger" data-act="reject" data-id="${esc(s.id)}" data-owner="${esc(s.owner)}" data-cid="${c.id}">${t('✕ Rechazar')}</button></div>
   ${ok ? '' : `<p class="helper" style="margin-top:8px">${t('Aprueba antes el capítulo {n} para poder aprobar este.', { n: i })}</p>`}</div></main>`;
@@ -4981,7 +5034,7 @@ async function imgSyncHidden() {
 function imgOwnUrls() {
   const ses = sbSes(), pre = IMG_PUB() + (ses && ses.uid) + '/', u = getUsers()[S.user] || {}, l = [u.avatar, u.banner];
   IMG_STRICT = new Set();
-  allStories().filter(s => s.owner === S.user).forEach(s => { l.push(s.cover); (s.chapters || []).forEach(c => { l.push(c.cover); if (String(c.text || '').indexOf('::chat ') < 0) return;
+  allStories().filter(s => s.owner === S.user).forEach(s => { l.push(s.cover); (s.chapters || []).forEach(c => { l.push(c.cover); (String(c.text || '').match(/^::img\s+\S+/gm) || []).forEach(x => { const u = x.replace(/^::img\s+/, ''); l.push(u); if (!s.mature) IMG_STRICT.add(u); }); if (String(c.text || '').indexOf('::chat ') < 0) return;
     chatsIn(c.text).forEach(k => { const us = [k.bg, k.av, ...k.p.map(x => x.av), ...k.m.map(x => x.i)].filter(Boolean); us.forEach(x => { l.push(x); if (!s.mature) IMG_STRICT.add(x); }); }); }); });
   return [...new Set(l.filter(x => typeof x === 'string' && x.startsWith(pre)))];
 }
@@ -5546,7 +5599,7 @@ function settingsView(secId) {
       <div class="set-row"><span>${t('Rendimiento')}</span><div class="seg" role="radiogroup">${[['auto', 'Automático'], ['high', 'Máxima calidad'], ['lite', 'Ahorro']].map(([v, l]) => `<button type="button" class="seg-b ${perfMode() === v ? 'on' : ''}" role="radio" aria-checked="${perfMode() === v}" data-act="perf-set" data-v="${v}">${t(l)}</button>`).join('')}</div></div>
       <p class="helper" style="margin:0 0 6px">${t('«Automático» quita los desenfoques y los adornos animados solo si tu teléfono va justo. «Ahorro» los quita siempre; la lectura no cambia.')}</p></section>` },
     chat: { ico: '💬', c: '#e0457b', t: t('Estilo de chat'), sub: t('Burbujas, letra y fondo'), body: () => csBody() },
-    lectura: { ico: '📖', c: '#3e8fd0', t: 'Lectura', sub: `${t('Letra ' + ({ sm: 'pequeña', md: 'normal', lg: 'grande' })[cfg('fontSize')])} · ${t((FONTS.find(f => f[0] === cfg('font')) || FONTS[0])[1])}`, body: () => `<section class="panel set-sec"><div class="set-row"><span>${t('Tamaño de letra')}</span>${seg('fontSize', [['sm', 'Pequeña'], ['md', 'Normal'], ['lg', 'Grande']], cfg('fontSize'))}</div>
+    lectura: { ico: '📖', c: '#3e8fd0', t: 'Lectura', sub: `${t('Letra ' + ({ sm: 'pequeña', md: 'normal', lg: 'grande', xl: 'muy grande' })[cfg('fontSize')])} · ${t((FONTS.find(f => f[0] === cfg('font')) || FONTS[0])[1])}`, body: () => `<section class="panel set-sec"><div class="set-row"><span>${t('Tamaño de letra')}</span>${seg('fontSize', [['sm', 'Pequeña'], ['md', 'Normal'], ['lg', 'Grande'], ['xl', 'Muy grande']], cfg('fontSize'))}</div>
       <div class="set-col"><span>${t('Tipografía')}</span><div class="font-grid">${(FONTS.forEach(f => loadFont(f[0])), FONTS).map(f => `<button type="button" class="font-opt ${cfg('font') === f[0] ? 'on' : ''}" data-act="cfg" data-k="font" data-v="${f[0]}" style="font-family:${READ.font[f[0]]}" aria-pressed="${cfg('font') === f[0]}"><b>Aa</b><span>${esc(t(f[1]))}</span></button>`).join('')}</div></div>
       <div class="set-col"><span>${t('Fondo de lectura')}</span><div class="rbg-grid">${[['auto', 'Del tema'], ['cream', 'Crema'], ['sepia', 'Sepia'], ['night', 'Noche'], ['paper', 'Papel'], ...(hasItem(S.user, 'rbg:sanvalentin') || cfg('rbg') === 'sanvalentin' ? [['sanvalentin', 'San Valentín']] : []), ...(hasItem(S.user, 'rbg:sanvalentindark') || cfg('rbg') === 'sanvalentindark' ? [['sanvalentindark', 'San Valentín oscuro']] : []), ...Object.keys(RBG_PASS).filter(k => hasItem(S.user, 'rbg:' + k)).map(k => [k, RBG_PASS[k]])].map(b => `<button type="button" class="rbg-opt ${cfg('rbg') === b[0] ? 'on' : ''}" data-act="cfg" data-k="rbg" data-v="${b[0]}" data-rbg="${b[0]}" aria-pressed="${cfg('rbg') === b[0]}"><span class="rbg-sw">${readerLoveDecor(b[0])}</span>${t(b[1])}</button>`).join('')}</div></div>
       <div class="set-col"><span>${t('Separador de escena')}</span><div class="sep-prev">${sepHTML('scene-sep')}</div><div class="sep-grid">${Object.entries(SEPS).filter(([k]) => SEPS[k][1] === 'free' || sepOK(k)).map(([k, v]) => `<button type="button" class="sep-opt ${sepKey() === k ? 'on' : ''} ${sepOK(k) ? '' : 'lock'}" ${sepOK(k) ? `data-act="cfg" data-k="sepStyle" data-v="${k}"` : 'data-act="sep-lock"'} aria-pressed="${sepKey() === k}">${sepHTML('sep-mini', k)}<span>${t(v[0])}</span><em>${t(v[1] === 'free' ? 'Gratis' : v[1] === 'shop' ? 'Tienda' : v[1] === 'founder' ? 'Fundador' : 'Pase')}</em></button>`).join('')}</div></div>
@@ -5870,7 +5923,7 @@ function statsView() {
     ${b.worst > 0 && b.drop > 0 ? `<p class="helper">${tn(b.drop, 'La mayor caída es entre el capítulo {a} y el {b}: {n} lector menos. Quizá valga la pena revisar ese tramo.', 'La mayor caída es entre el capítulo {a} y el {b}: {n} lectores menos. Quizá valga la pena revisar ese tramo.', { a: b.worst, b: b.worst + 1 })}</p>` : ''}</section>`; }).join('')}
   <p class="notice">${t('Por ahora se cuentan solo las cuentas de este dispositivo. Con el servidor se sumarán todas las lecturas.')}</p></main>`;
 }
-const readMin = txt => Math.max(1, Math.ceil(String(txt || '').replace(/::\w+ ?/g, '').trim().split(/\s+/).filter(Boolean).length / 200));
+const readMin = txt => Math.max(1, Math.ceil(String(txt || '').replace(/^::img\s+\S+/gm, '').replace(/::\w+ ?/g, '').trim().split(/\s+/).filter(Boolean).length / 200));
 function rfLeft() {                                      // «quedan N min» en la cabecera del lector, según lo que llevas leído
   const e = $('#rf-left'); if (!e) return; const tot = +e.dataset.tot || 1, left = Math.ceil(tot * (1 - scrollPct()));
   e.textContent = left <= 0 || scrollPct() > 0.97 ? t('Fin del capítulo') : t('{n} min restantes', { n: left });
@@ -6835,7 +6888,7 @@ function render() {
     if (nx && b === MUSIC.sid && nx.music && nx.music === MUSIC.url) MUSIC.ch = String(c); else closeMusic(); }
   if (HLC) { const hid = HLC; HLC = ''; const cm0 = comments(b).find(x => String(x.id) === hid); if (cm0) { setTimeout(() => { const el = document.getElementById('cm-' + hid); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('cm-hl'); setTimeout(() => el.classList.remove('cm-hl'), 3200); } }, 120); } else toast(t('Ese comentario ya no está.')); }
   else if (!KEEP) { if (nav) { window.scrollTo(0, 0); if (a === 'story' && c) restoreReadPos(b, +c - 1); } else window.scrollTo(0, keepY); }
-  imgGuard(app); chatAuto(); isleSync(); bmApply(false); bioFit(); rfLeft(); KEEP = false; autoGrow(); if (nav) { if (dir === 'swipe') fadeInfo(); else enterView(app, dir); } animateBars(); carInit(); flowInit(); ftInit(); swipeInit(); collageInit(); dmAfter();
+  imgGuard(app); figSync(0); chatAuto(); isleSync(); bmApply(false); bioFit(); rfLeft(); KEEP = false; autoGrow(); if (nav) { if (dir === 'swipe') fadeInfo(); else enterView(app, dir); } animateBars(); carInit(); flowInit(); ftInit(); swipeInit(); collageInit(); dmAfter();
   if (nav) autoMusic(a, b, c);
   if (nav && a === 'story' && c && c !== 'fin') { if (S.user && /^\d+$/.test(c)) { const p0 = (S.pos || {})[b], i0 = +c - 1; if (!p0 || p0.idx !== i0) savePos(b, i0, 0); } pcHintOnce(); readingPing(b); viewPing(b); chtStart(b, c); }
   if (nav && a === 'vnr') vnrBoot(b, c);
@@ -6927,6 +6980,7 @@ document.addEventListener('click', e => {
     'dmr-block': () => dialog(t('¿Bloquear a {n}?', { n: uName(id) }), t('No verás sus comentarios ni sus obras, dejarán de seguirse y no habrá avisos entre ustedes. Puedes desbloquearla en Ajustes.'), t('Bloquear'), t('Cancelar'), () => dmAnswer(id, 'block'), true),
     'dm-book': () => openDmBookPicker(id),
     'dm-menu': () => { const m = $('#dm-menu'); if (!m) return; m.hidden = !m.hidden; el.setAttribute('aria-expanded', String(!m.hidden)); },
+    'dm-bg': () => { const m = $('#dm-menu'); if (m) m.hidden = true; if (dmBgOf(id)) return dmBgOpen(id); const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => { const f = i.files[0]; if (!f || !f.type.startsWith('image/')) return; const r = new FileReader(); r.onload = () => dmBgOpen(id, r.result); r.readAsDataURL(f); }; i.click(); },
     'dm-mute': () => { const on = !dmMuteOn(id); dmMuteSet(id, on); toast(on ? t('Mensajes silenciados. No verás avisos de esta conversación; los leerás al abrir el chat.') : t('Dejaste de silenciar esta conversación.')); KEEP = true; render(); },
     'dm-more': () => { const k = el.dataset.id; if (DM_OPEN.has(k)) DM_OPEN.delete(k); else DM_OPEN.add(k); paintDm(decodeURIComponent((location.hash.match(/^#\/messages\/(.+)$/) || [])[1] || ''), true); }, 'dm-why': () => toast(dmWhy(S.user, id) || 'Ya pueden escribirse.'),
     'wl-next': () => { WLI = Math.min(WLI + 1, WL_SLIDES.length - 1); KEEP = true; render(); }, 'wl-prev': () => { WLI = Math.max(WLI - 1, 0); KEEP = true; render(); },
@@ -7231,6 +7285,8 @@ document.addEventListener('click', e => {
     'fmt': () => applyFmt(id),
     'align': () => applyAlign(id),
     'scene-sep': () => insertSep(),
+    'chc-adjust': () => { collect(); const cid = +$('#w-ch-text').dataset.cid, c = W.chapters.find(x => x.id === cid); if (c && c.cover) chcAdjust(c.cover); },
+    'fig-view': () => chatImgView(el.dataset.u),
     'chat-add': () => chatPick(), 'cg-add': () => insertCg(), 'chat-edit': () => ceOpen(id), 'chat-open': () => chatOpen(el.dataset.key),
     'ce-close': () => ceClose(), 'ce-done': () => ceDone(), 'ce-send': () => ceSend(),
     'ce-who': () => { if (!CE) return; CE.who = +id; document.querySelectorAll('.ce-chip').forEach(b => { const on = +b.dataset.id === CE.who; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const tb = $('#ce-tplbox'); if (tb) tb.innerHTML = ceTpl(); const ta = $('#ce-txt'); if (ta) { ta.placeholder = CE.who === -3 ? t('Escribe la narración…') : t('Escribe un mensaje…'); ta.focus(); } },
@@ -7340,8 +7396,8 @@ document.addEventListener('change', e => {
     cropPhoto(f, 160, 160, async d => { toast(t('Subiendo la foto…')); const u = await sbUpImg(d); if (!u || !CE) return toast(t('No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.'));
       if (pi >= 0) { if (CE.c.p[pi]) CE.c.p[pi].av = u; } else if (CE.c.k === 'g') { CE.c.av = u; if (keep != null) CE.c.n = keep; } else { CE.c.p[0].av = u; CE.c.av = u; if (keep != null) CE.c.p[0].n = CE.c.n = keep; }
       ceRender(); }); e.target.value = ''; return; }
-  if (id === 'chc-file') cropPhoto(f, 720, 405, d => {                                                                                    // portada de un capítulo (opcional)
-    collect(); const cid = +$('#w-ch-text').dataset.cid; W.chapters = W.chapters.map(c => c.id === cid ? { ...c, cover: d } : c); persistDraft(); KEEP = true; render(); }, .72);
+  if (id === 'ch-img-file') { e.target.value = ''; insertImgFile(f); return; }
+  if (id === 'chc-file') { e.target.value = ''; const r0 = new FileReader(); if (!f || !f.type.startsWith('image/')) return toast(t('Elige un archivo de imagen.')); r0.onload = () => chcAdjust(r0.result); r0.readAsDataURL(f); return; }   // portada de un capítulo (opcional): se abre el ajustador
   if (id === 'char-sel') { setActive(+e.target.value); KEEP = true; render(); }
   if (id === 'ch-sel') NAVDIR = +e.target.value > +location.hash.split('/')[3] ? 'next' : 'prev';
   if (id === 'ch-sel') goReplace('/story/' + location.hash.split('/')[2] + '/' + e.target.value);
@@ -8234,6 +8290,7 @@ function vnMock(text, names, rawParas) {
     let p = p0.trim(); if (!p) return;
     if (/^::sep$/.test(p)) { out.push({ sep: true }); stage = []; prevTalk = false; return; }
     if (/^::chat /.test(p)) { const raw = rawParas && rawParas[pi], cht = raw && /^\s*::chat /.test(raw) ? chatParse(raw) : null; if (cht) out.push({ chat: true, pi, cht }); return; }
+    if (/^::img /.test(p)) return;
     if (/^::cg( |$)/.test(p)) { if (++cgN <= 3) out.push({ cg: true, slot: cgN, desc: p.replace(/^::cg\s*/, '').trim() }); return; }
     p = p.replace(/^::[crj] /, '');
     let prefix = ''; for (const [n] of rx) { const m = new RegExp('^' + vnEsc(n) + '\\s*:\\s*(.+)$', 'is').exec(p); if (m) { prefix = n; p = m[1]; break; } }
