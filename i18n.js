@@ -3165,5 +3165,6 @@ window.I18N = { en: {
  "Fondo del chat": "Chat background",
  "Quitar fondo": "Remove background",
  "¿Sigues despierta?": "Are you still awake?",
- "Sí, ¿qué pasó?": "Yes, what happened?"
+ "Sí, ¿qué pasó?": "Yes, what happened?",
+ "Editar el chat": "Edit the chat"
 } };
