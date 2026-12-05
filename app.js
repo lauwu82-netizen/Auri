@@ -6543,7 +6543,7 @@ async function walletLoad() {
   if (r.ok && r.data && typeof r.data === 'object' && !Array.isArray(r.data)) { WALLET = r.data; if (typeof ISLE !== 'undefined' && ISLE && ISLE_ST.open) isleFill(); }
 }
 async function giftsLoad() {
-  if (!rwOn()) return; const r = await sbApi('/rest/v1/rpc/my_gifts', { method: 'POST', body: {} });
+  if (!rwOn()) return; const r = await sbApi('/rest/v1/rpc/my_pgifts', { method: 'POST', body: {} });
   if (r.ok && Array.isArray(r.data)) GIFTS = r.data;
 }
 const giftsIn = () => (GIFTS || []).filter(g => g.dir === 'in' && !g.claimed);
@@ -6554,7 +6554,7 @@ function giftLabel(g) {
   return t(String(g.item || '').startsWith('writer') ? 'Pase de escritor' : 'Pase de lector');
 }
 async function giftClaim(id) {
-  const r = await sbApi('/rest/v1/rpc/gift_claim', { method: 'POST', body: { p_id: id } });
+  const r = await sbApi('/rest/v1/rpc/pgift_claim', { method: 'POST', body: { p_id: id } });
   if (r.ok && r.data && r.data.ok) { toast(t('¡Regalo reclamado!')); await Promise.all([giftsLoad(), walletLoad()]); try { await passRefresh(); } catch (e) { /* luego */ } RWS = null; KEEP = true; render(); return true; }
   toast(rpcMsg(r)); return false;
 }

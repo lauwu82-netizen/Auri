@@ -4,7 +4,7 @@
 insert into public.vn_config (key, value, note) values ($q$gift_bonus_gems$q$, 20, $q$Gemas moradas de bono para quien compra un regalo$q$) on conflict (key) do nothing;
 alter table public.payments add column if not exists gift_to uuid references public.profiles(id) on delete set null;
 
-create table if not exists public.gifts (
+create table if not exists public.purchase_gifts (
   id uuid primary key default gen_random_uuid(),
   from_uid uuid references public.profiles(id) on delete set null,
   to_uid uuid not null references public.profiles(id) on delete cascade,
@@ -15,11 +15,11 @@ create table if not exists public.gifts (
   created_at timestamptz not null default now(),
   claimed_at timestamptz
 );
-create index if not exists gifts_to on public.gifts (to_uid, claimed_at);
-alter table public.gifts enable row level security;
-drop policy if exists gifts_sel on public.gifts;
-create policy gifts_sel on public.gifts for select to authenticated using (to_uid = auth.uid() or from_uid = auth.uid() or public.is_owner());
-revoke insert, update, delete on public.gifts from anon, authenticated;
+create index if not exists pgifts_to on public.purchase_gifts (to_uid, claimed_at);
+alter table public.purchase_gifts enable row level security;
+drop policy if exists pgifts_sel on public.purchase_gifts;
+create policy pgifts_sel on public.purchase_gifts for select to authenticated using (to_uid = auth.uid() or from_uid = auth.uid() or public.is_owner());
+revoke insert, update, delete on public.purchase_gifts from anon, authenticated;
 
 -- la funcion de pagos comprueba aqui a quien se regala (solo servidor)
 create or replace function public.gift_check(p_buyer uuid, p_username text) returns jsonb
@@ -37,7 +37,7 @@ revoke all on function public.gift_check(uuid, text) from public, anon, authenti
 grant execute on function public.gift_check(uuid, text) to service_role;
 
 -- mis regalos (recibidos y enviados)
-create or replace function public.my_gifts() returns jsonb
+create or replace function public.my_pgifts() returns jsonb
 language plpgsql security definer stable set search_path = public as $fn$
 declare me uuid := auth.uid();
 begin
@@ -45,19 +45,19 @@ begin
   return coalesce((select jsonb_agg(x order by (x->>$q$created$q$)::timestamptz desc) from (
     select jsonb_build_object($q$id$q$, g.id, $q$dir$q$, case when g.to_uid = me then $q$in$q$ else $q$out$q$ end, $q$kind$q$, g.kind, $q$amount$q$, g.amount, $q$item$q$, g.item,
       $q$created$q$, g.created_at, $q$claimed$q$, g.claimed_at, $q$other_name$q$, p.name, $q$other_username$q$, p.username) as x
-    from public.gifts g left join public.profiles p on p.id = case when g.to_uid = me then g.from_uid else g.to_uid end
+    from public.purchase_gifts g left join public.profiles p on p.id = case when g.to_uid = me then g.from_uid else g.to_uid end
     where g.to_uid = me or g.from_uid = me order by g.created_at desc limit 60) q), $q$[]$q$::jsonb);
 end $fn$;
-revoke all on function public.my_gifts() from public, anon;
-grant execute on function public.my_gifts() to authenticated;
+revoke all on function public.my_pgifts() from public, anon;
+grant execute on function public.my_pgifts() to authenticated;
 
 -- reclamar un regalo
-create or replace function public.gift_claim(p_id uuid) returns jsonb
+create or replace function public.pgift_claim(p_id uuid) returns jsonb
 language plpgsql security definer set search_path = public as $fn$
-declare me uuid := auth.uid(); g public.gifts; b int;
+declare me uuid := auth.uid(); g public.purchase_gifts; b int;
 begin
   if me is null then raise exception $q$Inicia sesión$q$; end if;
-  update public.gifts set claimed_at = now() where id = p_id and to_uid = me and claimed_at is null returning * into g;
+  update public.purchase_gifts set claimed_at = now() where id = p_id and to_uid = me and claimed_at is null returning * into g;
   if g.id is null then raise exception $q$Este regalo ya no está disponible$q$; end if;
   perform public._wallet_ensure(me);
   if g.kind = $q$gemas$q$ then
@@ -80,8 +80,8 @@ begin
   end if;
   return jsonb_build_object($q$ok$q$, true, $q$kind$q$, g.kind, $q$amount$q$, g.amount, $q$item$q$, g.item);
 end $fn$;
-revoke all on function public.gift_claim(uuid) from public, anon;
-grant execute on function public.gift_claim(uuid) to authenticated;
+revoke all on function public.pgift_claim(uuid) from public, anon;
+grant execute on function public.pgift_claim(uuid) to authenticated;
 
 create or replace function public.pay_credit(p_order text) returns jsonb
 language plpgsql security definer set search_path = public as $fn$
@@ -93,7 +93,7 @@ begin
   if p.status <> $q$created$q$ then return jsonb_build_object($q$ok$q$, false, $q$error$q$, $q$estado$q$); end if;
   perform public._wallet_ensure(p.uid);
   if p.gift_to is not null then
-    insert into public.gifts (from_uid, to_uid, order_id, kind, amount, item) values (p.uid, p.gift_to, p.order_id, p.kind, p.amount, p.item);
+    insert into public.purchase_gifts (from_uid, to_uid, order_id, kind, amount, item) values (p.uid, p.gift_to, p.order_id, p.kind, p.amount, p.item);
     b := coalesce((select value from public.vn_config where key = $q$gift_bonus_gems$q$), 20)::int * 4;
     if b > 0 then
       update public.wallets set purple = purple + b, updated_at = now() where uid = p.uid;
@@ -156,8 +156,8 @@ begin
         insert into public.gem_ledger (uid, kind, delta, reason, ref) values (p.uid, $q$purple$q$, -bq, $q$reembolso de regalo$q$, $q$payrev:$q$ || p.order_id);
       end if;
     end if;
-    if exists (select 1 from public.gifts where order_id = p.order_id and claimed_at is null) then
-      delete from public.gifts where order_id = p.order_id;
+    if exists (select 1 from public.purchase_gifts where order_id = p.order_id and claimed_at is null) then
+      delete from public.purchase_gifts where order_id = p.order_id;
       update public.payments set status = $q$refunded$q$, shortfall = 0 where order_id = p.order_id;
       return jsonb_build_object($q$ok$q$, true, $q$status$q$, $q$refunded$q$, $q$removed$q$, 0, $q$shortfall$q$, 0);
     end if;
