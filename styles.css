@@ -5429,3 +5429,4 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .isle-pend.bump{animation:islePendPop .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes islePendPop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.isle-pend.bump{animation:none}}
+.dm-note{font-weight:600}

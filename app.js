@@ -1082,7 +1082,7 @@ function sbIds(us) {                                        // correo/clave loca
   for (const k in us) { const u = us[k]; if (u && u.uid && u.remote) { fw.set(k, u.uid); if (u.uid !== me) bw.set(u.uid, k); } }   // si hubo otra sesión en este dispositivo, la copia de tu propia cuenta no debe reemplazar tu clave
   return { me, uid: k => fw.get(k) || null, key: u => bw.get(u) || null };
 }
-const SOC_KV = ['cols', 'progress', 'pos', 'cfg', 'chars', 'dmread', 'dmmuted', 'dmbg'];
+const SOC_KV = ['cols', 'progress', 'pos', 'cfg', 'chars', 'dmread', 'dmmuted'];
 const rowSets = {                                            // tablas de pares (persona, cosa)
   follows: { path: '/rest/v1/follows?select=*&limit=50000', table: 'follows', id: r => r.follower + '>' + r.followee, mine: (r, c) => r.follower === c.me, del: r => `follower=eq.${r.follower}&followee=eq.${r.followee}` },
   likes: { path: '/rest/v1/likes?select=*&limit=50000', table: 'likes', id: r => r.user_id + '|' + r.story_id, mine: (r, c) => r.user_id === c.me, del: r => `user_id=eq.${r.user_id}&story_id=eq.${r.story_id}` },
@@ -1868,17 +1868,28 @@ function dmConvos() {
   if (!S.user) return []; const all = dmAll();
   return Object.keys(all).filter(k => k.split('|').includes(S.user)).map(k => ({ key: k, other: k.split('|').find(x => x !== S.user), last: all[k][all[k].length - 1] })).filter(x => x.last && getUsers()[x.other] && !dmBlocked(x.other) && dmMode(S.user, x.other) !== 'incoming' && !dmHidden(x.other)).sort((a, b) => b.last.id - a.last.id);
 }
-/** Fondo de cada conversación (por cuenta): { u: enlace de la imagen ya ajustada, fx: borroso arriba, dim: oscurecer 0-60 } */
-const dmBgOf = e => { const b = ((LS.get(uk('dmbg'), {}) || {})[e]); return b && isStoreUrl(b.u) ? { u: b.u, fx: b.fx !== false, dim: Math.max(0, Math.min(60, +b.dim || 0)) } : null; };
-function dmBgSave(e, v) { const all = { ...(LS.get(uk('dmbg'), {}) || {}) }; if (v) all[e] = v; else delete all[e]; LS.set(uk('dmbg'), all); }
+/** Fondo compartido del chat: es un mensaje especial «::bg enlace borroso oscurecer» (o «::bg off»); vale el más reciente y se ve para las dos personas.
+    Mientras la IA no revise la imagen, la otra persona no la ve (quien la puso sí) */
+const dmIsBg = m => typeof m.text === 'string' && m.text.startsWith('::bg ');
+function dmBgParse(tx) { const x = /^::bg (?:off|(\S+) ([01]) (\d{1,2}))\s*$/.exec(tx || ''); if (!x) return null; return x[1] ? { u: x[1], fx: x[2] === '1', dim: Math.min(60, +x[3]) } : { off: true }; }
+function dmBgRaw(e) { const th = dmHidden(e) ? [] : dmThread(e); for (let i = th.length - 1; i >= 0; i--) if (dmIsBg(th[i])) { const v = dmBgParse(th[i].text); return v && !v.off && isStoreUrl(v.u) ? v : null; } return null; }
+const dmBgOf = e => { const v = dmBgRaw(e); return v && figSt(v.u) === 'ok' ? v : null; };
+function dmBgSave(e, v) { return dmSend(e, { text: v ? `::bg ${v.u} ${v.fx ? 1 : 0} ${Math.round(v.dim)}` : '::bg off' }); }
+async function dmBgSync(to, n = 0) {
+  const v = dmBgRaw(to); if (!v || figSt(v.u) === 'ok' || !cloud()) return;
+  const r = await sbApi('/rest/v1/rpc/img_state', { method: 'POST', body: { p_urls: [v.u] } });
+  if (r.ok && Array.isArray(r.data)) for (const x of r.data) CIMG.set(x.url, x.status === 'flagged' || x.status === 'appealed' || x.status === 'rejected' ? 'hidden' : 'ok');
+  if (!location.hash.startsWith('#/messages/')) return;
+  if (figSt(v.u) === 'ok') { KEEP = true; render(); } else if (!CIMG.has(v.u) && n < 6) setTimeout(() => dmBgSync(to, n + 1), 6000 + n * 2000);
+}
 /** Editor del fondo: mover, zoom y una demostración con mensajes; el efecto borroso se puede apagar aquí */
 function dmBgOpen(to, src) {
   const cur = dmBgOf(to); src = src || (cur && cur.u); if (!src) return;
   const fx = cur ? cur.fx : true, dim = cur ? cur.dim : 15, ov = `<div class="cv-dim" style="--d:${dim / 100}"></div><div class="dm-bge-ov" ${csAttrs({ bg: '' })}><div class="cr-msgs"><div class="cr-day">${t('Hoy')}</div><div class="cr-b them tail">${t('¿Sigues despierta?')}</div><div class="cr-b me tail">${t('Sí, ¿qué pasó?')}</div><div class="cr-b them tail">${t('Te quería contar algo')}</div></div></div>`;
   coverEditor(src, async (d, ex) => {
     toast(t('Guardando el fondo…')); const u = await sbUpImg(d); if (!u) return toast(t('No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.'));
-    dmBgSave(to, { u, fx: ex.fx, dim: ex.dim }); KEEP = true; render();
-  }, 0, 0, { w: 540, h: 960, q: .78, blur: true, title: t('Fondo del chat'), ratio: t('Así se verá con los mensajes.'), info: t('Se guardará solo para ti, en este chat.'), overlay: ov,
+    CIMG.set(u, 'ok'); const r = dmBgSave(to, { u, fx: ex.fx, dim: ex.dim }); if (r) return toast(r); imgSweepSoon(); paintDm(to, true); KEEP = true; render();
+  }, 0, 0, { w: 540, h: 960, q: .78, blur: true, title: t('Fondo del chat'), ratio: t('Así se verá con los mensajes.'), info: t('Las dos personas verán este fondo y les saldrá un aviso.'), overlay: ov,
     extra: `<label class="dm-bge-r"><input type="checkbox" data-fx ${fx ? 'checked' : ''}><span>${t('Efecto borroso arriba')}</span></label><label class="cv-zoom"><span>${t('Oscurecer')}</span><input type="range" min="0" max="60" step="1" value="${dim}" data-dim aria-label="${esc(t('Oscurecer'))}"></label><div class="cv-quick"><label class="button ghost sm" style="cursor:pointer">${t('Cambiar imagen')}<input type="file" accept="image/*" data-new hidden></label>${cur ? `<button type="button" class="button ghost sm" data-rm>${t('Quitar fondo')}</button>` : ''}</div>`,
     collect: m => ({ fx: m.querySelector('[data-fx]').checked, dim: +m.querySelector('[data-dim]').value }),
     setup: m => {
@@ -1886,7 +1897,7 @@ function dmBgOpen(to, src) {
       m.querySelector('[data-fx]').onchange = e => { bl.hidden = !e.target.checked; };
       m.querySelector('[data-dim]').oninput = e => dm.style.setProperty('--d', e.target.value / 100);
       m.querySelector('[data-new]').onchange = e => { const f = e.target.files[0]; if (!f || !f.type.startsWith('image/')) return; const r = new FileReader(); r.onload = () => { m.remove(); dmBgOpen(to, r.result); }; r.readAsDataURL(f); };
-      const rm = m.querySelector('[data-rm]'); if (rm) rm.onclick = () => { m.remove(); dmBgSave(to, null); toast(t('Fondo quitado')); KEEP = true; render(); };
+      const rm = m.querySelector('[data-rm]'); if (rm) rm.onclick = () => { m.remove(); const r = dmBgSave(to, null); if (r) return toast(r); toast(t('Fondo quitado')); paintDm(to, true); KEEP = true; render(); };
     } });
 }
 /** Silenciar mensajes de una conversación: sin contador ni punto de "sin leer"; se entera al abrir el chat */
@@ -1919,7 +1930,7 @@ function dmSend(to, msg) {                              // devuelve '' si se env
     const rq = dmReq(); rq[S.user + '>' + to] = 'pending'; G.set('dmreq', rq); msg = { text: tx };
   }
   if (msg.img && minor) return t('El envío de fotos no está disponible en chats de menores.');
-  if (msg.text && minor) { const u = dmUnsafe(msg.text); if (u) return t('Por seguridad, en chats de menores no se pueden compartir {u}. El mensaje no se envió.', { u: t(u) }); }
+  if (msg.text && minor && !dmIsBg(msg)) { const u = dmUnsafe(msg.text); if (u) return t('Por seguridad, en chats de menores no se pueden compartir {u}. El mensaje no se envió.', { u: t(u) }); }
   if (msg.sid) { const st = publishedStories().find(x => x.id === msg.sid); if (!st) return t('Esa obra ya no está disponible.'); if (minor && st.mature) return t('Las obras +18 no se pueden enviar en chats de menores.'); }
   const all = dmAll(), k = dmKey(S.user, to), l = all[k] = all[k] || [];
   l.push({ id: Date.now(), by: S.user, ...msg, ...(cloud() ? { n: 1 } : {}) }); all[k] = l.slice(-300); return G.set('dm', all) ? '' : t('No se pudo guardar el mensaje.');
@@ -1945,7 +1956,9 @@ function dmMsgsHTML(to) {
     out += mine ? `<div class="dm-grp me"><div class="dm-bs">${bs}</div></div>`
       : `<div class="dm-grp you"><b class="dm-nm"${vcAttr(g.by)}>${esc(uName(g.by))}</b><div class="dm-gr"><a class="dm-av" href="#/user/${encodeURIComponent(g.by)}" data-dir="next" aria-label="${esc(uName(g.by))}">${framedAvatar(g.by)}</a><div class="dm-bs">${bs}</div></div></div>`;
     g = null; };
-  th.forEach(m => { const d = dayLab(m.id); if (d !== lastDay) { flush(); out += `<div class="cr-day">${esc(d)}</div>`; lastDay = d; } if (g && g.by !== m.by) flush(); if (!g) g = { by: m.by, l: [] }; g.l.push(m); });
+  th.forEach(m => { const d = dayLab(m.id); if (d !== lastDay) { flush(); out += `<div class="cr-day">${esc(d)}</div>`; lastDay = d; }
+    if (dmIsBg(m)) { flush(); const v = dmBgParse(m.text), me = m.by === S.user; out += `<div class="cr-day dm-note">${esc(v && v.off ? (me ? t('Quitaste el fondo del chat') : t('{n} quitó el fondo del chat', { n: uName(m.by) })) : (me ? t('Cambiaste el fondo del chat') : t('{n} cambió el fondo del chat', { n: uName(m.by) })))}</div>`; return; }
+    if (g && g.by !== m.by) flush(); if (!g) g = { by: m.by, l: [] }; g.l.push(m); });
   flush(); return out;
 }
 /** Muestra "Leer más" solo en los textos que de verdad quedaron recortados */
@@ -1957,7 +1970,11 @@ function paintDm(to, force) {
   box.innerHTML = dmMsgsHTML(to); box.dataset.sig = sig; dmClamp(box); if (sc && near) sc.scrollTop = sc.scrollHeight;
   if (th.length && dmMode(S.user, to) !== 'incoming') { const r = dmRead(); r[dmKey(S.user, to)] = th[th.length - 1].id; LS.set(uk('dmread'), r); }
 }
-function dmAfter() { const m = location.hash.match(/^#\/messages\/(.+)$/); if (m && S.user && !isGuest()) paintDm(decodeURIComponent(m[1]), true); }
+function dmAfter() {
+  const m = location.hash.match(/^#\/messages\/(.+)$/); if (!m || !S.user || isGuest()) return; const to = decodeURIComponent(m[1]);
+  paintDm(to, true); const root = $('#dm-cr'); if (root) { crSh(root); if (DM_PETAL !== to) { DM_PETAL = to; crPetals(root); } } dmBgSync(to);
+}
+let DM_PETAL = '';
 function dmView(sub) {
   if (sub) {
     const to = decodeURIComponent(sub), u = getUsers()[to]; if (!u || dmBlocked(to) && !dmThread(to).length) return `<main class="page">${empty('No se puede abrir esta conversación', 'La persona no existe o hay un bloqueo entre ambas cuentas.', '<a class="button" href="#/messages">' + t('Volver a mensajes') + '</a>')}</main>`;
@@ -1974,7 +1991,7 @@ function dmView(sub) {
         <div class="c-pill dm-pill"><textarea id="dm-text" rows="1" maxlength="${DM_MAX}" placeholder="${esc(t('Escribe un mensaje…'))}" aria-label="${esc(t('Escribe un mensaje'))}" autocomplete="off"></textarea><button class="c-send" type="submit" aria-label="${esc(t('Enviar mensaje'))}">${ICO_SEND}</button></div></form><p class="error" id="dm-err" role="alert"></p>`;
     return `<main class="cr dm-cr${bg ? ' has-bg' : ''}" id="dm-cr" ${skin}>${bgl}<header class="cr-top dm-top"><a class="icon-btn" href="#/messages" data-dir="prev" aria-label="${esc(t('Volver a mensajes'))}">‹</a>
       <a class="cr-who dm-who" href="#/user/${encodeURIComponent(to)}" data-dir="next">${framedAvatar(to)}<span class="dm-wn"><b${vcAttr(to)}>${esc(u.name)}</b>${muted ? `<small>${t('Mensajes silenciados')}</small>` : ''}</span></a>
-      <button type="button" class="icon-btn dm-pen" data-act="dm-bg" data-id="${esc(to)}" aria-label="${esc(t('Editar el chat'))}" title="${esc(t('Editar el chat'))}"><i class="pen" aria-hidden="true"></i></button>
+      ${mode === 'ok' && !why ? `<button type="button" class="icon-btn dm-pen" data-act="dm-bg" data-id="${esc(to)}" aria-label="${esc(t('Editar el chat'))}" title="${esc(t('Editar el chat'))}"><i class="pen" aria-hidden="true"></i></button>` : ''}
       <button type="button" class="icon-btn dm-warn" data-act="dm-menu" aria-label="${esc(t('Más opciones'))}" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6 2.9 19.6c-.4.7.1 1.6.9 1.6h16.4c.8 0 1.3-.9.9-1.6z"/><path d="M12 10v4.4"/><path d="M12 17.4v.1"/></svg></button>
       <div class="dm-menu" id="dm-menu" role="menu" hidden><button type="button" role="menuitem" data-act="dm-mute" data-id="${esc(to)}">${muted ? t('Dejar de silenciar mensajes') : t('Silenciar mensajes')}</button><button type="button" role="menuitem" data-act="report-user" data-id="${esc(to)}">${t('Reportar')}</button><button type="button" role="menuitem" class="danger-link" data-act="block" data-id="${esc(to)}">${t('Bloquear')}</button></div></header>
       <div class="cr-body dm-body" id="dm-body">${minor ? '<p class="dm-safe">' + t('Chat de menores: no se permiten teléfonos, enlaces, redes sociales ni fotos.') + '</p>' : ''}<div id="dm-msgs" class="cr-msgs dm-msgs" aria-live="polite"></div></div>
@@ -1982,7 +1999,7 @@ function dmView(sub) {
   }
   const cv = dmConvos(), r = dmRead(), have = new Set(cv.map(x => x.other)), inc = dmIncoming(), cand = following(S.user).filter(e => !have.has(e) && !inc.some(x => x.other === e) && dmWhy(S.user, e) === '' && dmMode(S.user, e) !== 'sent');
   const row = (e, sub, right, href) => `<a class="dm-item" href="#/messages/${encodeURIComponent(e)}" data-dir="next">${framedAvatar(e)}<span class="dm-it"><b${vcAttr(e)}>${esc(uName(e))}</b><small>${sub}</small></span>${right}</a>`;
-  const prev = m => m.sid ? t('Obra recomendada') : m.img ? t('Foto') : esc(clip(m.text, 60));
+  const prev = m => m.sid ? t('Obra recomendada') : m.img ? t('Foto') : dmIsBg(m) ? t('Cambió el fondo del chat') : esc(clip(m.text, 60));
   return `<main class="page story-layout"><div class="set-head"><a class="icon-btn" href="#/" data-dir="prev" aria-label="${esc(t('Volver'))}">‹</a><h2>${t('Mensajes')}</h2></div>
   ${inc.length ? `<h3 class="set-group">${t('Solicitudes de mensaje')}</h3><div class="set-list">${inc.map(x => row(x.other, esc(clip(x.last.text, 60)), `<span class="dm-meta"><i class="dm-dot" aria-label="${esc(t('Sin leer'))}"></i></span>`)).join('')}</div>` : ''}
   ${cv.length ? `<div class="set-list">${cv.map(x => { const mu = dmMuteOn(x.other), un = !mu && x.last.by !== S.user && x.last.id > (r[x.key] || 0); return row(x.other, mu ? t('Mensajes silenciados') : `${x.last.by === S.user ? t('Tú: ') : ''}${prev(x.last)}`, `<span class="dm-meta">${relSpan(x.last)}${un ? '<i class="dm-dot" aria-label="' + esc(t('Sin leer')) + '"></i>' : ''}</span>`); }).join('')}</div>` : ''}
@@ -3262,7 +3279,8 @@ function chatOpen(k) {
 }
 /* Los adornos del fondo (encaje, estrellas, niebla…) miden lo mismo que todo el chat, no solo lo que se ve de primeras */
 function crSh(root) {
-  const b = root.querySelector('.cr-body'), ms = root.querySelector('#cr-msgs'); if (!b || !ms) return;
+  const b = root.querySelector('.cr-body'), ms = root.querySelector('#cr-msgs,#dm-msgs'); if (!b || !ms) return;
+  if (root._ro) { root._ro.disconnect(); root._ro = null; }
   const go = () => { const cs = getComputedStyle(b), last = b.lastElementChild || ms, h = Math.max(b.clientHeight, last.offsetTop + last.offsetHeight + (parseFloat(cs.paddingBottom) || 0)); b.style.setProperty('--sh', h + 'px'); };
   go(); if (window.ResizeObserver) { const ro = new ResizeObserver(go); ro.observe(ms); ro.observe(b); [...b.children].forEach(c => ro.observe(c)); root._ro = ro; }
 }
@@ -5047,6 +5065,7 @@ function imgOwnUrls() {
   IMG_STRICT = new Set();
   allStories().filter(s => s.owner === S.user).forEach(s => { l.push(s.cover); (s.chapters || []).forEach(c => { l.push(c.cover); (String(c.text || '').match(/^::img\s+\S+/gm) || []).forEach(x => { const u = x.replace(/^::img\s+/, ''); l.push(u); if (!s.mature) IMG_STRICT.add(u); }); if (String(c.text || '').indexOf('::chat ') < 0) return;
     chatsIn(c.text).forEach(k => { const us = [k.bg, k.av, ...k.p.map(x => x.av), ...k.m.map(x => x.i)].filter(Boolean); us.forEach(x => { l.push(x); if (!s.mature) IMG_STRICT.add(x); }); }); }); });
+  Object.values(dmAll() || {}).forEach(th => (th || []).forEach(m => { if (m.by === S.user && dmIsBg(m)) { const v = dmBgParse(m.text); if (v && v.u) { l.push(v.u); IMG_STRICT.add(v.u); } } }));
   return [...new Set(l.filter(x => typeof x === 'string' && x.startsWith(pre)))];
 }
 /** Manda a revisar las imágenes propias que aún no se revisaron */

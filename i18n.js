@@ -3167,5 +3167,11 @@ window.I18N = { en: {
  "¿Sigues despierta?": "Are you still awake?",
  "Sí, ¿qué pasó?": "Yes, what happened?",
  "Editar el chat": "Edit the chat",
- "{n} pendientes": "{n} pending"
+ "{n} pendientes": "{n} pending",
+ "Quitaste el fondo del chat": "You removed the chat background",
+ "{n} quitó el fondo del chat": "{n} removed the chat background",
+ "Cambiaste el fondo del chat": "You changed the chat background",
+ "{n} cambió el fondo del chat": "{n} changed the chat background",
+ "Cambió el fondo del chat": "Changed the chat background",
+ "Las dos personas verán este fondo y les saldrá un aviso.": "Both people will see this background and get a notice."
 } };
