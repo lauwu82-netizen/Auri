@@ -3191,4 +3191,5 @@ window.I18N = { en: {
   '¡Regalo reclamado!': 'Gift claimed!', '¡Recibiste un regalo!': 'You received a gift!', '{n} te regaló {x}.': '{n} gifted you {x}.', 'Un amigo': 'A friend', 'Más tarde': 'Later',
   'Regalos': 'Gifts', 'De': 'From', 'Para': 'To', 'No tienes regalos por reclamar.': 'You have no gifts to claim.', 'Regalos que enviaste': 'Gifts you sent', 'Reclamado': 'Claimed', 'Esperando a que lo reclame': 'Waiting to be claimed',
   '¡Te regalaron algo! Reclámalo en Recompensas.': 'Someone gifted you something! Claim it in Rewards.',
+  'Elegir imagen': 'Choose image',
 } };
