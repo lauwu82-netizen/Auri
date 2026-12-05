@@ -5419,3 +5419,13 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .dm-pen .pen{position:relative;display:block;width:15px;height:6px;margin:0 6px 0 3px;background:currentColor;transform:rotate(-45deg);transform-origin:center}
 .dm-pen .pen::before{content:"";position:absolute;left:100%;top:0;width:0;height:0;border-left:6px solid currentColor;border-top:3px solid transparent;border-bottom:3px solid transparent}
 .dm-pen .pen::after{content:"";position:absolute;left:-4px;top:0;width:4px;height:6px;border-radius:2px 0 0 2px;background:currentColor;opacity:.45}
+
+/* 112 · Numerito de pendientes sobre Auri (mensajes + avisos + recompensas) */
+.isle-pend{position:absolute;right:-5px;top:-4px;z-index:3;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;display:grid;place-items:center;border-radius:99px;
+  background:linear-gradient(135deg,hsl(var(--primary)),color-mix(in oklab,hsl(var(--primary)) 55%,#ff7eb6));color:#fff;font:800 11.5px/1 var(--sans);letter-spacing:.01em;
+  border:2px solid hsl(var(--background));box-shadow:0 3px 10px color-mix(in oklab,hsl(var(--primary)) 45%,transparent);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+.isle-pend[hidden]{display:none}
+.isle.open .isle-pend,.isle.drag .isle-pend{opacity:0;transform:scale(.6)}
+.isle-pend.bump{animation:islePendPop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes islePendPop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.isle-pend.bump{animation:none}}

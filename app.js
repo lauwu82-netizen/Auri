@@ -4859,7 +4859,7 @@ const isleHidden = () => {
 function isleBuild() {
   if (ISLE) return ISLE;
   const el = document.createElement('div'); el.className = 'isle'; el.id = 'isle';
-  el.innerHTML = `<button type="button" class="isle-head" aria-label="${esc(t('Menú de Auri'))}" aria-expanded="false" aria-haspopup="true">${ISLE_HEAD}</button><span class="isle-z" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span><div class="isle-body" role="menu" aria-hidden="true"></div>`;
+  el.innerHTML = `<button type="button" class="isle-head" aria-label="${esc(t('Menú de Auri'))}" aria-expanded="false" aria-haspopup="true">${ISLE_HEAD}</button><span class="isle-z" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span><span class="isle-pend" aria-hidden="true" hidden></span><div class="isle-body" role="menu" aria-hidden="true"></div>`;
   document.body.appendChild(el); ISLE = el;
   const head = el.querySelector('.isle-head');
   head.addEventListener('pointerdown', ev => { if (ISLE_ST.open) { ev.preventDefault(); isleToggle(false); return; } ISLE_ST.drag = { x: ev.clientX, y: ev.clientY, l: el.offsetLeft, t: el.offsetTop, moved: false, id: ev.pointerId }; try { head.setPointerCapture(ev.pointerId); } catch (e) { /* */ } });
@@ -4940,11 +4940,21 @@ function isleToggle(open) {
   isleLayout();
 }
 /** Se llama después de cada dibujado: muestra u oculta la isla y refresca el aviso */
+/** Numerito sobre Auri: suma de mensajes, avisos y recompensas por abrir (sin contar tareas del equipo) */
+function isleCount() { if (!S.user || isGuest()) return 0; return ISLE_OPS.filter(o => o.who === 'user').reduce((a, o) => a + (+o.n() || 0), 0); }
+function isleBadge() {
+  if (!ISLE) return; const bd = ISLE.querySelector('.isle-pend'), head = ISLE.querySelector('.isle-head'); if (!bd) return;
+  const n = isleCount(), txt = n > 99 ? '99+' : String(n), old = +bd.dataset.n || 0;
+  bd.hidden = !n; bd.dataset.n = n; bd.textContent = n ? txt : ''; bd.classList.toggle('wide', txt.length > 1);
+  if (n > old) { bd.classList.remove('bump'); void bd.offsetWidth; bd.classList.add('bump'); }
+  if (head) head.setAttribute('aria-label', n ? t('Menú de Auri') + ' · ' + t('{n} pendientes', { n }) : t('Menú de Auri'));
+}
+setInterval(() => { if (document.visibilityState !== 'hidden') isleBadge(); }, 3000);
 function isleSync() {
   const hide = isleHidden(); if (hide && !ISLE) return; const el = isleBuild();
   if (ISLE_ST.open) isleToggle(false);
   isleSleepInit(); isleSeen(); el.classList.toggle('off', hide); el.inert = hide; if (hide) return;
-  el.classList.toggle('ping', (unread() + dmUnread()) > 0); isleLayout(); aiHint();
+  el.classList.toggle('ping', (unread() + dmUnread()) > 0); isleBadge(); isleLayout(); aiHint();
 }
 document.addEventListener('input', e => { if (e.target && e.target.id === 'w-title') { const bt = document.getElementById('nb-bt'); if (bt) bt.textContent = e.target.value; } });
 
