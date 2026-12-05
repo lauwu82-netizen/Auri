@@ -2588,6 +2588,20 @@ function similarBooks(s, max = 15) {                  // libros parecidos al que
   const mine = new Set(tagsOf(s).map(tagKey)), fan = tagKey(s.fandom || ''); if (!mine.size && !fan) return [];
   return feedPool().filter(x => x.id !== s.id && x.owner !== S.user && !(S.progress[x.id] && bookProgress(x).finished)).map(x => ({ x, n: (fan && tagKey(x.fandom || '') === fan ? 100 : 0) + tagsOf(x).filter(k => mine.has(tagKey(k))).length, r: Math.random() })).filter(o => o.n > 0).sort((a, b) => b.n - a.n || a.r - b.r).slice(0, max).map(o => o.x);   // el fandom pesa más que las etiquetas
 }
+const fameOf = x => (x.views | 0) + feedScore(x) * 5;
+function suggestMix(s, max = 8) {                       // sugerencias parecidas: se alternan libros conocidos y poco conocidos
+  const mine = new Set(tagsOf(s).map(tagKey)), fan = tagKey(s.fandom || '');
+  const c = feedPool().filter(x => x.id !== s.id && x.owner !== S.user && !(S.progress[x.id] && bookProgress(x).finished)).map(x => ({ x, n: (fan && tagKey(x.fandom || '') === fan ? 100 : 0) + tagsOf(x).filter(k => mine.has(tagKey(k))).length + (s.genre && x.genre === s.genre ? .5 : 0), r: Math.random() })).filter(o => o.n > 0);
+  if (c.length < 2) return [];
+  const byFame = [...c].sort((p, q) => fameOf(q.x) - fameOf(p.x)), cut = Math.max(1, Math.ceil(c.length * .4)), famous = new Set(byFame.slice(0, cut).map(o => o.x.id));
+  const sim = (p, q) => q.n - p.n || p.r - q.r, F = c.filter(o => famous.has(o.x.id)).sort(sim), H = c.filter(o => !famous.has(o.x.id)).sort(sim), out = [];
+  while (out.length < max && (F.length || H.length)) { if (H.length) out.push(H.shift().x); if (out.length < max && F.length) out.push(F.shift().x); }       // intercala: poco conocido, conocido, ...
+  return out.slice(0, max);
+}
+function suggestHTML(s) {
+  const l = suggestMix(s); if (!l.length) return '';
+  return `<section class="end-recs sug-recs"><h3>${t('Te podría gustar')}</h3><p class="helper">${t('Una mezcla de libros muy leídos y otros por descubrir.')}</p><div class="story-grid">${l.map(storyCard).join('')}</div></section>`;
+}
 function discoverList() {
   if (SM === 'users') return usersList();
   const live = publishedStories().filter(matureOK).filter(storyVisible).filter(avoidOK).filter(s => !hidesStory(s.owner));
@@ -4691,6 +4705,7 @@ function storyDetail(s, mine) {
   ${mine && statusNote(ownOf(s)) ? `<p class="notice">${esc(statusNote(ownOf(s)))}</p>` : ''}
   <details class="ch-index"><summary>${t('Capítulos ({n})', { n: s.chapters.length })}</summary>${s.chapters.map(c => `<a data-replace ${s.useReaderCharacter ? `data-readas="${esc(s.id)}"` : ''} href="#/story/${esc(s.id)}/${c.idx + 1}"><b>${read.includes(c.idx) ? '✓' : chKind(c) ? (chKind(c) === 'prologue' ? 'P' : 'E') : chNumOf(s.chapters, c.idx)}</b><span>${esc(c.title || chDefTitle(s.chapters, c.idx))}${mine && c.status !== 'approved' ? ` (${t(CH_STATUS[c.status]).toLowerCase()})` : ''}</span></a>`).join('')}</details>
   ${!mine ? `<div class="row-btns bk-report"><button class="button ghost" data-act="report-story" data-id="${esc(s.id)}">${t('Reportar')}</button>${imgrOk(s.cover) ? `<button class="button ghost" data-act="report-img" data-id="${esc(s.id)}">${t('Reportar portada')}</button>` : ''}</div>` : ''}${imgrPanel(s)}
+  ${suggestHTML(s)}
   </section></main>`;
 }
 /* Estado del libro + barra de progreso (solo si ya empezaste o lo guardaste) */

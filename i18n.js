@@ -3192,4 +3192,5 @@ window.I18N = { en: {
   'Regalos': 'Gifts', 'De': 'From', 'Para': 'To', 'No tienes regalos por reclamar.': 'You have no gifts to claim.', 'Regalos que enviaste': 'Gifts you sent', 'Reclamado': 'Claimed', 'Esperando a que lo reclame': 'Waiting to be claimed',
   '¡Te regalaron algo! Reclámalo en Recompensas.': 'Someone gifted you something! Claim it in Rewards.',
   'Elegir imagen': 'Choose image',
+  'Te podría gustar': 'You might like', 'Una mezcla de libros muy leídos y otros por descubrir.': 'A mix of popular books and others to discover.',
 } };
