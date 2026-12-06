@@ -3222,12 +3222,13 @@ const chatPosAll = () => LS.get(uk('chatpos'), {});
 const CHW = {};                                            // vista previa de la autoría: no se guarda nada
 const chatLive = k => !String(k).startsWith('w|');
 const chatPos = k => chatLive(k) ? +chatPosAll()[k] || 0 : 0;
-const chatPosSet = (k, n) => { if (!chatLive(k)) return; const m = chatPosAll(); m[k] = n; LS.set(uk('chatpos'), m); };
+const chatRp = k => !!CR && CR.rp && CR.k === k;       // repitiendo un chat ya leído: no se guarda nada
+const chatPosSet = (k, n) => { if (!chatLive(k) || chatRp(k)) return; const m = chatPosAll(); m[k] = n; LS.set(uk('chatpos'), m); };
 const chatChAll = () => LS.get(uk('chatch'), {});
 const chatPicked = (k, id) => chatLive(k) ? chatChAll()[k + '|' + id] : CHW[k + '|' + id];
-const chatPickSet = (k, id, i) => { if (chatLive(k)) { const m = chatChAll(); m[k + '|' + id] = i; LS.set(uk('chatch'), m); } else CHW[k + '|' + id] = i; };
+const chatPickSet = (k, id, i) => { if (chatRp(k)) return; if (chatLive(k)) { const m = chatChAll(); m[k + '|' + id] = i; LS.set(uk('chatch'), m); } else CHW[k + '|' + id] = i; };
 const chatDone = k => chatLive(k) && !!LS.get(uk('chatdone'), {})[k];
-const chatDoneSet = k => { if (!chatLive(k)) return; const m = LS.get(uk('chatdone'), {}); m[k] = 1; LS.set(uk('chatdone'), m); };
+const chatDoneSet = k => { if (!chatLive(k) || chatRp(k)) return; const m = LS.get(uk('chatdone'), {}); m[k] = 1; LS.set(uk('chatdone'), m); };
 const chatBranch = o => [{ w: -1, t: o.t }, ...o.r];       // lo que responde quien lee + la reacción
 function chatExpand(c, k) {                                 // la conversación con las elecciones ya hechas desplegadas en su lugar
   const out = []; for (const x of c.m) { const i = x.ch ? chatPicked(k, x.id) : -1, o = x.ch && Number.isInteger(i) ? x.o[i] : null; if (o) out.push(...chatBranch(o)); else out.push(x); } return out;
@@ -3421,7 +3422,9 @@ function crFoot() {
   f.classList.remove('pick'); const end = CR.n >= CR.m.length; if (end) chatDoneSet(CR.k);
   const af = end ? crAfter() : null, bt = !af ? ['cr-close', 'Seguir leyendo'] : af.kind === 'chat' ? ['cr-nextchat', 'Siguiente chat'] : af.kind === 'chap' ? ['cr-nextchap', 'Siguiente capítulo'] : ['cr-nextchap', 'Terminar el libro'];
   f.classList.toggle('end', end);
-  f.innerHTML = end ? `<span>${t('Fin del chat')}</span><button type="button" class="button sm" data-act="${bt[0]}">${t(bt[1])}</button>` : CR.n < 4 ? `<span>${CR.n ? t('Toca la pantalla para continuar') : t('Toca la pantalla para empezar')}</span>` : '';       // el recordatorio chiquito solo sale al principio
+  f.innerHTML = end ? `<span>${t('Fin del chat')}</span><button type="button" class="button ghost sm" data-act="cr-replay">${t('Ver otra vez')}</button><button type="button" class="button sm" data-act="${bt[0]}">${t(bt[1])}</button>`
+    : CR.rp ? `<span>${t('Repetición: toca la pantalla para continuar')}</span><button type="button" class="button ghost sm" data-act="cr-skip">${t('Ir a la siguiente decisión')}</button>`
+    : CR.n < 4 ? `<span>${CR.n ? t('Toca la pantalla para continuar') : t('Toca la pantalla para empezar')}</span>` : '';       // el recordatorio chiquito solo sale al principio
 }
 function crPick(i) {                                       // quien lee elige: su respuesta sale a la derecha y sigue la reacción
   if (!CR || CR.nar || CR.busy || CR.pick === 1) return; const x = CR.m[CR.n]; if (!x || !x.ch || !x.o[i]) return;
@@ -3460,6 +3463,14 @@ function crNext() {
   setTimeout(go1, x.i && !x.t ? 700 : Math.min(1600, 450 + x.t.length * 18));
 }
 function crShowAll() { if (!CR) return; clearInterval(CR.tm); CR.nar = null; const ov = $('#cr-nar'); if (ov) ov.remove(); CR.dead = false; const tp = $('#cr-typing'); if (tp) tp.remove(); CR.busy = false; while (CR.n < CR.m.length && !CR.m[CR.n].ch) { crAdd(CR.m[CR.n], false); CR.n++; } chatPosSet(CR.k, CR.n); crFoot(); }
+function crReplay() {                                     // volver a ver un chat ya terminado desde el principio, sin guardar nada (para probar otras decisiones)
+  if (!CR || CR.n < CR.m.length) return; const me0 = CR; clearInterval(me0.tm);
+  const o = $('#cr-nar'); if (o) o.remove(); const tp = $('#cr-typing'); if (tp) tp.remove();
+  me0.rp = true; me0.m = me0.c.m.slice(); me0.n = 0; me0.busy = false; me0.nar = null; me0.pick = 0; me0.side = null; me0.rxb = false; me0.dead = false;
+  const box = $('#cr-msgs'); if (box) box.innerHTML = '';
+  const dh = [me0.c.d, chatTime(me0.c.h)].filter(Boolean).join(' · '); if (dh && box) { const dd = document.createElement('div'); dd.className = 'cr-day'; dd.textContent = dh; box.appendChild(dd); }
+  const b = $('#chat-rd .cr-body'); if (b) b.scrollTop = 0; crFoot();
+}
 function crClose() {
   if (!CR) return; clearInterval(CR.tm); CR.dead = true; const k = CR.k, c = CR.c; CR = null; const m = $('#chat-rd'); if (m) { if (m._ro) m._ro.disconnect(); m.remove(); }
   document.querySelectorAll('.chat-card').forEach(el => { if (el.dataset.key === k) { const s = el.querySelector('small'); if (s) s.textContent = chatStatus(k, c); } });
@@ -7451,7 +7462,7 @@ document.addEventListener('click', e => {
     'ce-edit': () => { if (!CE) return; const x = CE.c.m[+id]; if (!x || x.call || x.sk || x.rx) return; if (x.ch) return chmOpen(+id); CE.ed = +id; const ta = $('#ce-txt'); if (ta) { ta.value = x.t; ta.focus(); } const bt = $('.ce-send .button'); if (bt) bt.textContent = t('Guardar'); ceRefresh(); },
     'story-menu': () => openStoryMenu(id),
     'vn-toggle': () => vnToggle(), 'vn-who': () => vnWho(), 'vn-add': () => vnEdit(null), 'vn-edit': () => vnEdit(id), 'vnbg-add': () => vnBgEdit(null), 'vnbg-edit': () => vnBgEdit(id),
-    'cr-close': () => crClose(), 'cr-all': () => crShowAll(), 'cr-pick': () => crPick(+id),
+    'cr-close': () => crClose(), 'cr-all': () => crShowAll(), 'cr-replay': () => crReplay(), 'cr-skip': () => crShowAll(), 'cr-pick': () => crPick(+id),
     'cr-nextchat': () => { const a = CR && crAfter(); crClose(); if (a && a.kind === 'chat') chatOpen(a.key); },
     'cr-nextchap': () => { const a = CR && crAfter(); crClose(); if (a) readNext(a.sid, a.ci); },
     'w-mode': () => { if (!W || W.chapters.some(c => c.text)) return; W.mode = id === 'chat' ? 'chat' : 'trad'; document.querySelectorAll('.nb-mode').forEach(b => { const on = b.dataset.id === W.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); },
