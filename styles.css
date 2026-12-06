@@ -5477,3 +5477,6 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .set-sec>.read-prev,.set-sec>.cs-prev.cr{position:sticky;top:var(--tbh,64px);z-index:5;box-shadow:0 8px 14px -10px hsl(var(--foreground)/.35)}
 .set-sec>.cs-prev.cr{height:190px;margin-bottom:10px}
 .set-sec>.read-prev{max-height:150px;overflow:hidden;margin-bottom:10px}
+
+.chars-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.chars-quick .button{text-align:center;text-decoration:none;min-width:0}

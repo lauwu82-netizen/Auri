@@ -3196,4 +3196,5 @@ window.I18N = { en: {
   'Rachas': 'Streaks', 'día de racha': 'day streak', 'días de racha': 'day streak',
   'A los 10 días: 3 gemas moradas': 'At 10 days: 3 purple gems', 'A los 15 días: un sprite al azar': 'At 15 days: a random sprite',
   'faltan {a}': '{a} to go', 'faltan {b}': '{b} to go',
+  'Editar lectura': 'Edit reading', 'Editar estilos de chat': 'Edit chat styles',
 } };

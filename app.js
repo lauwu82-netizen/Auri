@@ -6676,7 +6676,8 @@ function charsSection() {
     const on = c.id === S.activeId;
     return `<div class="char-tile ${on ? 'active' : ''}"><button type="button" class="char-pick" data-act="char-sel" data-cid="${c.id}" aria-pressed="${on}"><span class="ct-img">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<b>${esc([...c.name][0].toUpperCase())}</b>`}</span><strong>${esc(c.name)}</strong>${on ? `<em>${t('Leyendo como {n}', { n: esc(c.name) })}</em>` : '<em>' + t('Toca para usar') + '</em>'}</button>
       <div class="tile-acts"><button type="button" class="icon-btn" data-act="char-edit" data-cid="${c.id}" aria-label="${esc(t('Editar {n}', { n: c.name }))}">✎</button><button type="button" class="icon-btn" data-act="char-del" data-cid="${c.id}" aria-label="${esc(t('Eliminar {n}', { n: c.name }))}">${TRASH}</button></div></div>`;
-  }).join('')}</div></section>`;
+  }).join('')}</div>
+  <div class="chars-quick"><a class="button secondary" href="#/settings/lectura" data-dir="next">${t('Editar lectura')}</a><a class="button secondary" href="#/settings/chat" data-dir="next">${t('Editar estilos de chat')}</a></div></section>`;
 }
 /** Hoja inferior para crear / editar un personaje: nombre + foto opcional. after(id) se llama al guardar un personaje NUEVO */
 function openCharForm(id, after) {
