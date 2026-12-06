@@ -2307,10 +2307,13 @@ function dailyRow(pool) {
   go();
 })();
 /* ---- Feed: línea «Explorar» con una tarjeta por etiqueta y Auri asomado ---- */
-function exploreRow(pool, tags, taste) {
-  const ok = k => tags[k] && tags[k].n >= FEED.group, mine = taste.filter(ok).slice(0, 4);
-  const more = Object.keys(tags).filter(k => ok(k) && !mine.includes(k)).sort((a, b) => tags[b].n - tags[a].n);
-  const ks = [...mine, ...more].slice(0, 8); if (ks.length < 2) return '';
+const EX_SEED = (Math.random() * 4294967296) >>> 0;     // cambia cada vez que abres la app: así «Explorar» no se queda fijo
+function exploreRow(pool, tags, taste0) {
+  let h = EX_SEED; const rnd = () => { h = (h + 0x6D2B79F5) >>> 0; let x = h; x = Math.imul(x ^ x >>> 15, x | 1); x ^= x + Math.imul(x ^ x >>> 7, x | 61); return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+  const ok = k => tags[k] && tags[k].n >= FEED.group, taste = tasteTags(pool.filter(s => s.owner !== S.user)).filter(ok);      // el gusto sale de lo que lees de otras personas, no de tus propias pruebas
+  const wpick = (l, n) => l.map(k => [k, Math.pow(rnd(), 1 / Math.max(1, tags[k].n))]).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);     // al azar, con un poco más de suerte para las etiquetas con más libros
+  const mine = wpick(taste.slice(0, 8), 3), rest = Object.keys(tags).filter(k => ok(k) && !mine.includes(k));
+  const ks = [...mine, ...wpick(rest, 8 - mine.length)]; if (ks.length < 2) return '';
   const card = k => { const l = pool.filter(s => tagsOf(s).some(x => tagKey(x) === k)).sort((a, b) => feedScore(b) - feedScore(a)).slice(0, 3), lab = tags[k].label, tl = t('Explorar {tag}', { tag: lab });
     return `<a class="ex-card dmx-c" style="--di:${ks.indexOf(k)}" href="#/explore/${encodeURIComponent(k)}" aria-label="${esc(tl)}"><b class="ex-t">${esc(t('Explorar'))}<span>${esc(lab)}</span></b><span class="ex-fan" aria-hidden="true">${l.map((s, i) => `<span class="ex-p ex-p${i}">${coverHTML(s, i)}</span>`).join('')}</span><span class="ex-auri" aria-hidden="true">${mascot()}</span></a>`; };
   return `<section class="feed-sec"><div class="feed-head"><div><h3>${t('Explorar')}</h3></div><a class="feed-more" href="#/finder">${t('Búsqueda personalizada')}</a></div><div class="feed-row ex-row dmx-row">${ks.map(card).join('')}</div></section>`;
