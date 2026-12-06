@@ -5551,3 +5551,52 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .set-sec>.cs-prev .cr-foot .cr-opt{flex:1;min-width:0;padding-top:6px;padding-bottom:6px;font-size:11.5px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .cr-foot{flex-wrap:wrap}.cr-foot.pick{flex-wrap:nowrap}
 [data-act=cr-replay],[data-act=cr-skip]{display:inline-flex;align-items:center;gap:6px}
+
+/* Barra de escribir de cada skin (en chats con usuarios se usa; en chats de historias sale de adorno) */
+.cr-fake{width:100%;display:flex;align-items:center;gap:8px;pointer-events:none;user-select:none}
+.cr-fake .dm-tl{display:flex;gap:6px}.cr-fake .dm-tb{width:38px;height:38px;display:grid;place-items:center}
+.cr-fake .c-pill{padding:4px 4px 4px 14px}.cr-fake .c-send{width:32px;height:32px}
+.cr-fph{flex:1;min-width:0;font-size:14px;opacity:.65;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-foot.pick .cr-fake{margin-top:2px}
+[data-sk-bot=kawaii] .dm-tb{--primary:328 62% 50%;background:#fff;border:2px solid #ffb3d6;box-shadow:0 3px 0 #ffd0e6;border-radius:50%}
+[data-sk-bot=kawaii] .c-pill{background:#fff;border:2px solid #ffb3d6;border-radius:99px;box-shadow:0 3px 0 #ffd0e6}[data-sk-bot=kawaii] .c-pill:focus-within{background:#fff;border:2px solid #ffb3d6;border-radius:99px;box-shadow:0 3px 0 #ffd0e6}
+[data-sk-bot=kawaii] .c-pill textarea,[data-sk-bot=kawaii] .c-pill input,[data-sk-bot=kawaii] .cr-fph{color:#a23d74}
+[data-sk-bot=kawaii] .c-send{background:linear-gradient(#ff9cc8,#ff7eb6);color:#fff;border-radius:50%}
+[data-sk-bot=retro] .dm-tb{--primary:220 12% 28%;background:linear-gradient(#fff,#d9d7c9);border:1px solid #6b6b5e;box-shadow:inset 0 0 0 1px #fff,1px 1px 0 #55554a;border-radius:3px}
+[data-sk-bot=retro] .c-pill{background:#fff;border:1px solid #6b6b5e;box-shadow:inset 1px 1px 0 #8a8a7c;border-radius:3px}[data-sk-bot=retro] .c-pill:focus-within{background:#fff;border:1px solid #6b6b5e;box-shadow:inset 1px 1px 0 #8a8a7c;border-radius:3px}
+[data-sk-bot=retro] .c-pill textarea,[data-sk-bot=retro] .c-pill input,[data-sk-bot=retro] .cr-fph{color:#333}
+[data-sk-bot=retro] .c-send{background:linear-gradient(#fff,#d9d7c9);color:#111;border:1px solid #6b6b5e;box-shadow:inset 0 0 0 1px #fff,1px 1px 0 #55554a;border-radius:3px}
+[data-sk-bot=victoriano] .dm-tb{--primary:24 45% 28%;background:#f6ead2;border:2px solid #c9a45c;box-shadow:0 2px 0 #7b5a2a;border-radius:4px}
+[data-sk-bot=victoriano] .c-pill{background:#f6ead2;border:2px solid #c9a45c;border-radius:4px;box-shadow:0 2px 0 #7b5a2a}[data-sk-bot=victoriano] .c-pill:focus-within{background:#f6ead2;border:2px solid #c9a45c;border-radius:4px;box-shadow:0 2px 0 #7b5a2a}
+[data-sk-bot=victoriano] .c-pill textarea,[data-sk-bot=victoriano] .c-pill input,[data-sk-bot=victoriano] .cr-fph{color:#4a3420}
+[data-sk-bot=victoriano] .c-send{background:#7b2d3f;color:#f6ead2;border-radius:4px}
+[data-sk-bot=futurista] .dm-tb{--primary:190 100% 58%;background:#0b1030;border:1px solid #29d3ff;box-shadow:0 0 8px rgba(41,211,255,.5);border-radius:0}
+[data-sk-bot=futurista] .c-pill{background:#05081a;border:1px solid #29d3ff;border-radius:0;box-shadow:0 0 8px rgba(41,211,255,.35)}[data-sk-bot=futurista] .c-pill:focus-within{background:#05081a;border:1px solid #29d3ff;border-radius:0;box-shadow:0 0 8px rgba(41,211,255,.35)}
+[data-sk-bot=futurista] .c-pill textarea,[data-sk-bot=futurista] .c-pill input,[data-sk-bot=futurista] .cr-fph{color:#7fe9ff}
+[data-sk-bot=futurista] .c-send{background:#ffa04a;color:#2a1400;border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
+[data-sk-bot=sanvalentin] .dm-tb{--primary:340 80% 58%;background:#fff;border:2px solid var(--vtb);box-shadow:0 3px 0 var(--vtb);border-radius:14px}
+[data-sk-bot=sanvalentin] .c-pill{background:#fff;border:2px solid var(--vtb);border-radius:14px;box-shadow:0 3px 0 var(--vtb)}[data-sk-bot=sanvalentin] .c-pill:focus-within{background:#fff;border:2px solid var(--vtb);border-radius:14px;box-shadow:0 3px 0 var(--vtb)}
+[data-sk-bot=sanvalentin] .c-pill textarea,[data-sk-bot=sanvalentin] .c-pill input,[data-sk-bot=sanvalentin] .cr-fph{color:var(--vtt)}
+[data-sk-bot=sanvalentin] .c-send{background:var(--vac);color:#fff;border-radius:11px}
+[data-sk-bot=antiguo] .dm-tb{--primary:28 40% 28%;background:linear-gradient(135deg,#f3e5bd,#e2cf9d);border:2px solid #8a6a3f;box-shadow:0 2px 0 #2a1b0e;border-radius:4px 12px 12px 4px}
+[data-sk-bot=antiguo] .c-pill{background:linear-gradient(135deg,#f3e5bd,#e2cf9d);border:2px solid #8a6a3f;border-radius:4px 12px 12px 4px;box-shadow:0 2px 0 #2a1b0e}[data-sk-bot=antiguo] .c-pill:focus-within{background:linear-gradient(135deg,#f3e5bd,#e2cf9d);border:2px solid #8a6a3f;border-radius:4px 12px 12px 4px;box-shadow:0 2px 0 #2a1b0e}
+[data-sk-bot=antiguo] .c-pill textarea,[data-sk-bot=antiguo] .c-pill input,[data-sk-bot=antiguo] .cr-fph{color:#43301d}
+[data-sk-bot=antiguo] .c-send{background:#8b3a2a;color:#f3e5bd;border-radius:4px 10px 10px 4px}
+[data-sk-bot=misterio] .dm-tb{--primary:222 70% 75%;background:#111a3f;border:1px solid #6b7aa3;border-radius:6px}
+[data-sk-bot=misterio] .c-pill{background:#111a3f;border:1px solid #6b7aa3;border-radius:4px 14px 4px 4px}[data-sk-bot=misterio] .c-pill:focus-within{background:#111a3f;border:1px solid #6b7aa3;border-radius:4px 14px 4px 4px}
+[data-sk-bot=misterio] .c-pill textarea,[data-sk-bot=misterio] .c-pill input,[data-sk-bot=misterio] .cr-fph{color:#dfe7ff}
+[data-sk-bot=misterio] .c-send{background:#9fb4e8;color:#0a1030;border-radius:6px}
+[data-sk-bot=cuervo] .dm-tb{--primary:340 50% 52%;background:#1d1825;border:1px solid #453b55;border-radius:4px 10px 4px 10px}
+[data-sk-bot=cuervo] .c-pill{background:#1d1825;border:1px solid #453b55;border-radius:4px 12px 4px 12px}[data-sk-bot=cuervo] .c-pill:focus-within{background:#1d1825;border:1px solid #453b55;border-radius:4px 12px 4px 12px}
+[data-sk-bot=cuervo] .c-pill textarea,[data-sk-bot=cuervo] .c-pill input,[data-sk-bot=cuervo] .cr-fph{color:#d8d2e6}
+[data-sk-bot=cuervo] .c-send{background:#5a1626;border:1px solid #9b2c45;color:#f4e6ea;border-radius:4px 10px 4px 10px}
+[data-sk-bot=michis] .dm-tb{--primary:24 80% 55%;background:#fff;border:2px solid #f2b887;box-shadow:0 3px 0 #e8a366;border-radius:50%}
+[data-sk-bot=michis] .c-pill{background:#fff;border:2px solid #f2b887;border-radius:99px;box-shadow:0 3px 0 #e8a366}[data-sk-bot=michis] .c-pill:focus-within{background:#fff;border:2px solid #f2b887;border-radius:99px;box-shadow:0 3px 0 #e8a366}
+[data-sk-bot=michis] .c-pill textarea,[data-sk-bot=michis] .c-pill input,[data-sk-bot=michis] .cr-fph{color:#c0652b}
+[data-sk-bot=michis] .c-send{background:#f2a65a;color:#fff;border-radius:50%}
+[data-sk-bot=arcoiris] .dm-tb{--primary:265 45% 66%;background:#fff;border:0;box-shadow:0 2px 8px rgba(185,162,232,.3);border-radius:50%}
+[data-sk-bot=arcoiris] .c-pill{background:#fff;border:0;border-radius:99px;box-shadow:0 2px 8px rgba(185,162,232,.3)}[data-sk-bot=arcoiris] .c-pill:focus-within{background:#fff;border:0;border-radius:99px;box-shadow:0 2px 8px rgba(185,162,232,.3)}
+[data-sk-bot=arcoiris] .c-pill textarea,[data-sk-bot=arcoiris] .c-pill input,[data-sk-bot=arcoiris] .cr-fph{color:#6a5a88}
+[data-sk-bot=arcoiris] .c-send{background:linear-gradient(135deg,#ffd1dc,#ffe9c7,#d6f5d6,#cfe8ff,#e3d4ff);color:#5a4a78;border-radius:50%}
+[data-sk-bot=futurista] .cr-fph,[data-sk-bot=futurista] .c-pill textarea{font-family:'Share Tech Mono',monospace}[data-sk-bot=victoriano] .cr-fph,[data-sk-bot=victoriano] .c-pill textarea{font-family:'Cormorant Garamond',serif;font-style:italic}[data-sk-bot=antiguo] .cr-fph,[data-sk-bot=antiguo] .c-pill textarea{font-family:'IM Fell English',serif}[data-sk-bot=cuervo] .cr-fph,[data-sk-bot=cuervo] .c-pill textarea{font-family:'Crimson Pro',serif;font-size:16px}[data-sk-bot=michis] .cr-fph,[data-sk-bot=michis] .c-pill textarea{font-family:'Baloo 2',sans-serif}[data-sk-bot=arcoiris] .cr-fph,[data-sk-bot=arcoiris] .c-pill textarea{font-family:'Comfortaa',sans-serif}[data-sk-bot=kawaii] .cr-fph,[data-sk-bot=kawaii] .c-pill textarea{font-family:'Fredoka',sans-serif}
+.cr-fake .dm-tb{width:34px;height:34px}.cr-foot.pick{max-height:62%}

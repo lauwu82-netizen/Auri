@@ -3202,4 +3202,5 @@ window.I18N = { en: {
   'Arcoíris pastel': 'Pastel rainbow', 'Degradados suaves, nubes y destellos': 'Soft gradients, clouds and sparkles',
   'Intercambiar las burbujas en chats con usuarios': 'Swap bubbles in chats with users', 'Tus mensajes usan el segundo estilo de burbuja (por ejemplo la nube) y los de la otra persona el primero. Solo en mensajes directos.': 'Your messages use the second bubble style (for example the cloud) and the other person\'s use the first. Direct messages only.',
   'Ver otra vez': 'Watch again', 'Ir a la siguiente decisión': 'Skip to next decision', 'Repetición: toca la pantalla para continuar': 'Replay: tap the screen to continue',
+  'Mensaje…': 'Message…',
 } };

@@ -3420,15 +3420,17 @@ function sndPlay(kind, force) {
       a.gain.setValueAtTime(.0001, t0 + st); a.gain.exponentialRampToValueAtTime(g, t0 + st + .008); a.gain.exponentialRampToValueAtTime(.0001, t0 + st + d); o.connect(a); a.connect(SND_CTX.destination); o.start(t0 + st); o.stop(t0 + st + d + .03); } } catch (e) { /* sin audio */ }
 }
 const sndIcon = () => sndOn() ? '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg>' : '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+const crFake = () => `<div class="cr-fake" aria-hidden="true"><span class="dm-tl"><span class="dm-tb"><span class="dm-ib img"><i class="sun"></i><i class="hl"></i><i class="hr"></i></span></span><span class="dm-tb"><span class="dm-ib bk"><i class="pg"></i><i class="rb"></i></span></span></span><span class="c-pill dm-pill"><span class="cr-fph">${t('Mensaje…')}</span><span class="c-send">${ICO_SEND}</span></span></div>`;
 function crFoot() {
   const f = $('#cr-foot'); if (!f || !CR) return; const nx = CR.m[CR.n];
-  if (nx && nx.ch) { f.classList.add('pick'); f.innerHTML = `<small class="cr-ph">${t('Elige tu respuesta')}</small>${nx.o.map((o, i) => `<button type="button" class="cr-opt" style="--i:${i}" data-act="cr-pick" data-id="${i}">${esc(o.t)}</button>`).join('')}`; f.classList.remove('end'); return; }
+  if (nx && nx.ch) { f.classList.add('pick'); f.innerHTML = `<small class="cr-ph">${t('Elige tu respuesta')}</small>${nx.o.map((o, i) => `<button type="button" class="cr-opt" style="--i:${i}" data-act="cr-pick" data-id="${i}">${esc(o.t)}</button>`).join('')}` + crFake(); f.classList.remove('end'); return; }
   f.classList.remove('pick'); const end = CR.n >= CR.m.length; if (end) chatDoneSet(CR.k);
   const af = end ? crAfter() : null, bt = !af ? ['cr-close', 'Seguir leyendo'] : af.kind === 'chat' ? ['cr-nextchat', 'Siguiente chat'] : af.kind === 'chap' ? ['cr-nextchap', 'Siguiente capítulo'] : ['cr-nextchap', 'Terminar el libro'];
   f.classList.toggle('end', end);
   f.innerHTML = end ? `<span>${t('Fin del chat')}</span><button type="button" class="button ghost sm" data-act="cr-replay">${IC_REP}${t('Ver otra vez')}</button><button type="button" class="button sm" data-act="${bt[0]}">${t(bt[1])}</button>`
     : CR.rp ? `<span>${t('Repetición: toca la pantalla para continuar')}</span><button type="button" class="button ghost sm" data-act="cr-skip">${t('Ir a la siguiente decisión')}${IC_FWD}</button>`
-    : CR.n < 4 ? `<span>${CR.n ? t('Toca la pantalla para continuar') : t('Toca la pantalla para empezar')}</span>` : '';       // el recordatorio chiquito solo sale al principio
+    : CR.n < 4 ? `<span>${CR.n ? t('Toca la pantalla para continuar') : t('Toca la pantalla para empezar')}</span>` : '';
+  f.insertAdjacentHTML('beforeend', crFake());       // el recordatorio chiquito solo sale al principio
 }
 function crPick(i) {                                       // quien lee elige: su respuesta sale a la derecha y sigue la reacción
   if (!CR || CR.nar || CR.busy || CR.pick === 1) return; const x = CR.m[CR.n]; if (!x || !x.ch || !x.o[i]) return;
