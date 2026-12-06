@@ -6560,7 +6560,7 @@ function notifView() {                                   // (pantalla completa, 
 }
 
 /* --- Recompensas y billetera de AuriGems (cian = se compran y se donan; moradas = anuncios, no se donan) --- */
-let GIFTS = null, GIFT_T = 0, GIFT_SHOWN = false, WALLET = null, RWS = null, RW_TAB = 'pending', PRICES = { chapter: 24, cg: 24, sprite: 16 };      // precios en cuartos de gema (los reales vienen de vn_prices)
+let GIFTS = null, GIFT_T = 0, GIFT_SHOWN = false, WALLET = null, RWS = null, RW_TAB = 'streak', PRICES = { chapter: 24, cg: 24, sprite: 16 };      // precios en cuartos de gema (los reales vienen de vn_prices)
 const qFmt = q => { q = Math.max(0, Math.round(+q || 0)); const w = Math.floor(q / 4), f = ['', '¼', '½', '¾'][q % 4]; return (w || !f ? String(w) : '') + f; };   // cuartos de gema → "6", "1½", "¼"
 const gemI = (c = '') => `<i class="gem ${c}" aria-hidden="true"></i>`;      // la gema es solo CSS por ahora; luego se cambia por tu diseño
 const rwOn = () => !!S.user && !isGuest() && cloud() && !!sbSes();
@@ -6649,7 +6649,8 @@ function rewardsView() {
   if (RWS === null) rwLoad();
   const w = WALLET || { cyan: 0, purple: 0, pending: 0, coins: 0 }, list = Array.isArray(RWS) ? RWS : [], loading = RWS === null || RWS === 'loading';
   const pend = list.filter(x => x.dir === 'in' && x.status === 'pending'), hist = list.filter(x => !(x.dir === 'in' && x.status === 'pending'));
-  const owner = isOwner(), body = RW_TAB === 'hist'
+  const tab = RW_TAB === 'streak' && !passOn() ? 'pending' : RW_TAB;
+  const owner = isOwner(), body = tab === 'streak' ? (DR || msAll(), drCard()) : tab === 'hist'
     ? (hist.length ? hist.map(rewardCard).join('') : `<p class="helper">${t('Aquí saldrá el registro de lo que recibas y envíes.')}</p>`)
     : (pend.length ? (pend.length > 1 ? `<button type="button" class="button" style="width:100%;margin-bottom:10px" data-act="rw-claim-all">${t('Reclamar todo')}</button>` : '') + pend.map(rewardCard).join('') : `<p class="helper">${loading ? t('Cargando…') : t('No tienes nada por reclamar.')}</p>`);
   return `<main class="page rw-page"><div class="section-head" style="margin-top:0"><div><span class="eyebrow">${t('Recompensas')}</span><h2 style="margin-top:8px">${t('Tus gemas y regalos')}</h2></div></div>
@@ -6658,8 +6659,7 @@ function rewardsView() {
   ${w.coins > 0 ? `<div class="rw-bal"><i class="coin" aria-hidden="true"></i><div><b>${w.coins}</b><span>${t('AuriCoins')}</span></div></div>` : ''}</section>
   ${voucherSection(w)}
   ${giftsSection()}
-  ${passOn() ? (DR || msAll(), drCard()) : ''}
-  <div class="tabs" role="tablist"><button class="tab ${RW_TAB === 'pending' ? 'active' : ''}" data-act="rw-tab" data-v="pending">${t('Por reclamar')}${pend.length ? ' (' + pend.length + ')' : ''}</button><button class="tab ${RW_TAB === 'hist' ? 'active' : ''}" data-act="rw-tab" data-v="hist">${t('Historial')}</button></div>
+  <div class="tabs" role="tablist">${passOn() ? `<button class="tab ${tab === 'streak' ? 'active' : ''}" data-act="rw-tab" data-v="streak">${t('Rachas')}</button>` : ''}<button class="tab ${tab === 'pending' ? 'active' : ''}" data-act="rw-tab" data-v="pending">${t('Por reclamar')}${pend.length ? ' (' + pend.length + ')' : ''}</button><button class="tab ${tab === 'hist' ? 'active' : ''}" data-act="rw-tab" data-v="hist">${t('Historial')}</button></div>
   ${body}
   <section class="panel rw-send"><h3 style="margin:0 0 4px">${t('Donar gemas cian')}</h3><p class="helper" style="margin:0 0 12px">${owner ? t('Como Owner no gastas tu saldo: puedes regalar las que quieras.') : t('Se descuentan de tus gemas cian. Si la persona no las reclama a tiempo, vuelven a ti. Solo entre cuentas del mismo rango de edad.')}</p>
   <div class="form-group"><label for="rw-user">${t('Nombre de usuario')}</label><input id="rw-user" class="field" autocapitalize="none" spellcheck="false" maxlength="21" placeholder="@usuario"></div>
@@ -7343,7 +7343,7 @@ document.addEventListener('click', e => {
       $('#ip-msg').value = ''; toast(t('Recibido. Lo revisaremos.'));
     },
     'gift-claim': () => { el.disabled = true; giftClaim(el.dataset.id).then(ok => { if (!ok) el.disabled = false; }); },
-    'rw-tab': () => { RW_TAB = el.dataset.v === 'hist' ? 'hist' : 'pending'; KEEP = true; render(); },
+    'rw-tab': () => { RW_TAB = ['streak', 'hist'].includes(el.dataset.v) ? el.dataset.v : 'pending'; KEEP = true; render(); },
     'pass-claim1': () => { const [tier, lv] = (el.dataset.id || '').split(':'), n = +lv, st = MS[MS.track], rows = rwRows(tier, n); if (!st || !rows.length || el.disabled) return;
       const open = st.level >= n && (tier === 'free' || hasPass(st)), pk = rows.find(x => x.kind === 'sprite_pick');
       if (!open) return;
@@ -8029,16 +8029,21 @@ function msLevel(st) {
   return `<div class="panel ms-lv"><div class="ms-lv-h"><b>${t('Nivel {n}', { n: st.level })}</b><span>${esc(st.season.name)} · ${t('{n} días', { n: Math.max(0, Math.ceil((new Date(st.season.ends + 'T23:59:59Z') - Date.now()) / 864e5)) })}</span></div><span class="ms-bar big"><i style="width:${Math.round(Math.min(1, got / span) * 100)}%"></i></span><small class="helper">${st.next == null ? t('¡Nivel máximo!') : t('{a} de {b} XP para el nivel {n}', { a: st.xp - st.floor, b: st.next - st.floor, n: st.level + 1 })}</small></div>`;
 }
 const DR_LOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+const XP_I = '<i class="xp-i" aria-hidden="true">XP</i>';
+const drIcon = () => DR && DR.next_kind === 'xp' ? XP_I : gemI('p');
 const drKind = () => DR && DR.next_kind === 'xp' ? t('10 XP para tu pase') : t('¼ de gema morada');   // un día gema y al siguiente XP
 function drCard() {
-  if (!DR) return DR_ERR ? `<div class="section-head"><div><h2>${t('Recompensas diarias')}</h2><p>${t('No se pudieron cargar.')} ${esc(DR_ERR)}</p></div></div>` : `<div class="section-head"><div><h2>${t('Recompensas diarias')}</h2><p>${t('Cargando…')}</p></div></div>`;
+  if (!DR) return DR_ERR ? `<p class="helper">${t('No se pudieron cargar.')} ${esc(DR_ERR)}</p>` : `<p class="helper">${t('Cargando…')}</p>`;
   const n = DR.streak || 0, a = 10 - (n % 10), b = 15 - (n % 15);
-  const free = `<div class="dr-box"><b>${t('Recompensa diaria')}</b><span class="dr-rw">${DR.free_ready ? drKind() : t('Mañana: {x}', { x: drKind() })}</span>${DR.free_ready ? `<button type="button" class="button sm" data-act="dr-claim" data-id="free">${t('Reclamar')}</button>` : `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`}</div>`;
-  const prem = DR.vip ? `<div class="dr-box prem"><b>${t('Recompensa diaria premium')}</b><span class="dr-rw">${t('2 AuriGems cian')}</span>${DR.prem_ready ? `<button type="button" class="button sm" data-act="dr-claim" data-id="prem">${t('Reclamar')}</button>` : `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`}</div>`
-    : `<a class="dr-box prem lock" href="#/shop/vip"><b>${DR_LOCK} ${t('Recompensa diaria premium')}</b><span class="dr-rw">${t('2 AuriGems cian al día')}</span><small class="helper">${t('Desbloquea el VIP para recibir esta recompensa')}</small></a>`;
-  return `<div class="section-head"><div><h2>${t('Recompensas diarias')}</h2><p>${n ? t('Racha: {n} días', { n }) + ' · ' : ''}${t('Si te saltas un día, la racha vuelve a empezar.')}</p></div></div>
-  <div class="dr-grid">${free}${prem}</div>
-  <p class="helper dr-streak">${t('A los 10 días de racha: 3 gemas moradas (faltan {a}). A los 15: un sprite al azar (faltan {b}).', { a, b })}</p>`;
+  const bar = (done, tot) => `<span class="st-bar"><i style="width:${Math.round(100 * done / tot)}%"></i></span>`;
+  const hero = `<section class="panel st-hero"><div class="st-num"><b>${n}</b><span>${t(n === 1 ? 'día de racha' : 'días de racha')}</span></div><p class="helper">${t('Si te saltas un día, la racha vuelve a empezar.')}</p>
+    <div class="st-goal">${gemI('p')}<div><div class="st-row"><strong>${t('A los 10 días: 3 gemas moradas')}</strong><small>${t('faltan {a}', { a })}</small></div>${bar(10 - a, 10)}</div></div>
+    <div class="st-goal"><i class="st-spr" aria-hidden="true"></i><div><div class="st-row"><strong>${t('A los 15 días: un sprite al azar')}</strong><small>${t('faltan {b}', { b })}</small></div>${bar(15 - b, 15)}</div></div></section>`;
+  const claimed = `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`;
+  const free = `<div class="dr-box"><b>${t('Recompensa diaria')}</b><div class="dr-ic">${drIcon()}</div><span class="dr-rw">${DR.free_ready ? drKind() : t('Mañana: {x}', { x: drKind() })}</span>${DR.free_ready ? `<button type="button" class="button sm dr-btn" data-act="dr-claim" data-id="free">${drIcon()}${t('Reclamar')}</button>` : claimed}</div>`;
+  const prem = DR.vip ? `<div class="dr-box prem"><b>${t('Recompensa diaria premium')}</b><div class="dr-ic">${gemI()}${gemI()}</div><span class="dr-rw">${t('2 AuriGems cian')}</span>${DR.prem_ready ? `<button type="button" class="button sm dr-btn" data-act="dr-claim" data-id="prem">${gemI()}${t('Reclamar')}</button>` : claimed}</div>`
+    : `<a class="dr-box prem lock" href="#/shop/vip"><b>${DR_LOCK} ${t('Recompensa diaria premium')}</b><div class="dr-ic">${gemI()}${gemI()}</div><span class="dr-rw">${t('2 AuriGems cian al día')}</span><small class="helper">${t('Desbloquea el VIP para recibir esta recompensa')}</small></a>`;
+  return `${hero}<div class="dr-grid">${free}${prem}</div>`;
 }
 async function drClaim(prem) {
   const r = await sbApi('/rest/v1/rpc/daily_claim', { method: 'POST', body: { p_premium: !!prem } });

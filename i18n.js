@@ -3193,4 +3193,7 @@ window.I18N = { en: {
   '¡Te regalaron algo! Reclámalo en Recompensas.': 'Someone gifted you something! Claim it in Rewards.',
   'Elegir imagen': 'Choose image',
   'Te podría gustar': 'You might like', 'Una mezcla de libros muy leídos y otros por descubrir.': 'A mix of popular books and others to discover.',
+  'Rachas': 'Streaks', 'día de racha': 'day streak', 'días de racha': 'day streak',
+  'A los 10 días: 3 gemas moradas': 'At 10 days: 3 purple gems', 'A los 15 días: un sprite al azar': 'At 15 days: a random sprite',
+  'faltan {a}': '{a} to go', 'faltan {b}': '{b} to go',
 } };
