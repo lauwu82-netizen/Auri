@@ -5550,3 +5550,4 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .set-sec>.cs-prev .cr-foot.pick{flex-direction:row;max-height:none;min-height:0;padding:6px 8px 8px;gap:6px;overflow:hidden}
 .set-sec>.cs-prev .cr-foot .cr-opt{flex:1;min-width:0;padding-top:6px;padding-bottom:6px;font-size:11.5px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .cr-foot{flex-wrap:wrap}.cr-foot.pick{flex-wrap:nowrap}
+[data-act=cr-replay],[data-act=cr-skip]{display:inline-flex;align-items:center;gap:6px}

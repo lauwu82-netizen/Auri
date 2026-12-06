@@ -3222,6 +3222,7 @@ const chatPosAll = () => LS.get(uk('chatpos'), {});
 const CHW = {};                                            // vista previa de la autoría: no se guarda nada
 const chatLive = k => !String(k).startsWith('w|');
 const chatPos = k => chatLive(k) ? +chatPosAll()[k] || 0 : 0;
+const IC_REP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11V9a4 4 0 014-4h11"/><path d="M16 2l3 3-3 3"/><path d="M20 13v2a4 4 0 01-4 4H5"/><path d="M8 22l-3-3 3-3"/></svg>', IC_FWD = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l7 7-7 7"/><path d="M13 5l7 7-7 7"/></svg>';
 const chatRp = k => !!CR && CR.rp && CR.k === k;       // repitiendo un chat ya leído: no se guarda nada
 const chatPosSet = (k, n) => { if (!chatLive(k) || chatRp(k)) return; const m = chatPosAll(); m[k] = n; LS.set(uk('chatpos'), m); };
 const chatChAll = () => LS.get(uk('chatch'), {});
@@ -3422,8 +3423,8 @@ function crFoot() {
   f.classList.remove('pick'); const end = CR.n >= CR.m.length; if (end) chatDoneSet(CR.k);
   const af = end ? crAfter() : null, bt = !af ? ['cr-close', 'Seguir leyendo'] : af.kind === 'chat' ? ['cr-nextchat', 'Siguiente chat'] : af.kind === 'chap' ? ['cr-nextchap', 'Siguiente capítulo'] : ['cr-nextchap', 'Terminar el libro'];
   f.classList.toggle('end', end);
-  f.innerHTML = end ? `<span>${t('Fin del chat')}</span><button type="button" class="button ghost sm" data-act="cr-replay">${t('Ver otra vez')}</button><button type="button" class="button sm" data-act="${bt[0]}">${t(bt[1])}</button>`
-    : CR.rp ? `<span>${t('Repetición: toca la pantalla para continuar')}</span><button type="button" class="button ghost sm" data-act="cr-skip">${t('Ir a la siguiente decisión')}</button>`
+  f.innerHTML = end ? `<span>${t('Fin del chat')}</span><button type="button" class="button ghost sm" data-act="cr-replay">${IC_REP}${t('Ver otra vez')}</button><button type="button" class="button sm" data-act="${bt[0]}">${t(bt[1])}</button>`
+    : CR.rp ? `<span>${t('Repetición: toca la pantalla para continuar')}</span><button type="button" class="button ghost sm" data-act="cr-skip">${t('Ir a la siguiente decisión')}${IC_FWD}</button>`
     : CR.n < 4 ? `<span>${CR.n ? t('Toca la pantalla para continuar') : t('Toca la pantalla para empezar')}</span>` : '';       // el recordatorio chiquito solo sale al principio
 }
 function crPick(i) {                                       // quien lee elige: su respuesta sale a la derecha y sigue la reacción
