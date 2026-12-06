@@ -5677,6 +5677,7 @@ function settingsView(secId) {
       <div class="set-row"><span>${t('Idioma')}</span><select class="select set-lang" aria-label="${esc(t('Idioma'))}"><option value="auto" ${uiSetting() === 'auto' ? 'selected' : ''}>${t('Automático')}</option><option value="es" ${uiSetting() === 'es' ? 'selected' : ''}>${t('Español')}</option><option value="en" ${uiSetting() === 'en' ? 'selected' : ''}>${t('English')}</option></select></div>
       <div class="set-row"><span>${t('Rendimiento')}</span><div class="seg" role="radiogroup">${[['auto', 'Automático'], ['high', 'Máxima calidad'], ['lite', 'Ahorro']].map(([v, l]) => `<button type="button" class="seg-b ${perfMode() === v ? 'on' : ''}" role="radio" aria-checked="${perfMode() === v}" data-act="perf-set" data-v="${v}">${t(l)}</button>`).join('')}</div></div>
       <p class="helper" style="margin:0 0 6px">${t('«Automático» quita los desenfoques y los adornos animados solo si tu teléfono va justo. «Ahorro» los quita siempre; la lectura no cambia.')}</p></section>` },
+    novela: { ico: '🎬', c: '#7a4fd0', t: t('Novela visual'), sub: t('Burbuja del texto y opacidad'), body: () => vnSetBody() },
     chat: { ico: '💬', c: '#e0457b', t: t('Estilo de chat'), sub: t('Burbujas, letra y fondo'), body: () => csBody() },
     lectura: { ico: '📖', c: '#3e8fd0', t: 'Lectura', sub: `${t('Letra ' + ({ sm: 'pequeña', md: 'normal', lg: 'grande', xl: 'muy grande' })[cfg('fontSize')])} · ${t((FONTS.find(f => f[0] === cfg('font')) || FONTS[0])[1])}`, body: () => `<section class="panel set-sec"><div class="read-prev" data-rbg="${esc(rbgKey())}">${readerLoveDecor(rbgKey())}<p class="reader-text">${t('Así se verá tu lectura. La luna asomó entre las nubes y el bosque guardó silencio.')}</p></div><div class="set-row"><span>${t('Tamaño de letra')}</span>${seg('fontSize', [['sm', 'Pequeña'], ['md', 'Normal'], ['lg', 'Grande'], ['xl', 'Muy grande']], cfg('fontSize'))}</div>
       <div class="set-col"><span>${t('Tipografía')}</span><div class="font-grid">${(FONTS.forEach(f => loadFont(f[0])), FONTS).map(f => `<button type="button" class="font-opt ${cfg('font') === f[0] ? 'on' : ''}" data-act="cfg" data-k="font" data-v="${f[0]}" style="font-family:${READ.font[f[0]]}" aria-pressed="${cfg('font') === f[0]}"><b>Aa</b><span>${esc(t(f[1]))}</span></button>`).join('')}</div></div>
@@ -5735,7 +5736,7 @@ function settingsView(secId) {
       <section class="panel set-sec danger-zone"><h2>${t('⚠️ Zona de peligro')}</h2><p class="helper" style="margin:8px 0 12px">${t('Eliminar tu cuenta borra tus historias (publicadas, en revisión y borradores), biblioteca, personajes, comentarios, likes y seguidores. No se puede deshacer.')}</p><button class="button danger" data-act="acct-delete">${t('Eliminar cuenta')}</button></section>` },
     acerca: { ico: 'ℹ️', c: '#7a869a', t: 'Acerca de', sub: t('Versión {v}', { v: APP_VERSION }), body: () => `<section class="panel set-sec"><div class="set-btns"><button class="button secondary" data-act="terms">${t('Términos y condiciones')}</button><button class="button secondary" data-act="buy-terms">${t('Términos de compra')}</button><button class="button secondary" data-act="refund-ask">${t('Pedir un reembolso')}</button><button class="button secondary" data-act="privacy">${t('Política de privacidad')}</button><button class="button secondary" data-act="report">${t('Reportar un error')}</button></div><p class="helper" style="margin:12px 0 0">${t('Soporte, pagos y reembolsos:')} <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>${sw('hideBugFab', !!cfg('hideBugFab'), 'Ocultar el botón flotante de errores', 'Sigue disponible aquí, en Acerca de.')}<p class="helper" style="margin:14px 0 0;text-align:center">${t('Auri · versión {v}', { v: APP_VERSION })}</p></section>` }
   };
-  const SECSUB = { chat: 'Burbujas, letra y fondo', apariencia: 'Tema, color e idioma', lectura: 'Letra, fuente y música', escritura: 'Skins y funciones para escribir', contenido: '+18, etiquetas y avisos', intereses: 'Temas que te gustan', bloqueos: 'Personas que bloqueaste o silenciaste', notificaciones: 'Qué avisos recibes', datos: 'Exportar, importar y borrar', cuenta: 'Usuario, correo y sesión', acerca: 'Términos, privacidad y versión' };
+  const SECSUB = { novela: 'Burbuja del texto y opacidad', chat: 'Burbujas, letra y fondo', apariencia: 'Tema, color e idioma', lectura: 'Letra, fuente y música', escritura: 'Skins y funciones para escribir', contenido: '+18, etiquetas y avisos', intereses: 'Temas que te gustan', bloqueos: 'Personas que bloqueaste o silenciaste', notificaciones: 'Qué avisos recibes', datos: 'Exportar, importar y borrar', cuenta: 'Usuario, correo y sesión', acerca: 'Términos, privacidad y versión' };
   if (secId && SECS[secId]) {                                    // pantalla de una sección
     const x = SECS[secId];
     return `<main class="page story-layout settings"><div class="set-head"><button class="icon-btn" data-act="set-back" aria-label="${esc(t('Volver a Ajustes'))}">‹</button><h2><span class="set-ico" style="--c:${x.c}">${x.ico}</span><span class="set-tt">${t(x.t)}${SECSUB[secId] ? `<small>${t(SECSUB[secId])}</small>` : ''}</span></h2></div>${x.body()}</main>`;
@@ -5745,7 +5746,7 @@ function settingsView(secId) {
   const role = t(ROLE_LABEL[roleOf(S.user)]);
   return `<main class="page story-layout settings"><div class="set-head"><button class="icon-btn" data-act="settings-back" aria-label="${esc(t('Volver'))}">‹</button><h2>${t('Ajustes')}</h2></div>
   <a class="set-me" style="${isGuest() ? 'display:none' : ''}" href="#/profile" data-dir="next">${userAvatar(S.user, 'big')}<span class="set-txt"><b>${esc(u.name || t('Mi cuenta'))}</b><small>${esc(S.user)}</small>${role ? `<em class="role-tag ${roleOf(S.user).toLowerCase()}">🛡 ${role}</em>` : ''}</span>${CHEV}</a>
-  ${isGuest() ? group('Cuenta', ['cuenta']) + group('Preferencias', ['apariencia', 'lectura', 'chat']) + group('Ayuda', ['acerca']) : group('Cuenta', ['cuenta', 'intereses', 'bloqueos']) + group('Preferencias', ['apariencia', 'lectura', 'escritura', 'chat', 'contenido', 'notificaciones']) + group('Datos y ayuda', ['datos', 'acerca'])}
+  ${isGuest() ? group('Cuenta', ['cuenta']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'chat']) + group('Ayuda', ['acerca']) : group('Cuenta', ['cuenta', 'intereses', 'bloqueos']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'escritura', 'chat', 'contenido', 'notificaciones']) + group('Datos y ayuda', ['datos', 'acerca'])}
   <button class="button danger set-logout" data-act="logout">${isGuest() ? t('Salir del modo invitado') : t('Cerrar sesión')}</button></main>`;
 }
 
@@ -8343,6 +8344,26 @@ async function vnLoad(sid) {
   } catch (e) { VN.err = t('No se pudo cargar. Revisa tu conexión.'); VN.ok = true; }
   VN.busy = false; if ((location.hash || '').startsWith('#/vn/' + sid)) { KEEP = true; render(); }
 }
+/* ---- Novela visual: la caja de texto de abajo puede usar la burbuja de una skin de chat (cualquiera de sus dos estilos) ---- */
+function vnSkinKey() { const k = cfg('vnSkin'); return k && CS_PACKS[k] && csOwned(S.user).includes(k) ? k : ''; }
+function vnSkinAttrs() {                                  // atributos para la raíz: skin, opacidad, y el color y la letra que la skin le pone a sus textos
+  const k = vnSkinKey(); if (!k) return '';
+  csFont({ [k]: k }); const op = Math.min(100, Math.max(10, +cfg('vnOp') || 90)) / 100;
+  let tx = '#fff', ff = 'inherit';
+  try { const p = document.createElement('div'); p.setAttribute('data-sk-bubble', k); p.setAttribute('data-sk-font', k); p.style.cssText = 'position:absolute;visibility:hidden;left:-999px'; p.innerHTML = `<span class="cr-b ${cfg('vnBub') === 'them' ? 'them' : 'me'}">x</span>`; document.body.appendChild(p);
+    const cs = getComputedStyle(p.firstChild); tx = cs.color; ff = cs.fontFamily; p.remove(); } catch (e) { /* se queda el blanco */ }
+  return ` data-vns data-sk-bubble="${k}" data-sk-font="${k}" style="--bo:${op};--vtx:${tx};--vfont:${String(ff).replace(/"/g, "'")}"`;
+}
+const vnSkinLayer = () => vnSkinKey() ? `<i class="vnr-skin cr-b ${cfg('vnBub') === 'them' ? 'them' : 'me'} tail" aria-hidden="true"></i>` : '';
+function vnSetBody() {
+  const own = csOwned(S.user), cur = vnSkinKey(), bub = cfg('vnBub') === 'them' ? 'them' : 'me', op = Math.min(100, Math.max(10, +cfg('vnOp') || 90));
+  const chip = (k, lab) => `<button type="button" class="chip ${cur === k ? 'active' : ''}" data-act="cfg" data-k="vnSkin" data-v="${k}" aria-pressed="${cur === k}">${esc(lab)}</button>`;
+  return `<section class="panel set-sec"><div class="vn-sp"${vnSkinAttrs()}><div class="vnr-box">${vnSkinLayer()}<b class="vnr-who">${t('Mizuki')}</b><p class="vnr-text">${t('Así se verá el texto de tu novela visual. La luna asomó entre las nubes.')}</p></div></div>
+    <div class="set-col"><span>${t('Burbuja del texto')}</span><div class="chips" style="display:flex;flex-wrap:wrap;gap:8px">${chip('', t('Normal'))}${own.map(k => chip(k, CS_PACKS[k][0])).join('')}</div>${own.length ? '' : `<p class="helper">${t('Aquí aparecerán las skins de chat que tengas.')}</p>`}</div>
+    ${cur ? `<div class="set-row"><span>${t('Estilo')}</span>${seg('vnBub', [['me', 'Primera burbuja'], ['them', 'Segunda burbuja']], bub)}</div>
+    <label class="cv-zoom vn-opl"><span>${t('Opacidad del fondo')} <b id="vn-opv">${op}%</b></span><input type="range" id="vn-op" min="10" max="100" step="5" value="${op}" aria-label="${esc(t('Opacidad del fondo'))}"></label>` : ''}</section>`;
+}
+document.addEventListener('input', e => { const r = e.target; if (!r || r.id !== 'vn-op') return; const v = +r.value; setCfg('vnOp', v); const o = $('#vn-opv'); if (o) o.textContent = v + '%'; const sp = r.closest('.set-sec') && r.closest('.set-sec').querySelector('.vn-sp'); if (sp) sp.style.setProperty('--bo', v / 100); });
 function vnView(sid) {
   const s = S.stories.find(x => x.id === sid);
   if (!vnOn() || !s) return `<main class="page">${empty('Aquí pronto habrá algo nuevo', 'Esta función todavía no está abierta.')}</main>`;
@@ -8515,10 +8536,10 @@ const vnLocalAdj = () => LS.get(uk('vnadj'), {});
 function vnrView(sid, n) {
   const s = findStory(sid);
   if (!vnOn() || !s) return `<main class="page">${empty('Aquí pronto habrá algo nuevo', 'Esta función todavía no está abierta.')}</main>`;
-  return `<div class="vnr" data-sid="${esc(sid)}" data-n="${esc(n)}"><div class="vnr-bg" style="${s.cover ? `background-image:url('${esc(s.cover)}')` : ''}"></div><div class="vnr-shade"></div>
+  return `<div class="vnr" data-sid="${esc(sid)}" data-n="${esc(n)}"${vnSkinAttrs()}><div class="vnr-bg" style="${s.cover ? `background-image:url('${esc(s.cover)}')` : ''}"></div><div class="vnr-shade"></div>
   <div class="vnr-stage"></div>
   <header class="vnr-top"><a class="button ghost sm" href="#/story/${esc(sid)}" data-dir="back">✕ ${t('Salir')}</a><span class="vnr-top-r">${s.useReaderCharacter ? `<button type="button" class="button ghost sm" data-vnspr2>${t('Sprites')}</button>` : ''}<button type="button" class="button ghost sm" data-vnadj>${t('Ajustar')}</button><a class="button ghost sm" data-replace href="#/story/${esc(sid)}/${esc(n)}">${t('Leer como texto')}</a></span></header>
-  <div class="vnr-prog"><i></i></div><div class="vnr-tap"><div class="vnr-box"><b class="vnr-who"></b><p class="vnr-text"></p><small class="vnr-hint">${t('Toca para continuar')}</small></div></div>
+  <div class="vnr-prog"><i></i></div><div class="vnr-tap"><div class="vnr-box">${vnSkinLayer()}<b class="vnr-who"></b><p class="vnr-text"></p><small class="vnr-hint">${t('Toca para continuar')}</small></div></div>
   <div class="vnr-adj" hidden></div><p class="vnr-meas vnr-text" aria-hidden="true"></p></div>`;
 }
 /** Parte el guion en tramos de máximo 5 líneas con el ancho actual de la pantalla */
