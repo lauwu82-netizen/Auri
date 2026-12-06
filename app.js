@@ -6698,7 +6698,7 @@ function charsSection() {
     return `<div class="char-tile ${on ? 'active' : ''}"><button type="button" class="char-pick" data-act="char-sel" data-cid="${c.id}" aria-pressed="${on}"><span class="ct-img">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<b>${esc([...c.name][0].toUpperCase())}</b>`}</span><strong>${esc(c.name)}</strong>${on ? `<em>${t('Leyendo como {n}', { n: esc(c.name) })}</em>` : '<em>' + t('Toca para usar') + '</em>'}</button>
       <div class="tile-acts"><button type="button" class="icon-btn" data-act="char-edit" data-cid="${c.id}" aria-label="${esc(t('Editar {n}', { n: c.name }))}">✎</button><button type="button" class="icon-btn" data-act="char-del" data-cid="${c.id}" aria-label="${esc(t('Eliminar {n}', { n: c.name }))}">${TRASH}</button></div></div>`;
   }).join('')}</div>
-  <div class="chars-quick"><a class="button secondary" href="#/settings/lectura" data-dir="next">${t('Editar lectura')}</a><a class="button secondary" href="#/settings/chat" data-dir="next">${t('Editar estilos de chat')}</a></div></section>`;
+  <div class="chars-quick"><a class="button secondary" href="#/settings/lectura" data-dir="next">${t('Editar lectura')}</a><a class="button secondary" href="#/settings/novela" data-dir="next">${t('Novela visual')}</a><a class="button secondary" href="#/settings/chat" data-dir="next">${t('Editar estilos de chat')}</a></div></section>`;
 }
 /** Hoja inferior para crear / editar un personaje: nombre + foto opcional. after(id) se llama al guardar un personaje NUEVO */
 function openCharForm(id, after) {
@@ -8346,13 +8346,21 @@ async function vnLoad(sid) {
 }
 /* ---- Novela visual: la caja de texto de abajo puede usar la burbuja de una skin de chat (cualquiera de sus dos estilos) ---- */
 function vnSkinKey() { const k = cfg('vnSkin'); return k && CS_PACKS[k] && csOwned(S.user).includes(k) ? k : ''; }
-function vnSkinAttrs() {                                  // atributos para la raíz: skin, opacidad, y el color y la letra que la skin le pone a sus textos
-  const k = vnSkinKey(); if (!k) return '';
-  csFont({ [k]: k }); const op = Math.min(100, Math.max(10, +cfg('vnOp') || 90)) / 100;
+const VN_FONTS = [['fredoka', 'Fredoka', "'Fredoka',sans-serif", 'Fredoka:wght@400;600'], ['cormorant', 'Cormorant', "'Cormorant Garamond',serif", 'Cormorant+Garamond:ital,wght@0,500;0,700;1,500'], ['sharetech', 'Share Tech Mono', "'Share Tech Mono',monospace", 'Share+Tech+Mono'], ['orbitron', 'Orbitron', "'Orbitron',sans-serif", 'Orbitron:wght@600'], ['quicksand', 'Quicksand', "'Quicksand',sans-serif", 'Quicksand:wght@500;700'], ['dancing', 'Dancing Script', "'Dancing Script',cursive", 'Dancing+Script:wght@600'], ['imfell', 'IM Fell', "'IM Fell English',serif", 'IM+Fell+English:ital@0;1'], ['elite', 'Special Elite', "'Special Elite',monospace", 'Special+Elite'], ['cinzel', 'Cinzel', "'Cinzel',serif", 'Cinzel:wght@600;700'], ['baloo', 'Baloo', "'Baloo 2',sans-serif", 'Baloo+2:wght@500;700'], ['comfortaa', 'Comfortaa', "'Comfortaa',sans-serif", 'Comfortaa:wght@500;700']];
+function vnFontCss(id) {                                   // letra elegida para la caja: tipografías de lectura + las de las skins de chat
+  const x = VN_FONTS.find(f => f[0] === id); if (x) { if (!FONT_LOADED.has('vn-' + id)) { FONT_LOADED.add('vn-' + id); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + x[3] + '&display=swap'; document.head.appendChild(l); } return x[2]; }
+  if (FONTS.some(f => f[0] === id)) { loadFont(id); return READ.font[id] || ''; } return '';
+}
+const vnColOK = v => /^#[0-9a-f]{6}$/i.test(String(v || ''));
+function vnSkinAttrs() {                                  // atributos para la raíz: skin, opacidad, color y letra de la caja de texto
+  const k = vnSkinKey(), fc = vnFontCss(cfg('vnFont')), col = vnColOK(cfg('vnCol')) ? cfg('vnCol') : '';
+  if (!k && !fc && !col) return '';
   let tx = '#fff', ff = 'inherit';
-  try { const p = document.createElement('div'); p.setAttribute('data-sk-bubble', k); p.setAttribute('data-sk-font', k); p.style.cssText = 'position:absolute;visibility:hidden;left:-999px'; p.innerHTML = `<span class="cr-b ${cfg('vnBub') === 'them' ? 'them' : 'me'}">x</span>`; document.body.appendChild(p);
-    const cs = getComputedStyle(p.firstChild); tx = cs.color; ff = cs.fontFamily; p.remove(); } catch (e) { /* se queda el blanco */ }
-  return ` data-vns data-sk-bubble="${k}" data-sk-font="${k}" style="--bo:${op};--vtx:${tx};--vfont:${String(ff).replace(/"/g, "'")}"`;
+  if (k) { csFont({ [k]: k });
+    try { const p = document.createElement('div'); p.setAttribute('data-sk-bubble', k); p.setAttribute('data-sk-font', k); p.style.cssText = 'position:absolute;visibility:hidden;left:-999px'; p.innerHTML = `<span class="cr-b ${cfg('vnBub') === 'them' ? 'them' : 'me'}">x</span>`; document.body.appendChild(p);
+      const cs = getComputedStyle(p.firstChild); tx = cs.color; ff = cs.fontFamily; p.remove(); } catch (e) { /* se queda el blanco */ } }
+  const op = Math.min(100, Math.max(10, +cfg('vnOp') || 90)) / 100;
+  return `${k ? ` data-vns data-sk-bubble="${k}" data-sk-font="${k}"` : ' data-vnt'} style="--bo:${op};--vnx:${col || tx};--vnf:${String(fc || ff).replace(/"/g, "'")}"`;
 }
 const vnSkinLayer = () => vnSkinKey() ? `<i class="vnr-skin cr-b ${cfg('vnBub') === 'them' ? 'them' : 'me'} tail" aria-hidden="true"></i>` : '';
 function vnSetBody() {
@@ -8360,10 +8368,12 @@ function vnSetBody() {
   const chip = (k, lab) => `<button type="button" class="chip ${cur === k ? 'active' : ''}" data-act="cfg" data-k="vnSkin" data-v="${k}" aria-pressed="${cur === k}">${esc(lab)}</button>`;
   return `<section class="panel set-sec"><div class="vn-sp"${vnSkinAttrs()}><div class="vnr-box">${vnSkinLayer()}<b class="vnr-who">${t('Mizuki')}</b><p class="vnr-text">${t('Así se verá el texto de tu novela visual. La luna asomó entre las nubes.')}</p></div></div>
     <div class="set-col"><span>${t('Burbuja del texto')}</span><div class="chips" style="display:flex;flex-wrap:wrap;gap:8px">${chip('', t('Normal'))}${own.map(k => chip(k, CS_PACKS[k][0])).join('')}</div>${own.length ? '' : `<p class="helper">${t('Aquí aparecerán las skins de chat que tengas.')}</p>`}</div>
+    <div class="set-col"><span>${t('Letra del texto')}</span><div class="font-grid"><button type="button" class="font-opt ${!cfg('vnFont') ? 'on' : ''}" data-act="cfg" data-k="vnFont" data-v=""><b>Aa</b><span>${t('Automática')}</span></button>${VN_FONTS.map(f => `<button type="button" class="font-opt ${cfg('vnFont') === f[0] ? 'on' : ''}" data-act="cfg" data-k="vnFont" data-v="${f[0]}" style="font-family:${vnFontCss(f[0])}"><b>Aa</b><span>${esc(f[1])}</span></button>`).join('')}${FONTS.filter(f => f[2]).slice(0, 8).map(f => `<button type="button" class="font-opt ${cfg('vnFont') === f[0] ? 'on' : ''}" data-act="cfg" data-k="vnFont" data-v="${f[0]}" style="font-family:${vnFontCss(f[0])}"><b>Aa</b><span>${esc(f[1])}</span></button>`).join('')}</div></div>
+    <div class="set-col"><span>${t('Color del texto')}</span><div class="vn-sw">${['#ffffff', '#fff3d6', '#ffd1e3', '#e3d4ff', '#cfe8ff', '#ffe27a', '#222222'].map(c0 => `<button type="button" class="${(cfg('vnCol') || '').toLowerCase() === c0 ? 'on' : ''}" style="background:${c0}" data-act="cfg" data-k="vnCol" data-v="${c0}" aria-label="${c0}"></button>`).join('')}<input type="color" id="vn-col" value="${vnColOK(cfg('vnCol')) ? cfg('vnCol') : '#ffffff'}" aria-label="${esc(t('Elegir otro color'))}"><button type="button" class="button ghost sm" data-act="cfg" data-k="vnCol" data-v="" style="width:auto;height:auto;border-radius:99px">${t('Automático')}</button></div></div>
     ${cur ? `<div class="set-row"><span>${t('Estilo')}</span>${seg('vnBub', [['me', 'Primera burbuja'], ['them', 'Segunda burbuja']], bub)}</div>
     <label class="cv-zoom vn-opl"><span>${t('Opacidad del fondo')} <b id="vn-opv">${op}%</b></span><input type="range" id="vn-op" min="10" max="100" step="5" value="${op}" aria-label="${esc(t('Opacidad del fondo'))}"></label>` : ''}</section>`;
 }
-document.addEventListener('input', e => { const r = e.target; if (!r || r.id !== 'vn-op') return; const v = +r.value; setCfg('vnOp', v); const o = $('#vn-opv'); if (o) o.textContent = v + '%'; const sp = r.closest('.set-sec') && r.closest('.set-sec').querySelector('.vn-sp'); if (sp) sp.style.setProperty('--bo', v / 100); });
+document.addEventListener('input', e => { const r = e.target; if (r && r.id === 'vn-col') { setCfg('vnCol', r.value); const sp = $('.vn-sp'); if (sp) { sp.setAttribute('data-vnt', ''); sp.style.setProperty('--vnx', r.value); } return; } if (!r || r.id !== 'vn-op') return; const v = +r.value; setCfg('vnOp', v); const o = $('#vn-opv'); if (o) o.textContent = v + '%'; const sp = r.closest('.set-sec') && r.closest('.set-sec').querySelector('.vn-sp'); if (sp) sp.style.setProperty('--bo', v / 100); });
 function vnView(sid) {
   const s = S.stories.find(x => x.id === sid);
   if (!vnOn() || !s) return `<main class="page">${empty('Aquí pronto habrá algo nuevo', 'Esta función todavía no está abierta.')}</main>`;

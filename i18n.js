@@ -3214,4 +3214,9 @@ window.I18N = { en: {
   'Primera burbuja': 'First bubble',
   'Segunda burbuja': 'Second bubble',
   'Opacidad del fondo': 'Background opacity',
+  'Letra del texto': 'Text font',
+  'Automática': 'Automatic',
+  'Color del texto': 'Text color',
+  'Elegir otro color': 'Pick another color',
+  'Automático': 'Automatic',
 } };
