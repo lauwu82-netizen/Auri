@@ -5472,3 +5472,8 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 /* Kawaii: en mensajes muy cortos las orejas se salían de la burbuja (quedaban cortadas/torcidas); la burbuja con orejas tiene un ancho mínimo */
 [data-sk-bubble=kawaii] .cr-b.me.tail{min-width:68px;box-sizing:border-box}
 [data-sk-bubble=kawaii] .cr-b.them.tail{min-width:56px;box-sizing:border-box}
+
+/* vista previa fija arriba al ajustar lectura y chat */
+.set-sec>.read-prev,.set-sec>.cs-prev.cr{position:sticky;top:var(--tbh,64px);z-index:5;box-shadow:0 8px 14px -10px hsl(var(--foreground)/.35)}
+.set-sec>.cs-prev.cr{height:190px;margin-bottom:10px}
+.set-sec>.read-prev{max-height:150px;overflow:hidden;margin-bottom:10px}
