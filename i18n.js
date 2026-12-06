@@ -3197,4 +3197,7 @@ window.I18N = { en: {
   'A los 10 días: 3 gemas moradas': 'At 10 days: 3 purple gems', 'A los 15 días: un sprite al azar': 'At 15 days: a random sprite',
   'faltan {a}': '{a} to go', 'faltan {b}': '{b} to go',
   'Editar lectura': 'Edit reading', 'Editar estilos de chat': 'Edit chat styles',
+  'Cuervo gótico': 'Gothic raven', 'Noche violeta, plumas y un cuervo misterioso': 'Violet night, feathers and a mysterious raven',
+  'Michis': 'Kitties', 'Gatitos, orejitas y patitas': 'Kittens, little ears and paws',
+  'Arcoíris pastel': 'Pastel rainbow', 'Degradados suaves, nubes y destellos': 'Soft gradients, clouds and sparkles',
 } };
