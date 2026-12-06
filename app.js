@@ -2947,15 +2947,15 @@ const HE_ALL = [...HE_TOK.h, ...HE_TOK.e].sort((a, b) => b.length - a.length).ma
 const HE_RE = new RegExp('(^|[^\\w/])(' + HE_ALL + ')(?![\\w/])|[\\[(]\\s*(' + HE_ALL + '|TP|TO|HC|EC)\\s*[\\])]', 'gi');
 /** TA / T/A / [TA] / (T/A) (ES) y YLN / Y/L/N (EN) → apellido del personaje. MAYÚSCULAS → apellido en MAYÚSCULAS; minúsculas → en minúsculas; si no, tal cual. Sin apellido guardado queda el marcador. "ta" suelto en minúsculas no se toca (es una palabra coloquial); con corchetes o T/A sí */
 const TA_RE = /[\[(]\s*(?:T\/A|Y\/L\/N|TA|YLN)\s*[\])]|\b(?:T\/A|Y\/L\/N)\b|\b(?:TA|YLN)\b/gi;
-const fillTA = (text, ch) => { const sn = String((ch && ch.surname) || '').trim(); if (!sn) return text;
+const fillTA = (text, ch) => { if (typeof text !== 'string') return text; const sn = String((ch && ch.surname) || '').trim(); if (!sn) return text;
   return text.replace(TA_RE, m => { const bare = !/[\[(\/]/.test(m), L = m.replace(/[^A-Za-z]/g, ''); if (bare && /^ta$/i.test(L) && L !== 'TA') return m;
     return L === L.toUpperCase() ? sn.toLocaleUpperCase(LOC()) : L === L.toLowerCase() ? sn.toLocaleLowerCase(LOC()) : sn; }); };
 const fillHE = (text, ch) => fillHE0(fillTA(text, ch), ch);
-const fillHE0 = (text, ch) => { const v = { hair: String((ch && ch.hair) || '').trim(), eyes: String((ch && ch.eyes) || '').trim() }; if (!v.hair && !v.eyes) return text;
+const fillHE0 = (text, ch) => { if (typeof text !== 'string') return text; const v = { hair: String((ch && ch.hair) || '').trim(), eyes: String((ch && ch.eyes) || '').trim() }; if (!v.hair && !v.eyes) return text;
   return text.replace(HE_RE, (m, pre, bare, br) => { const tok = (bare || br).replace(/\s/g, ''), up = tok.toUpperCase(), k = HE_KEY[up];
     if (!k || !v[k]) return m; if (br && /^(TP|TO|HC|EC)$/i.test(tok) && tok !== up) return m;      // «(to)» en minúsculas es la palabra inglesa, no un marcador
     return (bare ? pre : '') + v[k]; }); };
-const fillTN = (text, name) => text.replace(TN_RE, m => ['TN', 'YN'].includes(m.replace(/[^A-Za-z]/g, '')) ? name.toLocaleUpperCase(LOC()) : name);
+const fillTN = (text, name) => typeof text !== 'string' ? text : text.replace(TN_RE, m => ['TN', 'YN'].includes(m.replace(/[^A-Za-z]/g, '')) ? name.toLocaleUpperCase(LOC()) : name);
 /* Comentarios por párrafo: ocultos al leer; se tocan los párrafos para comentar. Se guardan por libro + capítulo + párrafo (con una "huella" del párrafo) */
 const PC_MAX = 400, paraSplit = t => String(t || '').split(/\n\s*\n/);
 const pQ = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 30);            // huella: si el autor reescribe el párrafo, esos comentarios dejan de mostrarse
