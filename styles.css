@@ -5453,3 +5453,6 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .pm-who .pill{border:1.5px solid hsl(var(--border));background:hsl(var(--card));border-radius:999px;padding:7px 14px;font-size:13px}.pm-who .pill.on{border-color:hsl(var(--primary));background:hsl(var(--primary)/.12)}
 .pm-gift{margin:4px 0 8px}.pm-gift .field{width:100%}
 .rw-gifts{margin-top:12px}.pv-ov .bd-ico{font-size:38px;margin-bottom:4px}
+/* Kawaii: en mensajes muy cortos las orejas se salían de la burbuja (quedaban cortadas/torcidas); la burbuja con orejas tiene un ancho mínimo */
+[data-sk-bubble=kawaii] .cr-b.me.tail{min-width:68px;box-sizing:border-box}
+[data-sk-bubble=kawaii] .cr-b.them.tail{min-width:56px;box-sizing:border-box}
