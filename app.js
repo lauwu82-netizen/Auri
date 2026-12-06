@@ -8724,11 +8724,42 @@ async function vnrAsk(el, cu, rows, oc) {
   });
 }
 /** Pide al servidor el guion de la IA y los fondos; lo junta con los chats, separadores y CG del guion local. Devuelve {} si no se pudo (se usa el local) o {pay:true} si faltan gemas. */
-async function vnrServer(cu, local, ocName, useOc, ch) {
+/** Corrige quién habla en el guion de la IA mirando el texto original: «—dijo/respondió/replicó NOMBRE» manda, y una línea sin etiqueta es de quien la siguiente respuesta nombra. La IA pequeña a veces pone a todos como un mismo personaje. */
+function vnFixWho(items, raw, names) {
+  try {
+    const R = String(raw || '').replace(/\[\s*T\/?N\s*\]|\bT\/N\b/gi, 'TN').replace(/\s+/g, ' '), al = [];
+    const esc2 = a => a.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+    [...new Set((names || []).concat(['TN']).map(n => String(n || '').trim()).filter(Boolean))].forEach(n => { al.push([n, n]); const f = n.split(/\s+/)[0]; if (f !== n && f.length >= 3) al.push([f, n]); });
+    const res = al.map(([a, n]) => [new RegExp('(^|[^\\p{L}])' + esc2(a) + '(?![\\p{L}])', 'iu'), n]);
+    const find = (s2, not) => { let best = null; for (const [re, n] of res) { if (n === not) continue; const m = re.exec(s2); if (m) { const i = m.index + m[1].length; if (!best || i < best.i) best = { i, n }; } } return best && best.n; };
+    const VERB = /(?<![\p{L}])(dijo|dijeron|respondi[oó]|replic[oó]|espet[oó]|contest[oó]|pregunt[oó]|susurr[oó]|murmur[oó]|exclam[oó]|grit[oó]|a[nñ]adi[oó]|sigui[oó]|continu[oó]|solt[oó]|musit[oó]|resopl[oó]|orden[oó]|sentenci[oó]|interrumpi[oó]|suspir[oó]|rezong[oó]|balbuce[oó]|a[nñ]ad[ií]a)(?![\p{L}])/iu;
+    let cur = 0; const info = [];
+    items.forEach((x, i) => {
+      const t2 = String(x.t || '').replace(/\[\s*T\/?N\s*\]|\bT\/N\b/gi, 'TN').replace(/\s+/g, ' ').trim(); info[i] = null; if (t2.length < 3) return;
+      const p = R.indexOf(t2.slice(0, 28), cur); if (p < 0) return;
+      const e0 = R.indexOf(t2.slice(-18), p), end = e0 >= 0 ? e0 + 18 : p + t2.length; cur = p;
+      const before = R.slice(Math.max(0, p - 3), p), dlg = /[—–«"“-]\s*$/.test(before) || /^[—–«"“-]/.test(R.slice(p, p + 1));
+      if (!dlg) return;
+      const m = /^[\s,.!?…»"”]*[—–-]\s*([^.!?—–]{0,120})/.exec(R.slice(end)), tag = m ? m[1] : '';
+      info[i] = { t: t2, who: tag && VERB.test(tag) ? find(tag) : '', tag: !!(tag && VERB.test(tag)) };
+      cur = Math.max(cur, end - 1);
+    });
+    info.forEach((q, i) => { if (q && q.who) items[i].who = q.who; });
+    info.forEach((q, i) => {                                 // línea sin etiqueta: es de quien la próxima respuesta nombra
+      if (!q || q.who) return;
+      for (let j = i + 1; j < Math.min(items.length, i + 4); j++) { const r = info[j]; if (!r) continue; if (r.who) { const nm = find(r.t, r.who); if (nm) { items[i].who = nm; q.who = nm; } } break; }
+      if (!q.who) { const w = items[i].who; if (w && find(q.t) === w) { const o = (items[i].stage || []).find(n => n !== w); if (o) items[i].who = o; } }   // nadie se nombra a sí mismo
+    });
+    items.forEach(x => { if (x.who && Array.isArray(x.stage) && !x.stage.includes(x.who)) { if (x.stage.length >= 3) x.stage.pop(); x.stage.push(x.who); } });
+  } catch (e) { /* si algo falla, se deja el guion de la IA tal cual */ }
+  return items;
+}
+async function vnrServer(cu, local, ocName, useOc, ch, names, rawText) {
   let r = null; try { r = await sbApi('/functions/v1/vn-generate', { method: 'POST', body: { action: 'script', chapter_id: cu } }); } catch (e) { r = null; }
   if (r && r.status === 402) return { pay: true };
   if (r && r.ok && !isOwner()) { try { walletLoad(); } catch (e) { /* ignorar */ } }        // ya se cobró: actualiza el saldo que se ve
   const d = r && r.ok && r.data || {}; VN_VAR = Math.max(0, Math.floor(Number(d.variant) || 0)); if (!Array.isArray(d.script) || !d.script.length) return {};
+  vnFixWho(d.script, rawText, names);
   const nm = n => String(n || '').toUpperCase() === 'TN' ? (useOc ? ocName : '') : n || '';
   let place = '';
   const texts = d.script.map(x => {
@@ -8766,7 +8797,7 @@ async function vnrBoot(sid, n) {
     if (!(await vnrAsk(el, cu, s.useReaderCharacter ? rows : null, oc))) return;
     el = curEl() || el;
     const stopWait = vnrWait();
-    let sv; try { sv = await vnrServer(cu, script, ocName, !!s.useReaderCharacter, S.character); } finally { stopWait(); }
+    let sv; try { sv = await vnrServer(cu, script, ocName, !!s.useReaderCharacter, S.character, Object.keys(cast).filter(k => k !== ocName), ch.text); } finally { stopWait(); }
     el = curEl(); if (!el) return;
     if (sv.pay) { toast(t('No te alcanzan las gemas cian. Puedes conseguirlas en Recompensas.')); return go('/story/' + sid); }
     if (sv.script) { script = sv.script; bgs = sv.assets; }
