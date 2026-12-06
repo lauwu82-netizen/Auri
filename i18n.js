@@ -3200,4 +3200,5 @@ window.I18N = { en: {
   'Cuervo gótico': 'Gothic raven', 'Noche violeta, plumas y un cuervo misterioso': 'Violet night, feathers and a mysterious raven',
   'Michis': 'Kitties', 'Gatitos, orejitas y patitas': 'Kittens, little ears and paws',
   'Arcoíris pastel': 'Pastel rainbow', 'Degradados suaves, nubes y destellos': 'Soft gradients, clouds and sparkles',
+  'Intercambiar las burbujas en chats con usuarios': 'Swap bubbles in chats with users', 'Tus mensajes usan el segundo estilo de burbuja (por ejemplo la nube) y los de la otra persona el primero. Solo en mensajes directos.': 'Your messages use the second bubble style (for example the cloud) and the other person\'s use the first. Direct messages only.',
 } };
