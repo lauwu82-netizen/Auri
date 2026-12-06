@@ -3219,4 +3219,9 @@ window.I18N = { en: {
   'Color del texto': 'Text color',
   'Elegir otro color': 'Pick another color',
   'Automático': 'Automatic',
+  'Capítulos': 'Chapters', 'Capítulo {n}': 'Chapter {n}', 'Galería': 'Gallery', 'Fondos': 'Backgrounds', 'CG de lectores': 'Reader CGs',
+  'Aún no has abierto ningún capítulo en novela visual.': 'You have not opened any chapter in visual novel yet.',
+  'Los fondos llevan la marca de Auri. Con VIP se ven sin ella.': 'Backgrounds carry the Auri mark. With VIP they show without it.',
+  'Aquí irán los fondos que la IA cree mientras lees en novela visual.': 'The backgrounds the AI creates while you read in visual novel will appear here.',
+  'Muy pronto: aquí verás los CG que crees tú. Por ahora son solo para ti.': 'Coming soon: here you will see the CGs you create. For now they are only for you.',
 } };

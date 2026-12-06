@@ -6967,6 +6967,8 @@ function render() {
   else if (isGuest() && ['write', 'stats', 'moderation', 'strike', 'messages', 'gift'].includes(a)) app.innerHTML = shell(a === 'write' ? '/write' : '', guestWall(a === 'write' ? 'escribir historias' : a === 'stats' ? 'ver estadísticas' : a === 'messages' ? 'enviar mensajes' : 'entrar aquí'));
   else if (a === 'signup') app.innerHTML = signupView();
   else if (a === 'vnr') app.innerHTML = vnrView(b, c);
+  else if (a === 'vnmap') app.innerHTML = vnMapView(b);
+  else if (a === 'vngal') app.innerHTML = vnGalView();
   else if (a === 'vn') app.innerHTML = shell('/write', vnView(b));
   else if (a === 'write') { const v = writeRoute(b, c, d); app.innerHTML = c === 'ch' && W ? v : shell('/write', v); }   // escribir un capítulo = pantalla completa
   else if (a === 'story') { const v = safeView(() => storyView(b, c), b); app.innerHTML = c ? v : shell('', v); }   // leer un capítulo = pantalla completa
@@ -7469,7 +7471,7 @@ document.addEventListener('click', e => {
     'ce-edit': () => { if (!CE) return; const x = CE.c.m[+id]; if (!x || x.call || x.sk || x.rx) return; if (x.ch) return chmOpen(+id); CE.ed = +id; const ta = $('#ce-txt'); if (ta) { ta.value = x.t; ta.focus(); } const bt = $('.ce-send .button'); if (bt) bt.textContent = t('Guardar'); ceRefresh(); },
     'story-menu': () => openStoryMenu(id),
     'vn-toggle': () => vnToggle(), 'vn-who': () => vnWho(), 'vn-add': () => vnEdit(null), 'vn-edit': () => vnEdit(id), 'vnbg-add': () => vnBgEdit(null), 'vnbg-edit': () => vnBgEdit(id),
-    'cr-close': () => crClose(), 'cr-all': () => crShowAll(), 'cr-replay': () => crReplay(), 'cr-skip': () => crShowAll(), 'cr-pick': () => crPick(+id),
+    'vg-tab': () => { LS.set('auri.vngt', el.dataset.v === 'cg' ? 'cg' : 'bg'); render(); }, 'cr-close': () => crClose(), 'cr-all': () => crShowAll(), 'cr-replay': () => crReplay(), 'cr-skip': () => crShowAll(), 'cr-pick': () => crPick(+id),
     'cr-nextchat': () => { const a = CR && crAfter(); crClose(); if (a && a.kind === 'chat') chatOpen(a.key); },
     'cr-nextchap': () => { const a = CR && crAfter(); crClose(); if (a) readNext(a.sid, a.ci); },
     'w-mode': () => { if (!W || W.chapters.some(c => c.text)) return; W.mode = id === 'chat' ? 'chat' : 'trad'; document.querySelectorAll('.nb-mode').forEach(b => { const on = b.dataset.id === W.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); },
@@ -8548,9 +8550,44 @@ function vnrView(sid, n) {
   if (!vnOn() || !s) return `<main class="page">${empty('Aquí pronto habrá algo nuevo', 'Esta función todavía no está abierta.')}</main>`;
   return `<div class="vnr" data-sid="${esc(sid)}" data-n="${esc(n)}"${vnSkinAttrs()}><div class="vnr-bg" style="${s.cover ? `background-image:url('${esc(s.cover)}')` : ''}"></div><div class="vnr-shade"></div>
   <div class="vnr-stage"></div>
-  <header class="vnr-top"><a class="button ghost sm" href="#/story/${esc(sid)}" data-dir="back">✕ ${t('Salir')}</a><span class="vnr-top-r">${s.useReaderCharacter ? `<button type="button" class="button ghost sm" data-vnspr2>${t('Sprites')}</button>` : ''}<button type="button" class="button ghost sm" data-vnadj>${t('Ajustar')}</button><a class="button ghost sm" data-replace href="#/story/${esc(sid)}/${esc(n)}">${t('Leer como texto')}</a></span></header>
+  <header class="vnr-top"><a class="button ghost sm" href="#/story/${esc(sid)}" data-dir="back">✕ ${t('Salir')}</a><span class="vnr-top-r"><a class="button ghost sm" href="#/vnmap/${esc(sid)}" data-dir="next">${t('Capítulos')}</a>${s.useReaderCharacter ? `<button type="button" class="button ghost sm" data-vnspr2>${t('Sprites')}</button>` : ''}<button type="button" class="button ghost sm" data-vnadj>${t('Ajustar')}</button><a class="button ghost sm" data-replace href="#/story/${esc(sid)}/${esc(n)}">${t('Leer como texto')}</a></span></header>
   <div class="vnr-prog"><i></i></div><div class="vnr-tap"><div class="vnr-box">${vnSkinLayer()}<b class="vnr-who"></b><p class="vnr-text"></p><small class="vnr-hint">${t('Toca para continuar')}</small></div></div>
   <div class="vnr-adj" hidden></div><p class="vnr-meas vnr-text" aria-hidden="true"></p></div>`;
+}
+/* ---- Mapa de capítulos y galería de fondos (se guardan solo en este dispositivo, de lo que ya leíste) ---- */
+const vnCaps = () => LS.get(uk('vncaps'), {}), vnGal = () => LS.get(uk('vngal'), []);
+function vnCapNote(pg) {                                  // recuerda la escena donde vas: fondo y personajes de ese momento (es la imagen del capítulo en el mapa)
+  try {
+    if (!VNR || !VNR.started || !pg) return; const u = pg.place && VNR.bgs && VNR.bgs[pg.place]; if (!u || typeof u !== 'string') return;
+    const spr = (VNR.order || []).slice(0, 3).map(n => vnrSprite(VNR.cast[n], n === pg.focus ? pg.emo : 'neutral')).filter(Boolean);
+    const k = vnpKey(VNR), m = vnCaps(), old = m[k]; if (old && old.bg === u && old.spr.join('|') === spr.join('|')) return;
+    m[k] = { bg: u, spr, t: Date.now() }; LS.set(uk('vncaps'), m);
+    const g = vnGal(); if (!g.some(x => x.u === u)) { g.unshift({ u, sid: VNR.sid, idx: VNR.ch.idx, t: Date.now() }); LS.set(uk('vngal'), g.slice(0, 200)); }
+  } catch (e) { /* no es importante */ }
+}
+function vnMapView(sid) {
+  const s = findStory(sid); if (!s) return `<main class="page">${empty('Historia no encontrada', 'Puede que se haya eliminado.')}</main>`;
+  const caps = vnCaps(), prog = LS.get(uk('vnprog'), {}), chs = s.chapters || [];
+  const has = c => !!caps[sid + ':' + c.idx] || !!prog[sid + ':' + c.idx];
+  let top = -1; chs.forEach((c, i) => { if (has(c)) top = i; });
+  const shown = chs.slice(0, Math.min(chs.length, top + 2)), W = 320, rowH = 150;
+  const pos = i => ({ x: [18, 52, 24, 58][i % 4], y: 24 + i * rowH });
+  const path = shown.map((_, i) => { const p = pos(i); return (i ? 'S' : 'M') + (p.x * W / 100 + 44) + ' ' + (p.y + 44); }).join(' ');
+  const H = Math.max(260, 24 + shown.length * rowH + 40);
+  const node = (c, i) => { const p = pos(i), k = sid + ':' + c.idx, cp = caps[k], locked = !has(c), cur = i === top, n = c.idx + 1;
+    const scene = cp ? `<i class="vm-bgi" style="background-image:url('${esc(cp.bg)}')"></i>${(cp.spr || []).map((u, j, a) => `<img class="vm-sp" src="${esc(u)}" alt="" style="left:${a.length === 1 ? 50 : 22 + j * (56 / Math.max(1, a.length - 1))}%" loading="lazy" referrerpolicy="no-referrer">`).join('')}` : `<i class="vm-bgi vm-ph"></i>`;
+    return `<a class="vm-nd${cur ? ' cur' : ''}${locked ? ' lk' : ''}" style="left:${p.x}%;top:${p.y}px;--d:${(i % 5) * -.9}s" href="#/vnr/${esc(sid)}/${n}" data-dir="next" aria-label="${esc(t('Capítulo {n}', { n }) + '. ' + (c.title || ''))}"><span class="vm-c">${scene}${locked ? `<span class="vm-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span>` : ''}</span><b>${t('Capítulo {n}', { n })}</b><span class="vm-t">${esc(c.title || '')}</span></a>`; };
+  return `<main class="vm"><div class="vm-bk" aria-hidden="true"></div><header class="vm-top"><a class="vm-x" href="#/story/${esc(sid)}" data-dir="back" aria-label="${esc(t('Volver'))}">‹</a><h1>${t('Capítulos')}</h1><a class="vm-pill" href="#/vngal" data-dir="next">${t('Galería')}</a></header>
+  <p class="vm-sub">${esc(s.title || '')}</p>
+  <div class="vm-map" style="height:${H}px"><svg class="vm-path" viewBox="0 0 ${W + 88} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/></svg>${shown.map(node).join('')}</div>
+  ${shown.length ? '' : `<p class="helper vm-empty">${t('Aún no has abierto ningún capítulo en novela visual.')}</p>`}</main>`;
+}
+function vnGalView() {
+  const g = vnGal(), vip = vipOn(S.user), tab = LS.get('auri.vngt', 'bg');
+  const items = g.map(x => { const s = findStory(x.sid), ch = s && (s.chapters || []).find(c => c.idx === x.idx); return `<div class="vg-i"><i style="background-image:url('${esc(x.u)}')"></i>${vip ? '' : '<em aria-hidden="true">Auri</em>'}<small>${esc(s ? s.title : '')}</small></div>`; }).join('');
+  return `<main class="vm vg"><div class="vm-bk" aria-hidden="true"></div><header class="vm-top"><a class="vm-x" href="javascript:history.back()" data-dir="back" aria-label="${esc(t('Volver'))}">‹</a><h1>${t('Galería')}</h1></header>
+  <div class="vg-tabs" role="tablist"><button type="button" class="${tab === 'bg' ? 'on' : ''}" data-act="vg-tab" data-v="bg">${t('Fondos')}</button><button type="button" class="${tab === 'cg' ? 'on' : ''}" data-act="vg-tab" data-v="cg">${t('CG de lectores')}</button></div>
+  ${tab === 'bg' ? (g.length ? `<div class="vg-grid">${items}</div>${vip ? '' : `<p class="helper vg-note">${t('Los fondos llevan la marca de Auri. Con VIP se ven sin ella.')}</p>`}` : `<p class="helper vm-empty">${t('Aquí irán los fondos que la IA cree mientras lees en novela visual.')}</p>`) : `<p class="helper vm-empty">${t('Muy pronto: aquí verás los CG que crees tú. Por ahora son solo para ti.')}</p>`}</main>`;
 }
 /** Parte el guion en tramos de máximo 5 líneas con el ancho actual de la pantalla */
 function vnrPaginate(el) {
@@ -8868,7 +8905,7 @@ function vnrDraw() {
     const fig = c.firstChild; fig.style.transform = `translateY(${a.y}%) scale(${a.s})`;
     const cur = fig.dataset.src || ''; if (cur !== src) { fig.dataset.src = src; fig.innerHTML = src ? `<img src="${esc(src)}" alt="${esc(n)}" draggable="false">` : `<span class="vnr-ini">${esc([...n][0].toUpperCase())}</span>`; }
   });
-  who.textContent = pg.who || ''; who.hidden = !pg.who; tx.textContent = pg.text;
+  who.textContent = pg.who || ''; who.hidden = !pg.who; tx.textContent = pg.text; vnCapNote(pg);
 }
 /** Ajustar a mano (lectora): posición, bajada y tamaño de cada personaje; se guarda solo en este dispositivo */
 function vnrAdjust(el) {
