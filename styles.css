@@ -5600,3 +5600,15 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 [data-sk-bot=arcoiris] .c-send{background:linear-gradient(135deg,#ffd1dc,#ffe9c7,#d6f5d6,#cfe8ff,#e3d4ff);color:#5a4a78;border-radius:50%}
 [data-sk-bot=futurista] .cr-fph,[data-sk-bot=futurista] .c-pill textarea{font-family:'Share Tech Mono',monospace}[data-sk-bot=victoriano] .cr-fph,[data-sk-bot=victoriano] .c-pill textarea{font-family:'Cormorant Garamond',serif;font-style:italic}[data-sk-bot=antiguo] .cr-fph,[data-sk-bot=antiguo] .c-pill textarea{font-family:'IM Fell English',serif}[data-sk-bot=cuervo] .cr-fph,[data-sk-bot=cuervo] .c-pill textarea{font-family:'Crimson Pro',serif;font-size:16px}[data-sk-bot=michis] .cr-fph,[data-sk-bot=michis] .c-pill textarea{font-family:'Baloo 2',sans-serif}[data-sk-bot=arcoiris] .cr-fph,[data-sk-bot=arcoiris] .c-pill textarea{font-family:'Comfortaa',sans-serif}[data-sk-bot=kawaii] .cr-fph,[data-sk-bot=kawaii] .c-pill textarea{font-family:'Fredoka',sans-serif}
 .cr-fake .dm-tb{width:34px;height:34px}.cr-foot.pick{max-height:62%}
+
+/* tienda: carrusel de ofertas */
+.sh-car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sh-car::-webkit-scrollbar{display:none}
+.sh-ofc{position:relative;flex:0 0 78%;max-width:320px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 14px 16px;border-radius:24px;background:linear-gradient(160deg,hsl(var(--primary)/.14),hsl(var(--card)) 55%);border:2px solid hsl(var(--primary)/.45);box-shadow:0 8px 22px -12px hsl(var(--primary)/.6);color:inherit;font:inherit;text-align:center;cursor:pointer}
+.sh-ofb{position:absolute;left:12px;top:12px;z-index:2;padding:4px 12px;border-radius:99px;background:hsl(var(--primary));color:hsl(var(--primary-foreground));font-weight:800;font-size:15px}
+.sh-ofc .sh-pv{height:150px}.sh-ofc .sh-pv img{max-height:128px}.sh-ofc .sh-pv.multi img{max-height:104px}
+.sh-ofc .sh-pv.ico svg{width:64px;height:64px}.sh-ofc .sh-pv.skin.big{height:190px}
+.sh-ofc .sh-pet{width:88px;height:88px}
+.sh-ofn{font-size:17px;font-weight:700;line-height:1.2}
+.sh-ofp{display:flex;align-items:center;gap:8px;font-size:15px}.sh-ofp s{color:hsl(var(--muted-foreground))}.sh-ofp b{font-size:24px;font-weight:800}
+.sh-ofp .coin{width:22px;height:22px}

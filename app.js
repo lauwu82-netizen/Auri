@@ -7799,8 +7799,8 @@ function shopTab() {
   const bal = (kind, ico, lab, val) => `<a class="sh-bal" href="#/shop/comprar/${kind}" aria-label="${esc(t('Comprar') + ' ' + lab)}"><span class="sh-bi">${ico}</span><span class="sh-bt"><small>${esc(lab)}</small><b>${val}</b></span><span class="sh-plus" aria-hidden="true">${SH_IC.plus}</span></a>`;
   const tile = (ic, n) => `<div class="sh-tile"><span class="sh-ti">${shSvg(ic)}</span><span class="sh-tx"><b>${t(n)}</b><small>${t('Próximamente')}</small></span></div>`;
   return `${vipBanner()}<div class="sh-bals">${bal('gemas', gemI(), 'AuriGems', qFmt(b.gems))}${bal('monedas', '<i class="coin sm" aria-hidden="true"></i>', 'AuriCoins', fmtN(b.coins))}</div>
-  <div class="section-head sh-sec"><div><h2>${t('Ofertas')}</h2></div></div>
-  ${offers.length ? `<div class="sh-cgrid">${offers.map(shCard).join('')}</div>` : `<div class="panel sh-empty"><span class="sh-ti">${shSvg('tag')}</span><span>${t('Aún no hay ofertas esta semana.')}</span></div>`}
+  <div class="section-head sh-sec"><div><h2>${t('Ofertas')}</h2>${offers.length ? `<p class="helper">${shOfferLeft()}</p>` : ''}</div></div>
+  ${offers.length ? `<div class="sh-car">${offers.map(shOfferCard).join('')}</div>` : `<div class="panel sh-empty"><span class="sh-ti">${shSvg('tag')}</span><span>${t('Aún no hay ofertas hoy.')}</span></div>`}
   <div class="section-head sh-sec"><div><h2>${t('Cosméticos')}</h2></div></div>
   <div class="sh-cats">${SHOP_CATS.map(([k, n]) => `<a class="sh-cc${k === 'sprites' ? ' wide' : ''}" href="#/shop/cosmeticos/${k}"><span class="sh-art" aria-hidden="true">${shArt(k)}</span><span class="sh-ct"><b>${t(n)}</b><small>${k === 'sprites' ? t('Al azar · 100 AuriCoins') : t('{n} cosméticos', { n: all.filter(x => x.cat === k).length })}</small></span></a>`).join('')}</div>`;
 }
@@ -7919,7 +7919,7 @@ const SHOP_CATS = [['marcos', 'Marcos', 'frame'], ['formas', 'Formas de foto', '
 let SHOP_DB = null, SHOP_DBT = 0;                        // tabla de precios y ofertas (null = aún no cargada o sin crear)
 function shopDb() {
   if (!rwOn() || Date.now() - SHOP_DBT < 30000) return; SHOP_DBT = Date.now();
-  sbApi('/rest/v1/shop_items?select=sku,price,offer_price&active=eq.true').then(r => {
+  sbApi('/rest/v1/rpc/shop_offers_today', { method: 'POST', body: {} }).catch(() => ({})).then(() => sbApi('/rest/v1/shop_items?select=sku,price,offer_price&active=eq.true')).then(r => {
     if (r.ok && Array.isArray(r.data) && r.data.length) { SHOP_DB = {}; r.data.forEach(x => { SHOP_DB[x.sku] = x; }); if (/^#\/shop/.test(location.hash)) { KEEP = true; render(); } }
   }).catch(() => { /* se quedan los precios de lista */ });
 }
@@ -7963,8 +7963,16 @@ function shCard(x) {
   const own = shOwned(x);
   return `<button type="button" class="sh-cos${own ? ' own' : ''}" data-act="shop-item" data-id="${esc(x.sku)}" aria-label="${esc(x.name)}">${shPrev(x)}<span class="sh-ty">${esc(t(x.ty))}</span><span class="sh-cn">${esc(x.name)}</span>${own ? `<span class="sh-pr">${t('Tuyo')}</span>` : shPrice(x)}</button>`;
 }
-function shopOffers() {                                  // ofertas: máximo 5 (los que no tengas aún)
-  return shopCatalog().filter(x => x.offer && !shOwned(x)).slice(0, 5);
+function shOfferCard(x) {
+  const pct = Math.round((1 - x.offer / x.price) * 100);
+  return `<button type="button" class="sh-ofc" data-act="shop-item" data-id="${esc(x.sku)}" aria-label="${esc(x.name)}"><span class="sh-ofb">-${pct}%</span>${shPrev(x, x.prev[0].startsWith('skin:'))}<span class="sh-ty">${esc(t(x.ty))}</span><span class="sh-ofn">${esc(x.name)}</span><span class="sh-ofp"><s>${fmtN(x.price)}</s><b>${fmtN(x.offer)}</b><i class="coin" aria-hidden="true"></i></span></button>`;
+}
+function shOfferLeft() {                                 // cuánto falta para que cambien (medianoche de Caracas = 04:00 UTC)
+  const n = new Date(), nx = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), 4); const ms = (nx > n.getTime() ? nx : nx + 864e5) - n.getTime(), h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+  return t('Cambian en {h} h {m} min', { h, m });
+}
+function shopOffers() {                                  // ofertas del día (las que no tengas aún)
+  return shopCatalog().filter(x => x.offer && !shOwned(x)).slice(0, 8);
 }
 function spritesView() {
   shopWallet(); if (!VN_EM) vnEmosLoad().then(() => { if (VN_EM && /^#\/shop\/cosmeticos\/sprites/.test(location.hash)) { KEEP = true; render(); } });   // solo se redibuja si las emociones recién llegaron (si no, se repetía sin parar y la pantalla se congelaba)
