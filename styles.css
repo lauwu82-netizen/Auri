@@ -5656,3 +5656,7 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 .vg-i em{position:absolute;inset:0;display:grid;place-items:center;font-size:1.6rem;color:rgba(255,255,255,.4);transform:rotate(-18deg);text-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:none}
 .vg-i small{position:absolute;left:8px;bottom:6px;font-size:.7rem;text-shadow:0 1px 3px #000}
 .vg-note{position:relative;color:#fff;opacity:.7;text-align:center;margin-top:12px}
+
+/* Chats con usuarios: al intercambiar el estilo de las burbujas, cada mensaje se queda de su lado (los míos a la derecha, los de la otra persona a la izquierda) */
+.dm-grp.me .dm-bs .cr-b{align-self:flex-end}
+.dm-grp.you .dm-bs .cr-b{align-self:flex-start}

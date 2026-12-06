@@ -7919,10 +7919,10 @@ function buyView(kind) {
 }
 /* ---------- Tienda: cosméticos (precios en AuriCoins; los reales y las ofertas vienen de la tabla shop_items, SQL 92) ---------- */
 const SHOP_CATS = [['marcos', 'Marcos', 'frame'], ['formas', 'Formas de foto', 'frame'], ['bordes', 'Formas de banner', 'bg'], ['skins', 'Skins de chat', 'bg'], ['mascotas', 'Mascotas', 'pet'], ['sprites', 'Sprites sorpresa', 'bg']];   // Marcos = todo lo que decora tu perfil (Coquette, lazos, formas y bordes)
-let SHOP_DB = null, SHOP_DBT = 0;                        // tabla de precios y ofertas (null = aún no cargada o sin crear)
+let SHOP_DB = null, SHOP_MY = null, SHOP_DBT = 0;                        // tabla de precios y ofertas (null = aún no cargada o sin crear)
 function shopDb() {
   if (!rwOn() || Date.now() - SHOP_DBT < 30000) return; SHOP_DBT = Date.now();
-  sbApi('/rest/v1/rpc/shop_offers_today', { method: 'POST', body: {} }).catch(() => ({})).then(() => sbApi('/rest/v1/shop_items?select=sku,price,offer_price&active=eq.true')).then(r => {
+  sbApi('/rest/v1/rpc/shop_offers_today', { method: 'POST', body: {} }).catch(() => ({})).then(() => sbApi('/rest/v1/rpc/shop_my_offers', { method: 'POST', body: {} }).then(m => { SHOP_MY = m.ok && Array.isArray(m.data) ? m.data : null; }).catch(() => { SHOP_MY = null; })).then(() => sbApi('/rest/v1/shop_items?select=sku,price,offer_price&active=eq.true')).then(r => {
     if (r.ok && Array.isArray(r.data) && r.data.length) { SHOP_DB = {}; r.data.forEach(x => { SHOP_DB[x.sku] = x; }); if (/^#\/shop/.test(location.hash)) { KEEP = true; render(); } }
   }).catch(() => { /* se quedan los precios de lista */ });
 }
@@ -7937,7 +7937,7 @@ function shopCatalog() {                                 // lista de lo que se v
   Object.keys(HALOS).forEach(k => add('halo:' + k, 'marcos', t('Borde {c}', { c: t(HALOS[k][1]).toLowerCase() }), 'Un aro de color alrededor de tu foto', 100, ['halo:' + k], ['halo:' + k], 'Borde de la foto'));
   Object.keys(BSHAPES).forEach(k => add('bshape:' + k, 'bordes', BSHAPES[k], 'Cambia el borde de abajo de tu banner', 150, ['bshape:' + k], ['bshape:' + k], 'Forma de banner'));
   ['gato', 'perro', 'conejo'].forEach(k => add('pet:' + k, 'mascotas', PETS[k][0], 'Camina por tu portada en 8-bit', 250, ['pet:' + k], ['pet:' + k], 'Mascota 8-bit'));
-  return l.filter(x => !SHOP_DB || SHOP_DB[x.sku]).map(x => { const d = SHOP_DB && SHOP_DB[x.sku]; if (d) { x.price = d.price; x.offer = d.offer_price && d.offer_price < d.price ? d.offer_price : 0; } else x.offer = 0; x.cost = x.offer || x.price; return x; });
+  return l.filter(x => !SHOP_DB || SHOP_DB[x.sku]).map(x => { const d = SHOP_DB && SHOP_DB[x.sku]; if (d) { x.price = d.price; x.offer = d.offer_price && d.offer_price < d.price && (!SHOP_MY || SHOP_MY.includes(x.sku)) ? d.offer_price : 0; } else x.offer = 0; x.cost = x.offer || x.price; return x; });
 }
 function shOwned(x) {
   const u = getUsers()[S.user] || {}, it = Array.isArray(u.items) ? u.items : [];
@@ -7975,7 +7975,7 @@ function shOfferLeft() {                                 // cuánto falta para q
   return t('Cambian en {h} h {m} min', { h, m });
 }
 function shopOffers() {                                  // ofertas del día (las que no tengas aún)
-  return shopCatalog().filter(x => x.offer && !shOwned(x)).slice(0, 8);
+  return shopCatalog().filter(x => x.offer && !shOwned(x)).slice(0, 6);
 }
 function spritesView() {
   shopWallet(); if (!VN_EM) vnEmosLoad().then(() => { if (VN_EM && /^#\/shop\/cosmeticos\/sprites/.test(location.hash)) { KEEP = true; render(); } });   // solo se redibuja si las emociones recién llegaron (si no, se repetía sin parar y la pantalla se congelaba)
