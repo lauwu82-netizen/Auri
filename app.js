@@ -348,7 +348,7 @@ const COS_IMG = {
   own: 'cos/photoroom-20261029-075816.png', adm: 'cos/photoroom-20261029-075830.png', mod: 'cos/photoroom-20261029-075844.png',
   top: 'cos/photoroom-20261029-062250.png', 'top:dark': 'cos/photoroom-20261029-062208.png', crown: '',
   'bow:white': 'cos/photoroom-20261029-055834.png', 'bow:pink': 'cos/photoroom-20261029-060108.png', 'bow:blue': 'cos/photoroom-20261029-060048.png',
-  'bow:red': 'cos/photoroom-20261029-060014.png', 'bow:purple': 'https://i.postimg.cc/rFhmStCW/IMG-2622.png', 'bow:yellow': 'cos/photoroom-20261029-055933.png',
+  'bow:red': 'cos/photoroom-20261029-060014.png', 'bow:purple': 'cos/img-2622.png', 'bow:yellow': 'cos/photoroom-20261029-055933.png',
   'bow:green': 'cos/photoroom-20261029-055905.png',
   'cq:flores': 'cos/photoroom-20261105-171117.png', 'cq:mariposas': 'cos/photoroom-20261105-171218.png', 'cq:joya': 'cos/photoroom-20261105-171311.png',
   'cq:corazones': 'cos/photoroom-20261105-171355.png', 'cq:vichy': 'cos/photoroom-20261105-171440.png', 'cq:perlas': 'cos/photoroom-20261105-171507.png',
