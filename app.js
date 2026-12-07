@@ -2265,9 +2265,20 @@ function pgSlice(list, step) {
   return { shown, btn: more ? `<div class="feed-all-more"><button type="button" class="button secondary" data-act="pg-more" data-step="${step || 30}"${PUB.busy ? ' disabled' : ''}>${t('Cargar más')}</button></div>` : '' };
 }
 /** Destacados: los libros que el equipo fija + los que ya tienen más apoyo (likes y comentarios). Un libro fijado suma un pequeño empujón, pero uno con más apoyo lo supera. */
+const FEATW = { at: 0, busy: false, map: null, need: 2 };
+async function featWeekLoad() {                       // apoyo de los últimos 7 días (lectores, likes y comentarios), calculado en el servidor
+  if (!cloud() || FEATW.busy || Date.now() - FEATW.at < 300000) return; FEATW.busy = true;
+  try {
+    const r = await sbApi('/rest/v1/rpc/featured_week', { method: 'POST', body: {} }); FEATW.at = Date.now();
+    if (r.ok && Array.isArray(r.data)) { const m = {}; let need = 2; r.data.forEach(x => { m[sBack(x.story_id)] = x.score | 0; need = Math.max(need, x.need | 0); }); const sig = JSON.stringify(m) + need, ch = sig !== FEATW.sig; FEATW.map = m; FEATW.need = need; FEATW.sig = sig; if (ch && /^#?\/?$/.test(location.hash || '')) { KEEP = true; render(); } }
+  } catch (e) { /* se usa el cálculo local */ } finally { FEATW.busy = false; }
+}
+/** Destacados: los libros con más apoyo en los últimos 7 días, de más a menos. Si un libro deja de recibir apoyo, baja solo. El equipo puede fijar libros (suman un pequeño empujón). Para entrar sin estar fijado hace falta un mínimo que crece con los lectores activos. */
 function featPick(pool, max) {
-  const pins = new Set(crPub().filter(b => b.kind === 'book').map(b => b.storyId)), k = s => feedScore(s) + (pins.has(s.id) ? 3 : 0);
-  return pool.filter(s => pins.has(s.id) || feedScore(s) >= 2).sort((a, b) => k(b) - k(a) || storyBorn(b) - storyBorn(a)).slice(0, max || 12);
+  featWeekLoad();
+  const pins = new Set(crPub().filter(b => b.kind === 'book').map(b => b.storyId)), W = FEATW.map;
+  const sc = s => W ? (W[s.id] || 0) : feedScore(s), need = W ? FEATW.need : 2, k = s => sc(s) + (pins.has(s.id) ? 3 : 0);
+  return pool.filter(s => pins.has(s.id) || sc(s) >= need).sort((a, b) => k(b) - k(a) || storyBorn(b) - storyBorn(a)).slice(0, max || 12);
 }
 function featAll() { return featPick(feedPoolAll(), 60); }
 function featuredView() {
