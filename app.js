@@ -350,13 +350,13 @@ const COS_IMG = {
   'bow:white': 'https://i.postimg.cc/rFzdZJpr/Photoroom-20261029-055834.png', 'bow:pink': 'https://i.postimg.cc/JzLLHrSt/Photoroom-20261029-060108.png', 'bow:blue': 'https://i.postimg.cc/259MGr94/Photoroom-20261029-060048.png',
   'bow:red': 'https://i.postimg.cc/zvCxsr7s/Photoroom-20261029-060014.png', 'bow:purple': 'https://i.postimg.cc/rFhmStCW/IMG-2622.png', 'bow:yellow': 'https://i.postimg.cc/GpTx0Rh9/Photoroom-20261029-055933.png',
   'bow:green': 'https://i.postimg.cc/ncd4CrX3/Photoroom-20261029-055905.png',
-  'cq:flores': 'https://i.postimg.cc/C1V6LfmX/Photoroom-20261105-171117.png', 'cq:mariposas': 'https://i.postimg.cc/Zn5HCP3F/Photoroom-20261105-171218.png', 'cq:joya': 'https://i.postimg.cc/SsT81B2z/Photoroom-20261105-171311.png',
-  'cq:corazones': 'https://i.postimg.cc/9F3t3jgR/Photoroom-20261105-171355.png', 'cq:vichy': 'https://i.postimg.cc/PrtJv3CG/Photoroom-20261105-171440.png', 'cq:perlas': 'https://i.postimg.cc/3NfsRxyh/Photoroom-20261105-171507.png',
-  'cq:bombones': 'https://i.postimg.cc/4yR1RqZX/Photoroom-20261113-193803.png', 'cq:enamorado': 'https://i.postimg.cc/Yq3zTdsD/Photoroom-20261113-193819.png', 'cq:encaje': 'https://i.postimg.cc/fRMdDSLc/Photoroom-20261114-205052.png',
-  'cq:rosas': 'https://i.postimg.cc/65bDrnvc/IMG-3344.png', 'cq:corazondark': 'https://i.postimg.cc/kGnkcysf/IMG-3343.png', 'cq:collardark': 'https://i.postimg.cc/W1QCKVS6/IMG-3345.png',
+  'cq:flores': 'cos/photoroom-20261105-171117.png', 'cq:mariposas': 'cos/photoroom-20261105-171218.png', 'cq:joya': 'cos/photoroom-20261105-171311.png',
+  'cq:corazones': 'cos/photoroom-20261105-171355.png', 'cq:vichy': 'cos/photoroom-20261105-171440.png', 'cq:perlas': 'cos/photoroom-20261105-171507.png',
+  'cq:bombones': 'cos/photoroom-20261113-193803.png', 'cq:enamorado': 'cos/photoroom-20261113-193819.png', 'cq:encaje': 'cos/photoroom-20261114-205052.png',
+  'cq:rosas': 'cos/img-3344.png', 'cq:corazondark': 'cos/img-3343.png', 'cq:collardark': 'cos/img-3345.png',
   'cq:orquidea': 'cos/orquidea.png', 'cq:luna': 'cos/luna.png', 'cq:origen': 'cos/origen.png'
 };
-const AURI_LOGO = 'https://i.postimg.cc/PxD8ksW5/Photoroom-20261108-192124.png';
+const AURI_LOGO = 'cos/photoroom-20261108-192124.png';
 const cosOne = (k, c = '') => COS_IMG[k] ? `<img${c ? ` class="${c}"` : ''} src="${esc(COS_IMG[k])}" alt="" referrerpolicy="no-referrer" decoding="async">` : '';
 const cosImg = k => cosOne(k);   // Top 50: dos versiones (clara y oscura) que cada persona elige, sin importar el tema de la app
 const svgBot = cosImg, svgTop = cosImg;
@@ -1814,7 +1814,7 @@ const FSEAL_DEF = { x: 15, y: 90, s: 24 };                 // posición (centro,
 const fsealAdj = u => { const a = (u && u.sealAdj) || {}, n = (v, d, lo, hi) => Number.isFinite(+v) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, +v)) : d; return { x: n(a.x, FSEAL_DEF.x, -30, 130), y: n(a.y, FSEAL_DEF.y, -30, 130), s: n(a.s, FSEAL_DEF.s, 10, 50) }; };
 const fSeal = s => { return ''; const a = fsealAdj(u); return `<span class="f-seal" style="--sx:${a.x}%;--sy:${a.y}%;--ss:${a.s}%" title="${esc(t('Libro fundador'))}" role="img" aria-label="${esc(t('Libro fundador'))}">${FSEAL}</span>`; };
 const bmRib = s => bmOf(s.id) ? '<span class="bm-rib" aria-hidden="true"></span>' : '';
-const COVER_FRAMES = { sweet: ['Sweet love', 'https://i.postimg.cc/Dfj0Td61/IMG-3399.png'], dark: ['Dark San Valentín', 'https://i.postimg.cc/3wYYpd1P/IMG-3400.png'] };
+const COVER_FRAMES = { sweet: ['Sweet love', 'cos/img-3399.png'], dark: ['Dark San Valentín', 'cos/img-3400.png'] };
 const cfKey = s => s && COVER_FRAMES[s.cf] ? s.cf : '';
 const cfoOf = s => { const n = Math.round(+(s && s.cfo)); return Number.isFinite(n) ? Math.min(8, Math.max(0, n)) : 5; };      // cuánto sobresale el marco de la portada (% del tamaño), tope 8 para que no choque con otros libros
 const cfSpan = s => { const k = cfKey(s); return k ? `<span class="cv-fr" style="--cfo:${cfoOf(s)};background-image:url('${COVER_FRAMES[k][1]}')" aria-hidden="true"></span>` : ''; };
@@ -6039,9 +6039,9 @@ function bioFit() {                                      // biografía larga: 3 
 }
 window.addEventListener('resize', () => bioFit());
 /* Insignias de temporada (pase gratis, niveles 4, 8, 17 y 20): se ven bajo la biografía del perfil */
-const BADGES = { firstblush: ['First blush', 'reader', 'https://i.postimg.cc/XJkDPv43/Photoroom-20261117-011851.png'], loveletter: ['Love letter', 'reader', 'https://i.postimg.cc/ZngPskBy/Photoroom-20261117-011906.png'], eternalbloom: ['Eternal bloom', 'reader', 'https://i.postimg.cc/CxCDknNp/Photoroom-20261117-011919.png'], everafter: ['Ever after', 'reader', 'https://i.postimg.cc/85fLFKXt/Photoroom-20261117-011943.png'],
-  forbiddenpact: ['Forbidden pact', 'writer', 'https://i.postimg.cc/dQXSSgKV/Photoroom-20261117-012533.png'], crimsonelixir: ['Crimson elixir', 'writer', 'https://i.postimg.cc/rF130gvp/Photoroom-20261117-012553.png'], crimsonmuse: ['Crimson muse', 'writer', 'https://i.postimg.cc/CKzcN46z/Photoroom-20261117-012611.png'], devilsmasterpiece: ["Devil's Masterpiece", 'writer', 'https://i.postimg.cc/C1bHPrCQ/Photoroom-20261117-012633.png'],
-  fundador: ['Fundador de Auri', 'founder', 'https://i.postimg.cc/1Rv2pMBN/IMG-3427.png'] };
+const BADGES = { firstblush: ['First blush', 'reader', 'cos/photoroom-20261117-011851.png'], loveletter: ['Love letter', 'reader', 'cos/photoroom-20261117-011906.png'], eternalbloom: ['Eternal bloom', 'reader', 'cos/photoroom-20261117-011919.png'], everafter: ['Ever after', 'reader', 'cos/photoroom-20261117-011943.png'],
+  forbiddenpact: ['Forbidden pact', 'writer', 'cos/photoroom-20261117-012533.png'], crimsonelixir: ['Crimson elixir', 'writer', 'cos/photoroom-20261117-012553.png'], crimsonmuse: ['Crimson muse', 'writer', 'cos/photoroom-20261117-012611.png'], devilsmasterpiece: ["Devil's Masterpiece", 'writer', 'cos/photoroom-20261117-012633.png'],
+  fundador: ['Fundador de Auri', 'founder', 'cos/img-3427.png'] };
 const badgesOf = e => Object.keys(BADGES).filter(k => hasItem(e, 'badge:' + k)).reverse();      // la más especial primero
 const badgesPick = e => { const u = getUsers()[e] || {}, all = badgesOf(e); return Array.isArray(u.badgesShown) ? u.badgesShown.filter(k => all.includes(k)).slice(0, 5) : all.slice(0, 5); };      // las que eligió (o las 5 más especiales)
 const badgeImg = (k, c = '') => `<img class="${c}" src="${esc(BADGES[k][2])}" alt="${esc(BADGES[k][0])}" referrerpolicy="no-referrer" loading="lazy" decoding="async">`;
