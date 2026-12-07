@@ -7,7 +7,7 @@
   const PRIOS = [['critica', 'Crítica'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']];
   const SECS = { pend: ['pendiente', 'Pendientes', 'Lo que todavía no empiezas.'], proc: ['proceso', 'En proceso', 'Lo que estás haciendo ahora.'], done: ['completada', 'Completados', 'Todo lo que ya terminaste.'], arch: ['archivada', 'Archivados', 'Lo descartado o que ya no necesita seguimiento.'] };
   const kindOf = k => KINDS.find(x => x[0] === k) || KINDS[6];
-  const DK = { rows: null, err: '', at: 0, loading: false, q: '', kind: '' };
+  const DK = { rows: null, err: '', at: 0, loading: false, q: '', kind: '', att: {}, withAtt: false };
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $1 = (s, r) => (r || document).querySelector(s);
   const onDesk = () => /^#\/desk(\/|$)/.test(location.hash);
@@ -23,6 +23,8 @@
     if (!isOwner() || DK.loading || (!force && DK.rows && Date.now() - DK.at < 20000)) return;
     DK.loading = true;
     const r = await sbApi('/rest/v1/dev_tasks?select=*&order=created_at.desc&limit=2000');
+    const ra = r.ok ? await sbApi('/rest/v1/dev_task_attachments?select=task_id&limit=5000') : null;
+    if (ra && ra.ok && Array.isArray(ra.data)) { DK.att = {}; ra.data.forEach(a => { DK.att[a.task_id] = (DK.att[a.task_id] || 0) + 1; }); }
     DK.loading = false; DK.at = Date.now();
     if (r.ok && Array.isArray(r.data)) { DK.rows = r.data; DK.err = ''; } else { DK.rows = DK.rows || []; DK.err = r.net ? 'net' : 'sql'; }
     repaint();
@@ -44,8 +46,10 @@
     Object.assign(row, old); toastD(r.net ? 'No hay conexión. No se guardó el cambio.' : 'No se pudo guardar el cambio.'); repaint(); return false;
   }
   async function remove(id) {
+    const at = await attList(id);
+    if (at.length) await sbApi('/storage/v1/object/desk', { method: 'DELETE', body: { prefixes: at.map(a => a.path) } });
     const r = await sbApi('/rest/v1/dev_tasks?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
-    if (r.ok) { DK.rows = (DK.rows || []).filter(x => x.id !== id); return true; }
+    if (r.ok) { DK.rows = (DK.rows || []).filter(x => x.id !== id); delete DK.att[id]; return true; }
     toastD('No se pudo eliminar.'); return false;
   }
   async function history(id) {
@@ -56,6 +60,60 @@
     const r = await sbApi('/rest/v1/dev_task_history', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { task_id: id, kind: 'note', text } });
     if (r.ok) { const row = byId(id); if (row) row.updated_at = new Date().toISOString(); return true; }
     toastD('No se pudo guardar la nota.'); return false;
+  }
+
+  /* ---------- imágenes y archivos (bucket privado "desk") ---------- */
+  const isImg = m => /^image\//.test(m || '');
+  async function attList(id) {
+    const r = await sbApi('/rest/v1/dev_task_attachments?task_id=eq.' + encodeURIComponent(id) + '&select=*&order=created_at.desc');
+    return r.ok && Array.isArray(r.data) ? r.data : [];
+  }
+  async function signAll(list) {                       // enlaces temporales (1 hora) para ver los archivos privados
+    const out = {}; if (!list.length) return out;
+    const r = await sbApi('/storage/v1/object/sign/desk', { method: 'POST', body: { expiresIn: 3600, paths: list.map(a => a.path) } });
+    if (r.ok && Array.isArray(r.data)) r.data.forEach(x => { if (x && x.signedURL) out[x.path] = SB_URL + '/storage/v1' + x.signedURL; });
+    return out;
+  }
+  async function shrink(file) {                        // las capturas de iPhone pesan mucho: se reducen antes de subir
+    if (!/^image\/(png|jpeg|webp|heic|heif)$/i.test(file.type) && !/\.(png|jpe?g|webp|heic|heif)$/i.test(file.name)) return file;
+    try {
+      const bmp = await createImageBitmap(file), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.86));
+      return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+    } catch (e) { return file; }
+  }
+  async function upload(id, file0) {
+    const file = await shrink(file0);
+    if (file.size > 10485760) { toastD('«' + file0.name + '» pesa más de 10 MB.'); return false; }
+    const tok = await sbToken(); if (!tok) return false;
+    const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-60) || 'archivo', path = id + '/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '' + Math.random().toString(36).slice(2)) + '-' + safe;
+    let up; try { up = await fetch(SB_URL + '/storage/v1/object/desk/' + path, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': file.type || 'application/octet-stream' }, body: file }); } catch (e) { toastD('No hay conexión. No se subió el archivo.'); return false; }
+    if (!up.ok) { toastD('No se pudo subir «' + file0.name + '». ¿Ya corriste el SQL 119?'); return false; }
+    const r = await sbApi('/rest/v1/dev_task_attachments', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { task_id: id, path, name: file0.name.slice(0, 120), mime: file.type || '', size: file.size } });
+    if (!r.ok) { await sbApi('/storage/v1/object/desk', { method: 'DELETE', body: { prefixes: [path] } }); toastD('No se pudo guardar el archivo.'); return false; }
+    DK.att[id] = (DK.att[id] || 0) + 1; return true;
+  }
+  const sizeTxt = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  function attHTML(list, urls) {
+    if (!list.length) return '<p class="dk-sub small">Aún no hay archivos. Toca el botón de arriba para adjuntar capturas, diseños o documentos.</p>';
+    return '<div class="dk-atts">' + list.map(a => {
+      const u = urls[a.path] || '';
+      const body = isImg(a.mime) && u ? `<button type="button" class="dk-thumb" data-dk="view" data-u="${E(u)}" data-n="${E(a.name)}"><img src="${E(u)}" alt="${E(a.name)}" loading="lazy"></button>`
+        : `<a class="dk-file" href="${E(u)}" target="_blank" rel="noopener noreferrer"><b>${E((a.name.split('.').pop() || 'ARCH').slice(0, 4).toUpperCase())}</b><span>${E(a.name)}</span><small>${sizeTxt(a.size)}</small></a>`;
+      return `<div class="dk-att">${body}<button type="button" class="dk-attx" data-dk="datt" data-id="${a.task_id}" data-a="${a.id}" data-p="${E(a.path)}" aria-label="Quitar archivo">✕</button></div>`;
+    }).join('') + '</div>';
+  }
+  async function fillAtt(id) {
+    const list = await attList(id), urls = await signAll(list), box = $1('#dk-atts');
+    if (box && $1('#dk-ft') && $1('#dk-ft').dataset.id === id) box.innerHTML = attHTML(list, urls);
+  }
+  function viewer(u, n) {
+    const m = document.createElement('div'); m.className = 'dk-ov dk-view'; m.style.zIndex = 175;
+    m.innerHTML = `<div class="dk-vbox"><div class="dk-vbar"><span>${E(n)}</span><a href="${E(u)}" target="_blank" rel="noopener noreferrer">Abrir aparte</a><button type="button" aria-label="Cerrar">✕</button></div><img src="${E(u)}" alt="${E(n)}"></div>`;
+    m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('button')) m.remove(); });
+    document.body.appendChild(m);
   }
 
   /* ---------- aviso con "Deshacer" ---------- */
@@ -81,7 +139,7 @@
     return `<div class="dk-card${st === 'completada' ? ' is-done' : ''}" data-dk="open" data-id="${x.id}" tabindex="0" role="button">${check}
       <div class="dk-main"><div class="dk-meta">${kindChip(x.kind)}${pr}${x.cat ? `<span class="dk-cat">${E(x.cat)}</span>` : ''}</div>
       <h3>${E(x.title || 'Sin título')}</h3>${x.body ? `<p>${E(x.body).slice(0, 140)}</p>` : ''}
-      <div class="dk-foot">${tags}<span class="dk-date">${E(date)}</span>${(x.links || []).length ? '<span class="dk-date">· enlaces</span>' : ''}</div></div>${act}</div>`;
+      <div class="dk-foot">${tags}<span class="dk-date">${E(date)}</span>${(x.links || []).length ? '<span class="dk-date">· enlaces</span>' : ''}${DK.att[x.id] ? `<span class="dk-date">· ${DK.att[x.id]} ${DK.att[x.id] === 1 ? 'adjunto' : 'adjuntos'}</span>` : ''}</div></div>${act}</div>`;
   }
   const tabs = (sec, n) => {
     const t = (href, label, cnt, on) => `<a class="dk-tab${on ? ' on' : ''}" href="${href}" data-dir="next"${on ? ' aria-current="page"' : ''}>${label}${cnt != null ? `<b>${cnt}</b>` : ''}</a>`;
@@ -105,7 +163,7 @@
   }
   function listRows(status) {
     const q = DK.q.trim().toLowerCase();
-    return (DK.rows || []).filter(x => x.status === status && (!DK.kind || x.kind === DK.kind) && (!q || [x.title, x.body, x.cat, (x.tags || []).join(' ')].join(' ').toLowerCase().includes(q)))
+    return (DK.rows || []).filter(x => x.status === status && (!DK.kind || x.kind === DK.kind) && (!DK.withAtt || DK.att[x.id]) && (!q || [x.title, x.body, x.cat, (x.tags || []).join(' ')].join(' ').toLowerCase().includes(q)))
       .sort((a, b) => status === 'completada' ? String(b.done_at).localeCompare(String(a.done_at)) : (['critica', 'alta', 'media', 'baja'].indexOf(a.prio) - ['critica', 'alta', 'media', 'baja'].indexOf(b.prio)) || String(b.created_at).localeCompare(String(a.created_at)));
   }
   function listHTML(sec) {
@@ -120,7 +178,7 @@
       <input id="dk-q" class="dk-search" type="search" placeholder="Buscar en ${title.toLowerCase()}…" value="${E(DK.q)}" aria-label="Buscar">
       <div class="dk-chips" id="dk-kinds">${chipsKinds()}</div><div class="dk-list" id="dk-list">${listHTML(sec)}</div>`;
   }
-  const chipsKinds = () => `<button type="button" class="dk-chip${DK.kind ? '' : ' on'}" data-dk="fk" data-v="">Todos</button>` + KINDS.map(k => `<button type="button" class="dk-chip${DK.kind === k[0] ? ' on' : ''}" data-dk="fk" data-v="${k[0]}">${k[1]}</button>`).join('');
+  const chipsKinds = () => `<button type="button" class="dk-chip${DK.kind ? '' : ' on'}" data-dk="fk" data-v="">Todos</button>` + KINDS.map(k => `<button type="button" class="dk-chip${DK.kind === k[0] ? ' on' : ''}" data-dk="fk" data-v="${k[0]}">${k[1]}</button>`).join('') + `<button type="button" class="dk-chip${DK.withAtt ? ' on' : ''}" data-dk="fa">Con adjuntos</button>`;
 
   function view(sec) {
     if (!isOwner()) return `<main class="page">${empty('Solo para la Owner', 'Esta pantalla no está disponible.')}</main>`;
@@ -155,8 +213,9 @@
       <textarea id="dk-qt" class="dk-ta" rows="4" placeholder="¿Qué se te ocurrió o qué falló?" maxlength="4000"></textarea>
       <div class="dk-lab">¿Qué es?</div><div class="dk-chips wrap" id="dk-qk">${kindBtns('idea', 'qk')}</div>
       <div class="dk-lab">Categoría (opcional)</div><select id="dk-qc" class="dk-in">${catOpts('')}</select>
+      <div class="dk-lab">Imagen (opcional)</div><label class="dk-attach" id="dk-qfl">Adjuntar captura o imagen<input id="dk-qf" type="file" multiple accept="image/*" hidden></label>
       <div class="dk-lab">Enlace (opcional)</div><input id="dk-ql" class="dk-in" type="url" inputmode="url" placeholder="Pega un enlace si tienes uno" autocomplete="off">
-      <button type="button" class="dk-big" data-dk="qsave">Guardar</button><p class="dk-sub small">Se guarda en Pendientes. Las imágenes se podrán adjuntar desde la ficha de la tarea.</p>`);
+      <button type="button" class="dk-big" data-dk="qsave">Guardar</button><p class="dk-sub small">Se guarda en Pendientes. Después puedes añadir más archivos desde la ficha de la tarea.</p>`);
     m._st = st; setTimeout(() => { const t = $1('#dk-qt', m); if (t) t.focus(); }, 60);
   }
 
@@ -166,8 +225,10 @@
     const first = (raw || link).split('\n')[0].trim(), title = first.length > 90 ? first.slice(0, 87) + '…' : first, body = raw.length > title.length || raw.includes('\n') ? raw : '';
     const btn = $1('[data-dk=qsave]', m); btn.disabled = true;
     const row = await create({ title, body, kind: m._st.kind, cat: $1('#dk-qc', m).value, links: link ? [{ url: link, label: '' }] : [] });
-    btn.disabled = false; if (!row) return;
-    closeSheet(); repaint(); snack('Guardado en Pendientes');
+    if (!row) { btn.disabled = false; return; }
+    const files = [...($1('#dk-qf', m).files || [])]; let ok = 0;
+    if (files.length) { btn.textContent = 'Subiendo imágenes…'; for (const f of files) if (await upload(row.id, f)) ok++; }
+    closeSheet(); repaint(); snack(ok ? 'Guardado con ' + ok + (ok === 1 ? ' imagen' : ' imágenes') : (files.length ? 'Guardado, pero no se subieron las imágenes' : 'Guardado en Pendientes'));
   }
 
   async function ficha(id) {
@@ -175,6 +236,7 @@
     const m = sheet(fichaHTML(x), 'tall');
     const h = await history(id); if (!$1('#dk-sheet') || $1('#dk-sheet') !== m) return;
     const box = $1('#dk-hist', m); if (box) box.innerHTML = histHTML(h);
+    fillAtt(id);
   }
   const statName = { pendiente: 'Pendiente', proceso: 'En proceso', completada: 'Completada', archivada: 'Archivada' };
   function histHTML(h) {
@@ -195,6 +257,7 @@
       ${main}<div class="dk-segs" role="group" aria-label="Estado">${seg}</div>
       <div class="dk-lab">Título</div><input id="dk-ft" class="dk-in" data-f="title" data-id="${x.id}" value="${E(x.title)}" maxlength="200">
       <div class="dk-lab">Descripción</div><textarea id="dk-fb" class="dk-ta" rows="5" data-f="body" data-id="${x.id}" placeholder="Detalles, cómo pasó, qué quieres lograr…">${E(x.body)}</textarea>
+      <div class="dk-lab">Imágenes y archivos</div><label class="dk-attach">Adjuntar imagen o archivo<input id="dk-af" type="file" multiple accept="image/*,.pdf,.doc,.docx,.txt,.zip" hidden></label><div id="dk-atts" class="dk-attbox"><p class="dk-sub small">Cargando…</p></div>
       <div class="dk-lab">Tipo</div><div class="dk-chips wrap">${kindBtns(x.kind, 'fkind')}</div>
       <div class="dk-lab">Prioridad</div><div class="dk-chips wrap">${PRIOS.map(p => `<button type="button" class="dk-chip${x.prio === p[0] ? ' on' : ''}" data-dk="fprio" data-id="${x.id}" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>
       <div class="dk-lab">Categoría</div><select class="dk-in" data-f="cat" data-id="${x.id}">${catOpts(x.cat)}</select>
@@ -226,6 +289,9 @@
     restore: el => { const id = el.dataset.id; closeSheet(); setStatus(id, 'pendiente', 'Restaurada en Pendientes'); },
     setst: el => setStatus(el.dataset.id, el.dataset.v),
     fk: el => { DK.kind = el.dataset.v || ''; const b = $1('#dk-kinds'); if (b) b.innerHTML = chipsKinds(); paintList(); },
+    fa: () => { DK.withAtt = !DK.withAtt; const b = $1('#dk-kinds'); if (b) b.innerHTML = chipsKinds(); paintList(); },
+    view: el => viewer(el.dataset.u, el.dataset.n),
+    datt: async el => { const r = await sbApi('/rest/v1/dev_task_attachments?id=eq.' + encodeURIComponent(el.dataset.a), { method: 'DELETE' }); if (!r.ok) { toastD('No se pudo quitar el archivo.'); return; } await sbApi('/storage/v1/object/desk', { method: 'DELETE', body: { prefixes: [el.dataset.p] } }); DK.att[el.dataset.id] = Math.max(0, (DK.att[el.dataset.id] || 1) - 1); fillAtt(el.dataset.id); repaint(); },
     qk: el => { const m = $1('#dk-sheet'); m._st.kind = el.dataset.v; $1('#dk-qk', m).innerHTML = kindBtns(m._st.kind, 'qk'); },
     qsave: () => qsave($1('#dk-sheet')),
     fkind: el => { const id = $1('#dk-ft').dataset.id; patch(id, { kind: el.dataset.v }).then(() => refreshFicha(id)); },
@@ -250,6 +316,14 @@
   });
   document.addEventListener('input', ev => { if (ev.target && ev.target.id === 'dk-q') { DK.q = ev.target.value; paintList(); } });
   document.addEventListener('change', async ev => {
+    const el0 = ev.target;
+    if (el0 && el0.id === 'dk-qf') { const l = $1('#dk-qfl'); if (l) l.firstChild.nodeValue = el0.files.length ? el0.files.length + (el0.files.length === 1 ? ' imagen elegida' : ' imágenes elegidas') : 'Adjuntar captura o imagen'; return; }
+    if (el0 && el0.id === 'dk-af' && isOwner()) {
+      const id = $1('#dk-ft') && $1('#dk-ft').dataset.id, files = [...el0.files]; el0.value = ''; if (!id || !files.length) return;
+      const box = $1('#dk-atts'); if (box) box.innerHTML = '<p class="dk-sub small">Subiendo…</p>';
+      let ok = 0; for (const f of files) if (await upload(id, f)) ok++;
+      await fillAtt(id); repaint(); if (ok) toastD(ok === 1 ? 'Archivo adjuntado' : ok + ' archivos adjuntados'); return;
+    }
     const el = ev.target; if (!el || !el.dataset || !el.dataset.f || !isOwner()) return;
     const id = el.dataset.id, f = el.dataset.f, x = byId(id); if (!x) return;
     let v = el.value; if (f === 'title') { v = v.trim(); if (!v) { el.value = x.title; return; } } if (f === 'tags') v = parseTags(v);
