@@ -2241,7 +2241,7 @@ function openBoostSheet(pre) {
 const NEW_DAYS = 30;
 const storyBorn = s => { const pb = s.publishedAt ? Date.parse(s.publishedAt) : NaN; if (Number.isFinite(pb)) return pb; const c = s.createdAt ? Date.parse(s.createdAt) : NaN, m = /^story-(\d{10,})$/.exec(String(s.id || '')); return Number.isFinite(c) ? c : m ? +m[1] : 0; };
 function newRow(pool) {
-  const lim = Date.now() - NEW_DAYS * 864e5, fresh = pool.filter(s => s.owner !== S.user && storyBorn(s) >= lim); if (!fresh.length) return '';
+  const lim = Date.now() - NEW_DAYS * 864e5, fresh = pool.filter(s => storyBorn(s) >= lim); if (!fresh.length) return '';
   const top = tasteTags(pool).slice(0, 8), sc = s => tagsOf(s).reduce((a, x) => { const i = top.indexOf(tagKey(x)); return a + (i < 0 ? 0 : 9 - i); }, 0);
   const ranked = fresh.map(s => ({ s, sc: sc(s), b: storyBorn(s) })).sort((a, b) => b.sc - a.sc || b.b - a.b), mine = ranked.filter(x => x.sc > 0);
   const can = !!top.length && !!mine.length && ranked.length > mine.length, all = !can || cfg('newAll') === 'all';
@@ -2264,7 +2264,12 @@ function pgSlice(list, step) {
   PG.tot = list.length; const shown = list.slice(0, PG.n), more = list.length > shown.length || PUB.more;
   return { shown, btn: more ? `<div class="feed-all-more"><button type="button" class="button secondary" data-act="pg-more" data-step="${step || 30}"${PUB.busy ? ' disabled' : ''}>${t('Cargar más')}</button></div>` : '' };
 }
-function featAll() { const ids = new Set(crPub().filter(b => b.kind === 'book').map(b => b.storyId)); return feedPoolAll().filter(s => ids.has(s.id)); }
+/** Destacados: los libros que el equipo fija + los que ya tienen más apoyo (likes y comentarios). Un libro fijado suma un pequeño empujón, pero uno con más apoyo lo supera. */
+function featPick(pool, max) {
+  const pins = new Set(crPub().filter(b => b.kind === 'book').map(b => b.storyId)), k = s => feedScore(s) + (pins.has(s.id) ? 3 : 0);
+  return pool.filter(s => pins.has(s.id) || feedScore(s) >= 2).sort((a, b) => k(b) - k(a) || storyBorn(b) - storyBorn(a)).slice(0, max || 12);
+}
+function featAll() { return featPick(feedPoolAll(), 60); }
 function featuredView() {
   const l = featAll();
   return `<main class="page"><a class="back-link" href="#/">‹ ${t('Volver')}</a><div class="section-head"><div><span class="eyebrow">${t('Destacados')}</span><h2 style="margin-top:8px">${t('Todos los destacados')}</h2><p>${t('{n} libros', { n: l.length })}</p></div></div>
@@ -2557,7 +2562,7 @@ function feedHTML() {
   boostsLoad(); const pool = feedPool(); if (pool.length < FEED.row) return '';
   const tags = feedTags(pool), taste = tasteTags(pool), out = [], used = new Set(); ROWN = 0; MOSQ = [];
   const rowOK = l => l.length >= FEED.row;
-  const featIds = new Set(crPub().filter(b => b.kind === 'book').map(b => b.storyId)), feat = pool.filter(s => featIds.has(s.id)).slice(0, 12);
+  const feat = featPick(pool, 12);
   if (rowOK(feat)) out.push(featFlow(feat));
   { const br = boostRow(pool); if (br) out.push(br); }
   const chb = pool.filter(s => s.mode === 'chat').sort((a, b) => feedScore(b) - feedScore(a)).slice(0, 12);
