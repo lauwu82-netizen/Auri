@@ -5660,3 +5660,7 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 /* Chats con usuarios: al intercambiar el estilo de las burbujas, cada mensaje se queda de su lado (los míos a la derecha, los de la otra persona a la izquierda) */
 .dm-grp.me .dm-bs .cr-b{align-self:flex-end}
 .dm-grp.you .dm-bs .cr-b{align-self:flex-start}
+
+/* 109 · Set Fundador: cinta Origin (abajo) */
+.orn-bot.bq.origen{left:-20%;bottom:-24%;width:140%}
+.fr.sm .orn-bot.bq.origen{left:-24%;bottom:-28%;width:148%}

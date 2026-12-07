@@ -314,7 +314,8 @@ const CQ = {
   'cq:flores': ['Corona de flores de porcelana', 'top'], 'cq:mariposas': ['Mariposas de encaje', 'top'], 'cq:joya': ['Joya con moño y rosas', 'bot'],
   'cq:corazones': ['Corazones flotantes', 'top'], 'cq:vichy': ['Moño vichy con cerezas', 'top'], 'cq:perlas': ['Collar de perlas con lazos', 'bot'],
   'cq:bombones': ['Caja de bombones', 'top'], 'cq:enamorado': ['Corazones enamorados', 'top'], 'cq:encaje': ['Corazón con encaje', 'bot'],      // pack San Valentín dulce (2 arriba + 1 abajo)
-  'cq:rosas': ['Corona de rosas oscuras', 'top'], 'cq:corazondark': ['Corazón oscuro', 'top'], 'cq:collardark': ['Collar oscuro', 'bot']      // pack San Valentín oscuro (pase de escritor)
+  'cq:rosas': ['Corona de rosas oscuras', 'top'], 'cq:corazondark': ['Corazón oscuro', 'top'], 'cq:collardark': ['Collar oscuro', 'bot'],      // pack San Valentín oscuro (pase de escritor)
+  'cq:orquidea': ['Orquídea', 'top'], 'cq:luna': ['Luna plateada', 'top'], 'cq:origen': ['Cinta Origin', 'bot']      // set Fundador (regalo del tutorial, primeros 3 meses)
 };
 const cqOf = e => roleOf(e) === 'OWNER' ? Object.keys(CQ) : [...((getUsers()[e] || {}).cq || []), ...(((getUsers()[e] || {}).items || []).filter(k => k.startsWith('cq:')))].filter((k, i, l) => CQ[k] && l.indexOf(k) === i);
 const cqBot = e => cqOf(e).filter(k => CQ[k][1] === 'bot');
@@ -352,7 +353,8 @@ const COS_IMG = {
   'cq:flores': 'https://i.postimg.cc/C1V6LfmX/Photoroom-20261105-171117.png', 'cq:mariposas': 'https://i.postimg.cc/Zn5HCP3F/Photoroom-20261105-171218.png', 'cq:joya': 'https://i.postimg.cc/SsT81B2z/Photoroom-20261105-171311.png',
   'cq:corazones': 'https://i.postimg.cc/9F3t3jgR/Photoroom-20261105-171355.png', 'cq:vichy': 'https://i.postimg.cc/PrtJv3CG/Photoroom-20261105-171440.png', 'cq:perlas': 'https://i.postimg.cc/3NfsRxyh/Photoroom-20261105-171507.png',
   'cq:bombones': 'https://i.postimg.cc/4yR1RqZX/Photoroom-20261113-193803.png', 'cq:enamorado': 'https://i.postimg.cc/Yq3zTdsD/Photoroom-20261113-193819.png', 'cq:encaje': 'https://i.postimg.cc/fRMdDSLc/Photoroom-20261114-205052.png',
-  'cq:rosas': 'https://i.postimg.cc/65bDrnvc/IMG-3344.png', 'cq:corazondark': 'https://i.postimg.cc/kGnkcysf/IMG-3343.png', 'cq:collardark': 'https://i.postimg.cc/W1QCKVS6/IMG-3345.png'
+  'cq:rosas': 'https://i.postimg.cc/65bDrnvc/IMG-3344.png', 'cq:corazondark': 'https://i.postimg.cc/kGnkcysf/IMG-3343.png', 'cq:collardark': 'https://i.postimg.cc/W1QCKVS6/IMG-3345.png',
+  'cq:orquidea': 'https://i.postimg.cc/LX02Q45t/file-00000000b3f081f6b569c5abb98fc95c.png', 'cq:luna': 'https://i.postimg.cc/6pNwmm66/file-00000000127c81f699f24449f55eecd3.png', 'cq:origen': 'https://i.postimg.cc/NMLwXhD4/file-00000000cab881f6ac6bdce023e390b8.png'
 };
 const AURI_LOGO = 'https://i.postimg.cc/PxD8ksW5/Photoroom-20261108-192124.png';
 const cosOne = (k, c = '') => COS_IMG[k] ? `<img${c ? ` class="${c}"` : ''} src="${esc(COS_IMG[k])}" alt="" referrerpolicy="no-referrer" decoding="async">` : '';
@@ -367,7 +369,7 @@ const topKey = e => {                                    // adorno de arriba que
 /* Adornos de arriba: hasta 2, cada uno con su posición (x, y en % de la foto), giro (grados) y tamaño (1 = normal) */
 const ADJ_MAX = 2, ADJ_W = 46;
 const adjNum = (v, a, b, d) => { v = +v; return Number.isFinite(v) ? Math.round(Math.min(b, Math.max(a, v)) * 10) / 10 : d; };
-const CQ_ADJ = { 'cq:flores': { x: 50, y: -12, r: 0, s: 2.15 }, 'cq:mariposas': { x: 50, y: 16, r: 0, s: 2.4 }, 'cq:corazones': { x: 50, y: -8, r: 0, s: 2.2 }, 'cq:vichy': { x: 8, y: 6, r: -12, s: 1 }, 'cq:bombones': { x: 88, y: 16, r: 8, s: .95 }, 'cq:enamorado': { x: 50, y: -14, r: 0, s: 2.1 }, 'cq:rosas': { x: 50, y: -12, r: 0, s: 2.1 }, 'cq:corazondark': { x: 84, y: 12, r: 8, s: 1.5 } };
+const CQ_ADJ = { 'cq:flores': { x: 50, y: -12, r: 0, s: 2.15 }, 'cq:mariposas': { x: 50, y: 16, r: 0, s: 2.4 }, 'cq:corazones': { x: 50, y: -8, r: 0, s: 2.2 }, 'cq:vichy': { x: 8, y: 6, r: -12, s: 1 }, 'cq:bombones': { x: 88, y: 16, r: 8, s: .95 }, 'cq:enamorado': { x: 50, y: -14, r: 0, s: 2.1 }, 'cq:rosas': { x: 50, y: -12, r: 0, s: 2.1 }, 'cq:corazondark': { x: 84, y: 12, r: 8, s: 1.5 }, 'cq:orquidea': { x: 28, y: 2, r: 0, s: 1.7 }, 'cq:luna': { x: 90, y: 8, r: 0, s: .8 } };
 const adjDefault = k => CQ_ADJ[k] ? { k, ...CQ_ADJ[k] } : k === 'crown' ? { k, x: 27, y: -5, r: -27, s: 1 } : { k, x: 91, y: 4, r: 0, s: 1 };
 const adjOk = (e, k) => typeof k === 'string' && !!COS_IMG[k] && (CQ[k] ? CQ[k][1] === 'top' && cqOf(e).includes(k) : k === 'crown' ? roleOf(e) === 'OWNER' : /^bow:/.test(k) && bowsOf(e).includes(k.slice(4)));
 const adjClean = (e, l) => (Array.isArray(l) ? l : []).filter(o => o && adjOk(e, o.k)).slice(0, ADJ_MAX).map(o => { const d = adjDefault(o.k); return { k: o.k, x: adjNum(o.x, -40, 140, d.x), y: adjNum(o.y, -40, 140, d.y), r: adjNum(o.r, -180, 180, d.r), s: adjNum(o.s, .4, 3, d.s) }; });
