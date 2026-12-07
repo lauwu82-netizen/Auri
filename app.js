@@ -354,7 +354,7 @@ const COS_IMG = {
   'cq:corazones': 'https://i.postimg.cc/9F3t3jgR/Photoroom-20261105-171355.png', 'cq:vichy': 'https://i.postimg.cc/PrtJv3CG/Photoroom-20261105-171440.png', 'cq:perlas': 'https://i.postimg.cc/3NfsRxyh/Photoroom-20261105-171507.png',
   'cq:bombones': 'https://i.postimg.cc/4yR1RqZX/Photoroom-20261113-193803.png', 'cq:enamorado': 'https://i.postimg.cc/Yq3zTdsD/Photoroom-20261113-193819.png', 'cq:encaje': 'https://i.postimg.cc/fRMdDSLc/Photoroom-20261114-205052.png',
   'cq:rosas': 'https://i.postimg.cc/65bDrnvc/IMG-3344.png', 'cq:corazondark': 'https://i.postimg.cc/kGnkcysf/IMG-3343.png', 'cq:collardark': 'https://i.postimg.cc/W1QCKVS6/IMG-3345.png',
-  'cq:orquidea': 'https://i.postimg.cc/LX02Q45t/file-00000000b3f081f6b569c5abb98fc95c.png', 'cq:luna': 'https://i.postimg.cc/6pNwmm66/file-00000000127c81f699f24449f55eecd3.png', 'cq:origen': 'https://i.postimg.cc/NMLwXhD4/file-00000000cab881f6ac6bdce023e390b8.png'
+  'cq:orquidea': 'cos/orquidea.png', 'cq:luna': 'cos/luna.png', 'cq:origen': 'cos/origen.png'
 };
 const AURI_LOGO = 'https://i.postimg.cc/PxD8ksW5/Photoroom-20261108-192124.png';
 const cosOne = (k, c = '') => COS_IMG[k] ? `<img${c ? ` class="${c}"` : ''} src="${esc(COS_IMG[k])}" alt="" referrerpolicy="no-referrer" decoding="async">` : '';
