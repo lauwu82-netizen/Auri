@@ -84,9 +84,20 @@ async function persist(URL_: string, H: Record<string, string>, src: string, pat
 }
 const nameIn = (name: string, text: string) => name.trim().length > 1 && new RegExp('(^|[^\\p{L}\\p{N}])' + name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}\\p{N}])', 'iu').test(text);
 const firstUrl = (o: unknown): string => Array.isArray(o) ? String(o[0] || '') : typeof o === 'string' ? o : '';
+/** Estilo del mundo de la historia: se deduce del título, etiquetas, sinopsis y capítulo, para que los fondos no sean «una escuela cualquiera» sino la de ESTA historia. */
+const STYLE_HINTS: Array<[RegExp, string]> = [
+  [/g[oó]tic|gothic|dark academia|academia oscura|victorian|victorian[oa]|vampir|catedral|g[aá]rgola|sud?ario|vitral|ventanales? g[oó]ticos?/i, 'gothic dark academia architecture, pointed arches, carved stone walls, tall gothic windows with stained glass, dark polished wood, candlelight, drifting fog, moody muted purple and grey tones, old-world Victorian atmosphere'],
+  [/cyberpunk|ne[oó]n|distop|futurist|sci-?fi|ciencia ficci[oó]n|nave espacial/i, 'futuristic cyberpunk setting, neon lights, glowing holograms, sleek metal and glass, rainy night atmosphere'],
+  [/medieval|castillo|reino|fantas[ií]a|dragon|drag[oó]n|magia|hechicer|elfo|espada/i, 'medieval fantasy setting, stone castle, torches, banners, rustic wood and iron'],
+  [/pueblo|campo|granja|rural|cottagecore/i, 'cozy countryside setting, warm natural light, wood and stone, plants'],
+  [/kawaii|pastel|escuela normal|instituto|colegio|preparatoria|secundaria|bachillerato/i, 'bright modern Japanese school, clean hallways, large windows, soft daylight'],
+];
+function styleHint(text: string): string {
+  const hit = STYLE_HINTS.find(([re]) => re.test(text)); return hit ? hit[1] : '';
+}
 /** Crea UN fondo (sin personas). Por defecto Flux Schnell (oficial, barato, 16:9); VN_BG_MODEL puede cambiarlo. Devuelve la URL temporal de Replicate. */
-async function genBgUrl(env: Env, TOKEN: string, scene: string): Promise<string> {
-  const model = env.VN_BG_MODEL || 'black-forest-labs/flux-schnell', inside = /interior|inside|indoor|dentro|classroom|hallway|library|bedroom|kitchen|living-room|office|hospital|church|cafe|workshop/i.test(scene) && !/exterior|outside|outdoor|courtyard|campus|street/i.test(scene), outside = /exterior|outside|outdoor|courtyard|campus|street|park|garden|beach|forest|rooftop/i.test(scene), where = inside ? 'indoors, the inside of the room with walls, ceiling, windows and furniture, NOT the building exterior' : outside ? 'outdoors, exterior view' : '', prompt = `anime visual novel background, ${scene}, ${where ? where + ', ' : ''}no people, soft light, detailed, wide scene, no text`;
+async function genBgUrl(env: Env, TOKEN: string, scene: string, style = ''): Promise<string> {
+  const model = env.VN_BG_MODEL || 'black-forest-labs/flux-schnell', inside = /interior|inside|indoor|dentro|classroom|hallway|library|bedroom|kitchen|living-room|office|hospital|church|cafe|workshop/i.test(scene) && !/exterior|outside|outdoor|courtyard|campus|street/i.test(scene), outside = /exterior|outside|outdoor|courtyard|campus|street|park|garden|beach|forest|rooftop/i.test(scene), where = inside ? 'indoors, the inside of the room with walls, ceiling, windows and furniture, NOT the building exterior' : outside ? 'outdoors, exterior view' : '', prompt = `anime visual novel background, ${scene}, ${style ? style + ', ' : ''}${where ? where + ', ' : ''}no people, detailed, wide scene, no text`;
   const input = /flux/i.test(model) ? { prompt, aspect_ratio: '16:9', num_outputs: 1, output_format: 'jpg' } : { prompt, negative_prompt: 'people, characters, text, watermark', width: 1024, height: 576 };
   return firstUrl(await replicate(model, input, TOKEN, 2));
 }
@@ -115,7 +126,7 @@ Reglas:
 - No omitas texto: cada palabra del capítulo debe estar en algún tramo "t", incluida la narración entre los diálogos (la narración lleva "who":"").
 - "emo" es la emoción de quien habla (o del personaje principal del tramo). Deduce la emoción por el tono, el diálogo y el contexto aunque el texto no la diga con palabras (p. ej. quien cuenta que lo pasó mal está triste).
 - "stage" son los personajes visibles: aparecen cuando llegan o hablan y se van cuando se retiran. Si la escena no menciona a nadie, "stage" es [].
-- "place" describe el LUGAR EXACTO donde están los personajes en ese momento, en inglés, minúsculas con guiones, máximo 55 caracteres. Indica SIEMPRE si están dentro o fuera: termina con "interior" o "exterior" seguido de la hora (day, evening o night). Si el texto dice que están DENTRO de un edificio (entran, están en un salón, en un pasillo, en una biblioteca…), usa "interior" y la estancia concreta (p. ej. "university-classroom-interior-day", "school-hallway-interior-evening"); si están en el patio, la calle o el campus, usa "exterior" (p. ej. "university-courtyard-exterior-day"). No uses el nombre del edificio solo: "university" sin estancia muestra la fachada. Repite el mismo valor mientras no cambien de lugar.
+- "place" describe el LUGAR EXACTO donde están los personajes en ese momento, en inglés, minúsculas con guiones, máximo 55 caracteres. Indica SIEMPRE si están dentro o fuera: termina con "interior" o "exterior" seguido de la hora (day, evening o night). Si el texto dice que están DENTRO de un edificio (entran, están en un salón, en un pasillo, en una biblioteca…), usa "interior" y la estancia concreta (p. ej. "university-classroom-interior-day", "school-hallway-interior-evening"); si están en el patio, la calle o el campus, usa "exterior" (p. ej. "university-courtyard-exterior-day"). No uses el nombre del edificio solo: "university" sin estancia muestra la fachada. Repite el mismo valor mientras no cambien de lugar. Si el texto deja claro el ESTILO del lugar (gótico, victoriano, moderno, medieval, futurista…), ponlo en el nombre (p. ej. "gothic-university-hallway-interior-day", no solo "school-hallway…").
 - "TN" es el protagonista (la persona que lee); en el texto puede aparecer como TN, tn, Tn, T/N o [TN]: es el mismo y en "who" y "stage" se escribe exactamente TN.
 - Los bloques que empiezan con :: no son texto: ignóralos.
 Responde SOLO con un arreglo JSON: [{"t":"…","who":"","emo":"neutral","stage":[],"place":"…"}]
@@ -305,7 +316,7 @@ async function run(req: Request, env: Env): Promise<Response> {
     return rs;
   }
   const cid = String(body.chapter_id || ''); if (!/^[0-9a-f-]{36}$/i.test(cid)) return json({ error: 'chapter_id' }, 400);
-  const cr = await fetch(`${URL_}/rest/v1/chapters?id=eq.${cid}&select=id,story_id,title,text,status,stories(owner,mature)`, { headers: H });
+  const cr = await fetch(`${URL_}/rest/v1/chapters?id=eq.${cid}&select=id,story_id,title,text,status,stories(owner,mature,title,synopsis,tags,genre)`, { headers: H });
   const ch = cr.ok ? (await cr.json())[0] : null; if (!ch) return json({ error: 'not_found' }, 404);
   if (ch.status !== 'approved' && ch.stories?.owner !== user.id) return json({ error: 'forbidden' }, 403);      // solo capítulos publicados (o los tuyos)
   const hash = await sha256Hex('v2\n' + (ch.title || '') + '\n' + (ch.text || ''));
@@ -328,7 +339,7 @@ async function run(req: Request, env: Env): Promise<Response> {
     const have = (await cachedAssets())[pk]; if (have) return json({ url: have, cached: true });
     const stop = await budget(); if (stop) return stop;
     try {
-      const u = await genBgUrl(env, TOKEN, pl.replace(/-/g, ' '));
+      const st0 = ch.stories || {}, u = await genBgUrl(env, TOKEN, pl.replace(/-/g, ' '), styleHint([ch.title, st0.title, st0.synopsis, (st0.tags || []).join(' '), String(ch.text || '').slice(0, 6000)].join(' ')));
       if (!u) return json({ failed: true, why: 'sin imagen' });
       await spend('background', num('VN_COST_BG', 0.004), pl);
       const pu = await persist(URL_, H, u, `ai/bg/${String(cid).slice(0, 8)}-${hash.slice(0, 12)}-${pk}`);
