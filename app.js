@@ -6147,6 +6147,7 @@ function editProfileView() {
     ${isOwner() || u.petF || ['cupida', 'cupido', 'diablillo', 'pinguino'].some(k => hasItem(S.user, 'pet:' + k)) ? `<button type="button" class="ep-row" data-act="pets"><span><b>${t('Mascota 8-bit')}</b><small>${PETS[u.pet] ? t(PETS[u.pet][0]) : t('Ninguna')}</small></span><i aria-hidden="true">›</i></button>` : ''}
     <h3 class="ep-h">${EPI.shield}<span>${t('Privacidad')}</span></h3>
     <div class="ep-card ep-sw">${sw('showOnline', cfg('showOnline') !== false, 'Mostrar conexión', 'Un punto verde junto a tu nombre cuando estás conectada o conectado.')}${sw('hideLists', !!u.hideLists, 'Ocultar mis listas', 'Nadie más ve quién te sigue ni a quién sigues. Los números siguen visibles.')}${sw('showReading', !!u.showReading, 'Mostrar lo que leo', 'En tu perfil aparece el libro que estás leyendo ahora (solo libros públicos y no +18). Está apagado por defecto.')}</div>
+${isOwner() ? `<h3 class="ep-h">${EPI.spark}<span>Herramientas de la Owner</span></h3><a class="ep-row" href="#/desk" data-dir="next"><span><b>Auri Desk</b><small>Tus ideas, bugs y tareas. Solo tú lo ves.</small></span><i aria-hidden="true">›</i></a>` : ''}
 ${isOwner() ? `<h3 class="ep-h">${EPI.spark}<span>${t('Pruebas de Auri')}</span></h3><button type="button" class="ep-row" data-act="isle-test" data-id="sleep"><span><b>${t('Reproducir: Auri dormido')}</b><small>${t('Solo para ti. No espera los 3 días.')}</small></span><i aria-hidden="true">›</i></button><button type="button" class="ep-row" data-act="isle-test" data-id="dizzy"><span><b>${t('Reproducir: Auri mareado')}</b><small>${t('Ojos de espiral.')}</small></span><i aria-hidden="true">›</i></button><a class="ep-row" href="#/aispend" data-dir="next"><span><b>${t('Gasto de IA')}</b><small>${t('Cuánto cuesta la novela visual por capítulo.')}</small></span><i aria-hidden="true">›</i></a>` : ''}
     <div class="ep-actions"><button type="submit" class="button ep-save-b">${t('Guardar')}</button><a class="button secondary" href="#/profile" data-dir="prev">${t('Cancelar')}</a></div>
   </form></main>`;
@@ -7008,6 +7009,7 @@ function render() {
   else if (a === 'gift') app.innerHTML = shell('', giftView());
   else if (a === 'stats') app.innerHTML = shell('', statsView());
   else if (a === 'aispend') { app.innerHTML = shell('', aiSpendView()); aiSpendLoad(); }
+  else if (a === 'desk' && typeof deskView === 'function') { app.innerHTML = shell('', deskView(b)); deskLoad(); }          // Auri Desk (solo la Owner; ver desk.js)
   else if (a === 'messages') app.innerHTML = b ? dmView(b) : shell('', dmView(''));
   else if (a === 'shop') app.innerHTML = shell('/shop', shopView(b, c));
   else if (a === 'news') app.innerHTML = shell('/news', newsView(b));

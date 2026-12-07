@@ -6,7 +6,7 @@ let bad = 0;
 const fail = m => { console.error('✗ ' + m); bad++; };
 const ok = m => console.log('✓ ' + m);
 
-for (const f of ['app.js', 'i18n.js']) {
+for (const f of ['app.js', 'i18n.js', 'desk.js']) {
   try { cp.execFileSync(process.execPath, ['--check', path.join(root, f)], { stdio: 'pipe' }); ok('Sintaxis ' + f); }
   catch (e) { fail('Error de sintaxis en ' + f + '\n' + String(e.stderr || e)); }
 }
