@@ -8535,9 +8535,11 @@ function vnMock(text, names, rawParas) {
     p = p.replace(/^::[crj] /, '');
     let prefix = ''; for (const [n] of rx) { const m = new RegExp('^' + vnEsc(n) + '\\s*:\\s*(.+)$', 'is').exec(p); if (m) { prefix = n; p = m[1]; break; } }
     const dash = /^\s*[—–]/.test(p) || /^-\s/.test(p);
+    // «—Sí, hoy —Sky cerró el delineador—. ¿Problema?»: un tramo que empieza con el nombre de alguien y sigue con un verbo es narración, no diálogo
+    const narrStart = sg => rx.some(([n]) => { const m = new RegExp('^' + vnEsc(n) + '(?![\\p{L}])\\s+(\\S)', 'iu').exec(sg); return !!m && m[1] === m[1].toLowerCase() && m[1] !== m[1].toUpperCase(); });
     if (prefix || dash) {
       const parts = prefix ? [p] : p.replace(/^\s*[—–-]\s*/, '').split(/\s*[—–]\s*|\s+-\s+/), segs = [];
-      parts.forEach((sg, k) => { sg = sg.trim(); if (!sg) return; const asSpeech = prefix || k % 2 === 0 || /^[¿¡A-ZÁÉÍÓÚÑ«“"]/.test(sg); segs.push({ sg: asSpeech ? sg.replace(/^[.,;:]\s*/, '') : sg, speech: !!asSpeech }); });
+      parts.forEach((sg, k) => { sg = sg.trim(); if (!sg) return; const asSpeech = prefix || k % 2 === 0 || (/^[¿¡A-ZÁÉÍÓÚÑ«“"]/.test(sg) && !narrStart(sg)); segs.push({ sg: asSpeech ? sg.replace(/^[.,;:]\s*/, '') : sg, speech: !!asSpeech }); });
       const tags = segs.filter(x => !x.speech).map(x => x.sg), tagNames = has(tags.join(' ')), inSpeech = has(segs.filter(x => x.speech).map(x => x.sg).join(' '));
       const who = prefix || pick(tagNames, inSpeech), tagEmo = emoOf(tags.join(' '));
       if (who) enter(who);
