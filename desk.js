@@ -191,7 +191,7 @@
     else body = sec ? listView(sec) : homeView(n);
     return `<main class="page dk"><a class="dk-back" href="#/profile/edit" data-dir="prev">‹ Volver</a>
       <header class="dk-top"><h1>Auri Desk</h1><p>Tu espacio privado para ideas, bugs, tareas y textos legales. Solo tú lo ves.</p></header>
-      ${tabs(sec, n)}${body}</main>
+      ${sec === 'legal' ? '' : `<button type="button" class="dk-focusbtn" data-dk="focus"><b>Tareas</b><span>${openCount() ? openCount() + ' por hacer · los bugs primero' : 'Nada por hacer'}</span><i aria-hidden="true">›</i></button>`}${tabs(sec, n)}${body}</main>
       ${sec === 'legal' ? '' : '<button type="button" class="dk-fab" data-dk="quick"><span aria-hidden="true">+</span> Captura rápida</button>'}`;
   }
 
@@ -332,6 +332,43 @@
     if (await patch(id, { [f]: v }, true)) { toastD('Guardado'); repaint(); }
   });
 
+
+  /* ---------- MODO TAREAS: una tarea por pantalla, bugs primero ---------- */
+  const FO = { ids: [], i: 0, done: 0 };
+  const foQueue = () => { const pr = ['critica', 'alta', 'media', 'baja']; return (DK.rows || []).filter(x => x.status === 'pendiente' || x.status === 'proceso').sort((a, b) => ((b.kind === 'bug') - (a.kind === 'bug')) || (pr.indexOf(a.prio) - pr.indexOf(b.prio)) || String(a.created_at).localeCompare(String(b.created_at))).map(x => x.id); };
+  const openCount = () => (DK.rows || []).filter(x => x.status === 'pendiente' || x.status === 'proceso').length;
+  async function foStart() {
+    if (DK.rows == null) await load(true);
+    FO.ids = foQueue(); FO.i = 0; FO.done = 0; foShow();
+  }
+  function foShow() {
+    const id = FO.ids[FO.i], x = id && byId(id), tot = FO.ids.length;
+    if (!x) {
+      sheet(`<div class="dk-sh-top"><h2>Tareas</h2><button type="button" class="dk-x" data-dk="close" aria-label="Cerrar">✕</button></div>
+        <div class="dk-empty"><b>${tot ? 'Llegaste al final de la lista' : 'No tienes tareas por hacer'}</b><p>${FO.done ? 'Terminaste ' + FO.done + (FO.done === 1 ? ' tarea' : ' tareas') + ' en esta tanda.' : 'Cuando guardes algo con Captura rápida, aparecerá aquí.'}</p></div>
+        <button type="button" class="dk-big" data-dk="close">Volver a Auri Desk</button>`, 'tall focus'); repaint(); return;
+    }
+    const prev = $1('#dk-sheet .dk-sheet'), y = 0;
+    const links = (x.links || []).map(l => `<a class="dk-flink" href="${E(l.url)}" target="_blank" rel="noopener noreferrer">${E(l.label || l.url)}</a>`).join('');
+    const tags = (x.tags || []).map(g => `<span class="dk-tag">#${E(g)}</span>`).join('');
+    const done = x.status === 'completada';
+    const m = sheet(`<div class="dk-sh-top"><h2>Tarea ${FO.i + 1} de ${tot}</h2><button type="button" class="dk-x" data-dk="close" aria-label="Cerrar">✕</button></div>
+      <div id="fo-img" data-id="${x.id}" class="fo-img"></div>
+      <div class="dk-meta">${kindChip(x.kind)}${x.prio === 'critica' ? '<span class="dk-pr crit">Crítica</span>' : x.prio === 'alta' ? '<span class="dk-pr">Alta</span>' : ''}${x.cat ? `<span class="dk-cat">${E(x.cat)}</span>` : ''}${x.status === 'proceso' ? '<span class="dk-cat">En proceso</span>' : ''}</div>
+      <h3 class="fo-t">${E(x.title || 'Sin título')}</h3>
+      ${x.body ? `<p class="fo-b">${E(x.body)}</p>` : ''}
+      ${tags ? `<div class="dk-foot">${tags}</div>` : ''}${links ? `<div class="fo-links">${links}</div>` : ''}
+      <div class="fo-nav"><button type="button" class="dk-mini" data-dk="foprev"${FO.i ? '' : ' disabled'}>‹ Anterior</button><button type="button" class="dk-mini" data-dk="fofull" data-id="${x.id}">Abrir ficha</button><button type="button" class="dk-mini" data-dk="fonext">Saltar ›</button></div>
+      <div class="fo-bar"><button type="button" class="dk-big" data-dk="fodone" data-id="${x.id}"${done ? ' disabled' : ''}>${done ? 'Ya está terminada' : '✓ Terminado'}</button></div>`, 'tall focus');
+    attList(x.id).then(async list => { const urls = await signAll(list), box = $1('#fo-img'); if (box && box.dataset.id === x.id) box.innerHTML = list.length ? attHTML(list, urls).replace(/<button type="button" class="dk-attx"[^>]*>.*?<\/button>/g, '') : ''; });
+  }
+  Object.assign(ACT, {
+    focus: () => foStart(),
+    foprev: () => { if (FO.i > 0) { FO.i--; foShow(); } },
+    fonext: () => { FO.i++; foShow(); },
+    fodone: el => { const id = el.dataset.id; FO.done++; FO.i++; setStatus(id, 'completada', 'Terminada ✓').then(() => foShow()); },
+    fofull: el => { const id = el.dataset.id; closeSheet(); ficha(id); },
+  });
 
   /* ---------- LEGALES (parte 4) ---------- */
   const LST = [['sin_redactar', 'Sin redactar', '#B8B3D6'], ['borrador', 'Borrador', '#FBBF24'], ['pendiente_revision', 'Pendiente de revisión', '#F59E0B'], ['enviado', 'Enviado a la abogada', '#60A5FA'], ['con_observaciones', 'Con observaciones', '#F472B6'], ['cambios_realizados', 'Cambios realizados', '#8B5CF6'], ['aprobado', 'Aprobado por la abogada', '#34D399'], ['descartado', 'Descartado', '#6B6890']];

@@ -5747,3 +5747,12 @@ body.dk-lock{overflow:hidden}
 .lg-ok{background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:#BFF3DD;border-radius:12px;padding:10px 12px;margin:10px 0}
 .lg-chk{display:flex;gap:8px;align-items:flex-start;margin:12px 0;color:var(--su);font-size:14px}.lg-chk input{margin-top:3px}
 .lg-ver{background:var(--nav);border-radius:12px;padding:8px 12px;margin:6px 0}.lg-ver summary{cursor:pointer;color:var(--ti);font-weight:700;font-size:14px}
+/* Auri Desk · modo Tareas */
+.dk-focusbtn{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 2px;padding:14px 16px;border-radius:16px;border:0;background:var(--ac);color:#fff;font:inherit;text-align:left;cursor:pointer}
+.dk-focusbtn b{font-size:18px}.dk-focusbtn span{flex:1;font-size:13px;opacity:.9}.dk-focusbtn i{font-style:normal;font-size:24px}
+.focus .fo-img{display:flex;flex-direction:column;gap:10px;margin:8px 0 12px}.focus .fo-img .dk-atts{display:flex;flex-direction:column;gap:10px}
+.focus .fo-img .dk-thumb{display:block;width:100%;padding:0;border:0;background:none;border-radius:14px;overflow:hidden}.focus .fo-img .dk-thumb img{width:100%;max-height:60vh;object-fit:contain;background:#0f0c20;display:block}
+.fo-t{font-size:22px;line-height:1.25;margin:10px 0 6px;color:#fff;overflow-wrap:anywhere}.fo-b{white-space:pre-wrap;color:var(--su);font-size:15.5px;line-height:1.55;margin:0 0 10px;overflow-wrap:anywhere}
+.fo-links{display:flex;flex-direction:column;gap:6px;margin:8px 0}.dk-flink{color:var(--ti);overflow-wrap:anywhere;font-weight:600}
+.fo-nav{display:flex;justify-content:space-between;gap:8px;margin:14px 0 8px}.fo-nav .dk-mini:disabled{opacity:.4}
+.fo-bar{position:sticky;bottom:0;padding:10px 0 4px;background:linear-gradient(transparent,var(--bg) 35%)}.fo-bar .dk-big:disabled{opacity:.5}
