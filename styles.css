@@ -5756,3 +5756,13 @@ body.dk-lock{overflow:hidden}
 .fo-links{display:flex;flex-direction:column;gap:6px;margin:8px 0}.dk-flink{color:var(--ti);overflow-wrap:anywhere;font-weight:600}
 .fo-nav{display:flex;justify-content:space-between;gap:8px;margin:14px 0 8px}.fo-nav .dk-mini:disabled{opacity:.4}
 .fo-bar{position:sticky;bottom:0;padding:10px 0 4px;background:linear-gradient(transparent,var(--bg) 35%)}.fo-bar .dk-big:disabled{opacity:.5}
+/* Auri Desk · Actividad e Inicio */
+.ac-day{font-size:13px;letter-spacing:.04em;text-transform:capitalize;color:var(--ti);margin:18px 0 6px}
+.ac-row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--nav);border:0;border-radius:14px;padding:11px 12px;margin:0 0 6px;color:#fff;font:inherit;cursor:pointer}
+.ac-ic{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:#8B5CF6}.ac-ic.nuevo{background:#60A5FA}.ac-ic.nota{background:#FBBF24}.ac-ic.abogada{background:#F472B6}.ac-ic.estado{background:#34D399}
+.ac-tx{flex:1;min-width:0;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}.ac-tx small{display:block;color:var(--su);font-size:12px;margin-top:3px}
+.ac-bars{display:flex;flex-direction:column;gap:8px;background:var(--nav);border-radius:16px;padding:12px 14px}
+.ac-b{display:grid;grid-template-columns:110px 1fr 28px;gap:10px;align-items:center;font-size:13.5px;color:var(--su)}.ac-b i{display:block;height:10px;border-radius:99px;background:#2a2550;overflow:hidden}.ac-b u{display:block;height:100%;border-radius:99px}.ac-b b{color:#fff;text-align:right}
+.ac-wk{grid-template-columns:1fr 1fr}.ac-lg{display:block;text-decoration:none}.ac-lg small{display:block;color:var(--su);font-size:12.5px;margin-top:4px}
+.ac-more{display:inline-block;margin:14px 0 80px;text-decoration:none}
+.ac-lg span,.ac-lg b{display:block}.ac-lg b{font-size:26px;margin:2px 0}

@@ -143,7 +143,7 @@
   }
   const tabs = (sec, n) => {
     const t = (href, label, cnt, on) => `<a class="dk-tab${on ? ' on' : ''}" href="${href}" data-dir="next"${on ? ' aria-current="page"' : ''}>${label}${cnt != null ? `<b>${cnt}</b>` : ''}</a>`;
-    return `<nav class="dk-tabs" aria-label="Secciones de Auri Desk">${t('#/desk', 'Inicio', null, !sec)}${Object.entries(SECS).map(([k, v]) => t('#/desk/' + k, v[1], n[v[0]] || 0, sec === k)).join('')}${t('#/desk/legal', 'Legales', (LG.rows || []).length || null, sec === 'legal')}</nav>`;
+    return `<nav class="dk-tabs" aria-label="Secciones de Auri Desk">${t('#/desk', 'Inicio', null, !sec)}${Object.entries(SECS).map(([k, v]) => t('#/desk/' + k, v[1], n[v[0]] || 0, sec === k)).join('')}${t('#/desk/legal', 'Legales', (LG.rows || []).length || null, sec === 'legal')}${t('#/desk/act', 'Actividad', null, sec === 'act')}</nav>`;
   };
   const counts = () => { const n = {}; (DK.rows || []).forEach(x => { n[x.status] = (n[x.status] || 0) + 1; }); return n; };
   const weekAgo = () => Date.now() - 7 * 864e5;
@@ -159,7 +159,7 @@
     const recent = rows.filter(x => x.status === 'pendiente').slice(0, 5);
     const sec = (h, list) => list.length ? `<h2 class="dk-h">${h}</h2><div class="dk-list">${list.map(card).join('')}</div>` : '';
     return `<div class="dk-stats">${big('pend', 'Pendientes', n.pendiente || 0, bugs ? bugs + (bugs === 1 ? ' bug' : ' bugs') : '')}${big('proc', 'En proceso', n.proceso || 0, '')}${big('done', 'Completados', n.completada || 0, wk ? wk + ' esta semana' : '')}${big('arch', 'Archivados', n.archivada || 0, '')}</div>
-      ${sec('Para atender primero', urgent)}${sec('En lo que estás', doing)}${sec('Anotado hace poco', recent)}`;
+      ${sec('Para atender primero', urgent)}${sec('En lo que estás', doing)}${sec('Anotado hace poco', recent)}${homeExtra()}`;
   }
   function listRows(status) {
     const q = DK.q.trim().toLowerCase();
@@ -182,16 +182,17 @@
 
   function view(sec) {
     if (!isOwner()) return `<main class="page">${empty('Solo para la Owner', 'Esta pantalla no está disponible.')}</main>`;
-    sec = SECS[sec] || sec === 'legal' ? sec : '';
+    sec = SECS[sec] || sec === 'legal' || sec === 'act' ? sec : '';
     const n = counts();
     let body;
     if (sec === 'legal') body = legalView();
+    else if (sec === 'act') body = DK.err ? '<div class="dk-empty"><b>Falta preparar Auri Desk</b></div>' : actView();
     else if (DK.rows == null) body = '<p class="dk-sub">Cargando…</p>';
     else if (DK.err) body = `<div class="dk-empty"><b>${DK.err === 'net' ? 'No hay conexión' : 'Falta preparar Auri Desk'}</b><p>${DK.err === 'net' ? 'Revisa tu internet e inténtalo otra vez.' : 'Corre el SQL 118 en Supabase y vuelve a entrar.'}</p><button type="button" class="dk-mini" data-dk="reload">Reintentar</button></div>`;
     else body = sec ? listView(sec) : homeView(n);
     return `<main class="page dk"><a class="dk-back" href="#/profile/edit" data-dir="prev">‹ Volver</a>
       <header class="dk-top"><h1>Auri Desk</h1><p>Tu espacio privado para ideas, bugs, tareas y textos legales. Solo tú lo ves.</p></header>
-      ${sec === 'legal' ? '' : `<button type="button" class="dk-focusbtn" data-dk="focus"><b>Tareas</b><span>${openCount() ? openCount() + ' por hacer · los bugs primero' : 'Nada por hacer'}</span><i aria-hidden="true">›</i></button>`}${tabs(sec, n)}${body}</main>
+      ${sec === 'legal' || sec === 'act' ? '' : `<button type="button" class="dk-focusbtn" data-dk="focus"><b>Tareas</b><span>${openCount() ? openCount() + ' por hacer · los bugs primero' : 'Nada por hacer'}</span><i aria-hidden="true">›</i></button>`}${tabs(sec, n)}${body}</main>
       ${sec === 'legal' ? '' : '<button type="button" class="dk-fab" data-dk="quick"><span aria-hidden="true">+</span> Captura rápida</button>'}`;
   }
 
@@ -370,6 +371,46 @@
     fofull: el => { const id = el.dataset.id; closeSheet(); ficha(id); },
   });
 
+  /* ---------- ACTIVIDAD e INICIO (parte 5) ---------- */
+  const AC = { items: null, at: 0, loading: false, err: false };
+  async function loadAct(force) {
+    if (!isOwner() || AC.loading || (!force && AC.items && Date.now() - AC.at < 20000)) return;
+    AC.loading = true;
+    const [h, n] = await Promise.all([sbApi('/rest/v1/dev_task_history?select=*&order=at.desc&limit=150'), sbApi('/rest/v1/legal_notes?select=*&order=at.desc&limit=150')]);
+    AC.loading = false; AC.at = Date.now();
+    if (!h.ok && !n.ok) { AC.err = true; AC.items = AC.items || []; repaint(); return; }
+    AC.err = false;
+    const items = [];
+    (h.ok ? h.data : []).forEach(e => { const x = byId(e.task_id); if (!x) return; const t = '«' + (x.title || 'Sin título').slice(0, 70) + '»';
+      items.push({ at: e.at, ic: e.kind === 'note' ? 'nota' : e.kind === 'created' ? 'nuevo' : 'estado', t: e.kind === 'created' ? 'Creaste ' + t : e.kind === 'note' ? 'Nota en ' + t + ': ' + (e.text || '').slice(0, 120) : t + ': ' + (e.text || '').split(' > ').map(z => (statName[z] || z).toLowerCase()).join(' → '), go: 'open', id: e.task_id, src: 'Tareas' }); });
+    (n.ok ? n.data : []).forEach(e => { const d = lrow(e.slug); if (!d) return; const t = '«' + d.title.slice(0, 70) + '»';
+      items.push({ at: e.at, ic: e.kind === 'observacion' ? 'abogada' : e.kind === 'estado' ? 'estado' : 'nota', t: e.kind === 'observacion' ? 'Observación de la abogada en ' + t + ': ' + e.text.slice(0, 120) : e.kind === 'estado' ? t + ': ' + e.text.split(' > ').map(z => lst(z)[1].toLowerCase()).join(' → ') : 'Nota en ' + t + ': ' + e.text.slice(0, 120), go: 'lopen', id: e.slug, src: 'Legales' }); });
+    AC.items = items.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 200); repaint();
+  }
+  const dayLabel = iso => { const d = new Date(iso), t = new Date(), k = x => x.getFullYear() * 400 + x.getMonth() * 32 + x.getDate(), y = new Date(t.getTime() - 864e5); return k(d) === k(t) ? 'Hoy' : k(d) === k(y) ? 'Ayer' : d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' }); };
+  function actView() {
+    if (AC.items == null || DK.rows == null) return '<p class="dk-sub">Cargando…</p>';
+    let h = `<h2 class="dk-h">Actividad</h2><p class="dk-sub">Lo último que ha pasado en tus tareas y en Legales, de lo más nuevo a lo más viejo.</p>`;
+    if (AC.err) return h + '<div class="dk-empty"><b>No se pudo cargar</b><p>Revisa tu conexión e inténtalo de nuevo.</p><button type="button" class="dk-mini" data-dk="areload">Reintentar</button></div>';
+    if (!AC.items.length) return h + '<div class="dk-empty"><b>Todavía no hay actividad</b><p>Aquí aparecerá cada tarea creada, terminada o con notas, y los cambios en Legales.</p></div>';
+    let last = '';
+    AC.items.forEach(e => { const dl = dayLabel(e.at); if (dl !== last) { h += `<h3 class="ac-day">${E(dl)}</h3>`; last = dl; }
+      h += `<button type="button" class="ac-row" data-dk="${e.go === 'open' ? 'aopen' : 'lopen'}" ${e.go === 'open' ? 'data-id' : 'data-slug'}="${E(e.id)}"><span class="ac-ic ${e.ic}" aria-hidden="true"></span><span class="ac-tx">${E(e.t)}<small>${E(e.src)} · ${E(new Date(e.at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }))}</small></span></button>`; });
+    return h;
+  }
+  function homeExtra() {
+    const rows = DK.rows || [], wk = weekAgo(), open = rows.filter(x => x.status === 'pendiente' || x.status === 'proceso');
+    const cr = rows.filter(x => new Date(x.created_at).getTime() > wk).length, dn = rows.filter(x => x.done_at && new Date(x.done_at).getTime() > wk).length;
+    const byK = KINDS.map(k => [k, open.filter(x => x.kind === k[0]).length]).filter(a => a[1]);
+    const mx = Math.max(1, ...byK.map(a => a[1]));
+    const bars = byK.length ? `<h2 class="dk-h">Por hacer, por tipo</h2><div class="ac-bars">${byK.map(([k, c]) => `<div class="ac-b"><span>${E(k[1])}</span><i><u style="width:${c / mx * 100}%;background:${k[2]}"></u></i><b>${c}</b></div>`).join('')}</div>` : '';
+    const lg = LG.rows && LG.rows.length ? (() => { const a = LG.rows.filter(x => x.status !== 'descartado'), ap = a.filter(x => x.status === 'aprobado').length, rev = a.filter(x => ['pendiente_revision', 'enviado', 'con_observaciones', 'cambios_realizados'].includes(x.status)).length, sin = a.filter(x => x.status === 'sin_redactar').length;
+      return `<a class="dk-stat ac-lg" href="#/desk/legal" data-dir="next"><span>Legales</span><b>${ap} de ${a.length}</b><small>aprobados por la abogada · ${rev} en revisión · ${sin} sin redactar</small></a>`; })() : '';
+    return `<h2 class="dk-h">Esta semana</h2><div class="dk-stats ac-wk"><div class="dk-stat"><b>${cr}</b><span>Anotadas</span></div><div class="dk-stat"><b>${dn}</b><span>Terminadas</span></div></div>${bars}${lg ? '<h2 class="dk-h">Legales</h2>' + lg : ''}
+      <a class="dk-mini ac-more" href="#/desk/act" data-dir="next">Ver toda la actividad ›</a>`;
+  }
+  Object.assign(ACT, { aopen: el => ficha(el.dataset.id), areload: () => { AC.items = null; repaint(); loadAct(true); } });
+
   /* ---------- LEGALES (parte 4) ---------- */
   const LST = [['sin_redactar', 'Sin redactar', '#B8B3D6'], ['borrador', 'Borrador', '#FBBF24'], ['pendiente_revision', 'Pendiente de revisión', '#F59E0B'], ['enviado', 'Enviado a la abogada', '#60A5FA'], ['con_observaciones', 'Con observaciones', '#F472B6'], ['cambios_realizados', 'Cambios realizados', '#8B5CF6'], ['aprobado', 'Aprobado por la abogada', '#34D399'], ['descartado', 'Descartado', '#6B6890']];
   const LGRP = [['para_abogada', 'Borradores pendientes para la abogada', 'Textos redactados que ella aún tiene que revisar o responder.'], ['edicion', 'Edición de artículos', 'Textos que ella ya revisó y en los que se aplicaron sus comentarios; falta que confirme.'], ['en_app', 'Ya en la app, sin revisión legal formal', 'Lo que hoy ven las personas dentro de Auri. Sigue siendo borrador.'], ['por_redactar', 'Por redactar', 'Lo que está planeado y aún no tiene texto.'], ['apoyo', 'Apoyo y contexto', 'Glosario, preguntas y listas de trabajo.']];
@@ -534,5 +575,5 @@
   document.addEventListener('input', ev => { if (ev.target && ev.target.id === 'lg-q') { LG.q = ev.target.value; paintLegal(); } });
   document.addEventListener('change', ev => { const e = ev.target; if (!e) return; if (e.id === 'lg-cat') { LG.cat = e.value; paintLegal(); } else if (e.id === 'lg-jur') { LG.jur = e.value; paintLegal(); } });
 
-  window.deskView = view; window.deskLoad = () => { if (/^#\/desk\/legal/.test(location.hash)) loadLegal(); else load(); };
+  window.deskView = view; window.deskLoad = () => { const h = location.hash; if (/^#\/desk\/legal/.test(h)) loadLegal(); else if (/^#\/desk\/act/.test(h)) load().then(() => loadLegal()).then(() => loadAct()); else { load(); loadLegal(); } };
 })();
