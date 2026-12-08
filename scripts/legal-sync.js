@@ -20,7 +20,7 @@ on conflict (slug) do update set title=excluded.title,cat=excluded.cat,grp=exclu
  status=case when public.legal_docs.file_status is distinct from excluded.file_status then excluded.status else public.legal_docs.status end,
  approved_at=case when public.legal_docs.file_status is distinct from excluded.file_status then excluded.approved_at else public.legal_docs.approved_at end,
  approved_by=case when public.legal_docs.file_status is distinct from excluded.file_status then excluded.approved_by else public.legal_docs.approved_by end,
- grp=excluded.grp, file_status=excluded.file_status;`).join('\n');
+ file_status=excluded.file_status;`).join('\n');
 (async () => {
   console.log(docs.length + ' documentos leídos');
   if (process.argv.includes('--dry')) { fs.writeFileSync(process.env.OUT || '/dev/stdout', sql); return; }
