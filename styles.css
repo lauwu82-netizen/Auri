@@ -5770,3 +5770,5 @@ body.dk-lock{overflow:hidden}
 .rp-tx{margin:6px 0;color:#fff;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .rp-acts{display:flex;gap:8px;margin-top:10px}.rp-acts .dk-mini.ok{background:var(--ac);color:#fff;border-color:var(--ac)}
 .rp-ban b{font-size:22px}
+/* La sinopsis respeta los saltos de línea (punto y aparte, líneas en blanco) */
+.detail-syn,.mod-syn,.sw-syn{white-space:pre-line;overflow-wrap:anywhere}
