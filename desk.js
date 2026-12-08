@@ -181,7 +181,7 @@
   function listView(sec) {
     const [, title, hint] = SECS[sec];
     return `<h2 class="dk-h">${title}</h2><p class="dk-sub">${hint}</p>
-      <input id="dk-q" class="dk-search" type="search" placeholder="Buscar en ${title.toLowerCase()}…" value="${E(DK.q)}" aria-label="Buscar">
+      ${sec === 'pend' || sec === 'proc' ? '<button type="button" class="dk-mini" data-dk="copylist" style="margin:0 0 10px">Copiar lista para Claude</button>' : ''}<input id="dk-q" class="dk-search" type="search" placeholder="Buscar en ${title.toLowerCase()}…" value="${E(DK.q)}" aria-label="Buscar">
       <div class="dk-chips" id="dk-kinds">${chipsKinds()}</div><div class="dk-list" id="dk-list">${listHTML(sec)}</div>`;
   }
   const chipsKinds = () => `<button type="button" class="dk-chip${DK.kind ? '' : ' on'}" data-dk="fk" data-v="">Todos</button>` + KINDS.map(k => `<button type="button" class="dk-chip${DK.kind === k[0] ? ' on' : ''}" data-dk="fk" data-v="${k[0]}">${k[1]}</button>`).join('') + `<button type="button" class="dk-chip${DK.withAtt ? ' on' : ''}" data-dk="fa">Con adjuntos</button>`;
@@ -466,6 +466,17 @@
       <a class="dk-mini ac-more" href="#/desk/act" data-dir="next">Ver toda la actividad ›</a>`;
   }
   Object.assign(ACT, { aopen: el => ficha(el.dataset.id), areload: () => { AC.items = null; repaint(); loadAct(true); } });
+
+  /* ---------- copiar la lista para pasársela a Claude ---------- */
+  function listText() {
+    const ids = foQueue(), pr = { critica: 'crítica', alta: 'alta', media: 'media', baja: 'baja' };
+    return 'TAREAS DE AURI DESK (' + ids.length + ', bugs primero)\n\n' + ids.map((id, i) => { const x = byId(id);
+      return (i + 1) + '. [' + kindOf(x.kind)[1] + ' · prioridad ' + (pr[x.prio] || x.prio) + (x.cat ? ' · ' + x.cat : '') + (x.status === 'proceso' ? ' · en proceso' : '') + '] ' + x.title + (x.body ? '\n   ' + x.body.replace(/\n/g, '\n   ') : '') + ((x.links || []).length ? '\n   Enlaces: ' + x.links.map(l => l.url).join(' ') : '') + (DK.att[x.id] ? '\n   (tiene ' + DK.att[x.id] + ' adjunto(s): mándame la captura)' : '') + ((x.report_imgs || []).length ? '\n   (reporte de usuaria con ' + x.report_imgs.length + ' captura(s))' : '') + (x.report_screen ? '\n   Pantalla: ' + x.report_screen : ''); }).join('\n\n');
+  }
+  Object.assign(ACT, { copylist: () => {
+    const tx = listText(), m = sheet(`<div class="dk-sh-top"><h2>Lista para Claude</h2><button type="button" class="dk-x" data-dk="close" aria-label="Cerrar">✕</button></div><p class="dk-sub">Toca <em>Copiar</em> y pégalo en el chat. Las capturas no van en el texto: mándalas aparte.</p><textarea id="dk-cp" class="dk-ta" rows="12" readonly>${E(tx)}</textarea><button type="button" class="dk-big" data-dk="copyok">Copiar</button>`, 'tall');
+    $1('#dk-cp', m).addEventListener('focus', ev => ev.target.select());
+  }, copyok: async () => { const ta = $1('#dk-cp'); try { await navigator.clipboard.writeText(ta.value); toastD('Copiado'); } catch (e) { ta.focus(); ta.select(); try { document.execCommand('copy'); toastD('Copiado'); } catch (e2) { toastD('Selecciona el texto y cópialo'); } } } });
 
   /* ---------- LEGALES (parte 4) ---------- */
   const LST = [['sin_redactar', 'Sin redactar', '#B8B3D6'], ['borrador', 'Borrador', '#FBBF24'], ['pendiente_revision', 'Pendiente de revisión', '#F59E0B'], ['enviado', 'Enviado a la abogada', '#60A5FA'], ['con_observaciones', 'Con observaciones', '#F472B6'], ['cambios_realizados', 'Cambios realizados', '#8B5CF6'], ['aprobado', 'Aprobado por la abogada', '#34D399'], ['descartado', 'Descartado', '#6B6890']];
