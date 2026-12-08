@@ -8959,10 +8959,26 @@ function vnrDraw() {
     if (!c) { c = document.createElement('div'); c.className = 'vnr-ch'; c.dataset.n = n; c.innerHTML = '<div class="vnr-fig"></div>'; stage.appendChild(c); }
     c.classList.toggle('on', n === pg.focus); c.style.left = (xs[k] + a.x) + '%';
     const fig = c.firstChild; fig.style.transform = `translateY(${a.y}%) scale(${a.s})`;
-    const cur = fig.dataset.src || ''; if (cur !== src) { fig.dataset.src = src; fig.innerHTML = src ? `<img src="${esc(src)}" alt="${esc(n)}" draggable="false">` : `<span class="vnr-ini">${esc([...n][0].toUpperCase())}</span>`; }
+    const cur = fig.dataset.src || ''; if (cur !== src) { fig.dataset.src = src; fig.innerHTML = src ? `<img src="${esc(src)}" alt="${esc(n)}" draggable="false">` : `<span class="vnr-ini">${esc([...n][0].toUpperCase())}</span>`; const im = fig.querySelector('img'); if (im) im.addEventListener('load', () => vnrLay(stage)); }
   });
+  vnrLay(stage);
   who.textContent = pg.who || ''; who.hidden = !pg.who; tx.textContent = pg.text; vnCapNote(pg);
 }
+/** Reparte a los personajes en escena según lo que miden de verdad, para que uno no tape a otro: espacio parejo entre ellos y,
+    si no caben, los achica un poco a todos (el ajuste manual de cada uno se suma después). */
+function vnrLay(stage) {
+  try {
+    if (!VNR || !stage) return; const W = stage.clientWidth; if (!W) return;
+    const items = VNR.order.map(n => [...stage.children].find(c => c.dataset && c.dataset.n === n)).filter(c => c && c.clientHeight);
+    if (items.length < 2) { items.forEach(c => { const a = vnrAdjOf(c.dataset.n); c.style.left = (50 + a.x) + '%'; c.firstChild.style.transform = `translateY(${a.y}%) scale(${a.s})`; }); return; }
+    const ws = items.map(c => { const im = c.querySelector('img'), a = vnrAdjOf(c.dataset.n), asp = im && im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : .6;
+      return { c, a, w: Math.max(40, Math.min(asp * c.clientHeight, c.clientWidth)) * a.s }; });
+    const sum = ws.reduce((t, o) => t + o.w, 0), f = sum > W * .96 ? W * .96 / sum : 1, gap = Math.max(0, (W - sum * f) / (ws.length + 1));
+    let x = gap;
+    ws.forEach(o => { const w = o.w * f; o.c.style.left = ((x + w / 2) / W * 100 + o.a.x) + '%'; o.c.firstChild.style.transform = `translateY(${o.a.y}%) scale(${o.a.s * f})`; x += w + gap; });
+  } catch (e) { /* si algo falla, queda la posición de siempre */ }
+}
+window.addEventListener('resize', () => { const st = document.querySelector('.vnr-stage'); if (st) vnrLay(st); });
 /** Ajustar a mano (lectora): posición, bajada y tamaño de cada personaje; se guarda solo en este dispositivo */
 function vnrAdjust(el) {
   const p = el.querySelector('.vnr-adj'); if (!p.hidden) { p.hidden = true; return; }
