@@ -8973,9 +8973,10 @@ function vnrLay(stage) {
     if (items.length < 2) { items.forEach(c => { const a = vnrAdjOf(c.dataset.n); c.style.left = (50 + a.x) + '%'; c.firstChild.style.transform = `translateY(${a.y}%) scale(${a.s})`; }); return; }
     const ws = items.map(c => { const im = c.querySelector('img'), a = vnrAdjOf(c.dataset.n), asp = im && im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : .6;
       return { c, a, w: Math.max(40, Math.min(asp * c.clientHeight, c.clientWidth)) * a.s }; });
-    const sum = ws.reduce((t, o) => t + o.w, 0), f = sum > W * .96 ? W * .96 / sum : 1, gap = Math.max(0, (W - sum * f) / (ws.length + 1));
-    let x = gap;
-    ws.forEach(o => { const w = o.w * f; o.c.style.left = ((x + w / 2) / W * 100 + o.a.x) + '%'; o.c.firstChild.style.transform = `translateY(${o.a.y}%) scale(${o.a.s * f})`; x += w + gap; });
+    const k = ws.length, sum = ws.reduce((t, o) => t + o.w, 0), maxSum = W * .96 + .1 * (k - 1) * sum / k, f = sum > maxSum ? maxSum / sum : 1, tot = sum * f;   // se permite rozarse un poquito (10 %) antes de achicarlos más
+    if (tot <= W * .96) { const gap = (W - tot) / (k + 1); let x = gap; ws.forEach(o => { const w = o.w * f; o.c.style.left = ((x + w / 2) / W * 100 + o.a.x) + '%'; o.c.firstChild.style.transform = `translateY(${o.a.y}%) scale(${o.a.s * f})`; x += w + gap; }); return; }
+    const lo = W * .02 + ws[0].w * f / 2, hi = W * .98 - ws[k - 1].w * f / 2;                  // no caben sin rozarse: centros parejos de borde a borde
+    ws.forEach((o, i) => { o.c.style.left = ((lo + i * (hi - lo) / (k - 1)) / W * 100 + o.a.x) + '%'; o.c.firstChild.style.transform = `translateY(${o.a.y}%) scale(${o.a.s * f})`; });
   } catch (e) { /* si algo falla, queda la posición de siempre */ }
 }
 window.addEventListener('resize', () => { const st = document.querySelector('.vnr-stage'); if (st) vnrLay(st); });
