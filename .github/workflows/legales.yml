@@ -1,0 +1,15 @@
+# Pasa los textos de la carpeta legal/ a Auri Desk (Supabase) cada vez que cambian
+name: Sincronizar legales
+on:
+  push:
+    branches: [main]
+    paths: ['legal/**', 'scripts/legal-sync.js']
+  workflow_dispatch:
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/legal-sync.js
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

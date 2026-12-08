@@ -143,7 +143,7 @@
   }
   const tabs = (sec, n) => {
     const t = (href, label, cnt, on) => `<a class="dk-tab${on ? ' on' : ''}" href="${href}" data-dir="next"${on ? ' aria-current="page"' : ''}>${label}${cnt != null ? `<b>${cnt}</b>` : ''}</a>`;
-    return `<nav class="dk-tabs" aria-label="Secciones de Auri Desk">${t('#/desk', 'Inicio', null, !sec)}${Object.entries(SECS).map(([k, v]) => t('#/desk/' + k, v[1], n[v[0]] || 0, sec === k)).join('')}</nav>`;
+    return `<nav class="dk-tabs" aria-label="Secciones de Auri Desk">${t('#/desk', 'Inicio', null, !sec)}${Object.entries(SECS).map(([k, v]) => t('#/desk/' + k, v[1], n[v[0]] || 0, sec === k)).join('')}${t('#/desk/legal', 'Legales', (LG.rows || []).length || null, sec === 'legal')}</nav>`;
   };
   const counts = () => { const n = {}; (DK.rows || []).forEach(x => { n[x.status] = (n[x.status] || 0) + 1; }); return n; };
   const weekAgo = () => Date.now() - 7 * 864e5;
@@ -182,16 +182,17 @@
 
   function view(sec) {
     if (!isOwner()) return `<main class="page">${empty('Solo para la Owner', 'Esta pantalla no está disponible.')}</main>`;
-    sec = SECS[sec] ? sec : '';
+    sec = SECS[sec] || sec === 'legal' ? sec : '';
     const n = counts();
     let body;
-    if (DK.rows == null) body = '<p class="dk-sub">Cargando…</p>';
+    if (sec === 'legal') body = legalView();
+    else if (DK.rows == null) body = '<p class="dk-sub">Cargando…</p>';
     else if (DK.err) body = `<div class="dk-empty"><b>${DK.err === 'net' ? 'No hay conexión' : 'Falta preparar Auri Desk'}</b><p>${DK.err === 'net' ? 'Revisa tu internet e inténtalo otra vez.' : 'Corre el SQL 118 en Supabase y vuelve a entrar.'}</p><button type="button" class="dk-mini" data-dk="reload">Reintentar</button></div>`;
     else body = sec ? listView(sec) : homeView(n);
     return `<main class="page dk"><a class="dk-back" href="#/profile/edit" data-dir="prev">‹ Volver</a>
-      <header class="dk-top"><h1>Auri Desk</h1><p>Tu espacio privado para ideas, bugs y tareas. Solo tú lo ves.</p></header>
+      <header class="dk-top"><h1>Auri Desk</h1><p>Tu espacio privado para ideas, bugs, tareas y textos legales. Solo tú lo ves.</p></header>
       ${tabs(sec, n)}${body}</main>
-      <button type="button" class="dk-fab" data-dk="quick"><span aria-hidden="true">+</span> Captura rápida</button>`;
+      ${sec === 'legal' ? '' : '<button type="button" class="dk-fab" data-dk="quick"><span aria-hidden="true">+</span> Captura rápida</button>'}`;
   }
 
   /* ---------- ventanas (captura rápida y ficha) ---------- */
@@ -312,7 +313,7 @@
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && $1('#dk-sheet')) closeSheet();
     const c = ev.target && ev.target.classList && ev.target.classList.contains('dk-card');
-    if (c && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ACT.open(ev.target); }
+    if (c && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); const a = ACT[ev.target.dataset.dk]; if (a) a(ev.target); }
   });
   document.addEventListener('input', ev => { if (ev.target && ev.target.id === 'dk-q') { DK.q = ev.target.value; paintList(); } });
   document.addEventListener('change', async ev => {
@@ -331,5 +332,170 @@
     if (await patch(id, { [f]: v }, true)) { toastD('Guardado'); repaint(); }
   });
 
-  window.deskView = view; window.deskLoad = load;
+
+  /* ---------- LEGALES (parte 4) ---------- */
+  const LST = [['sin_redactar', 'Sin redactar', '#B8B3D6'], ['borrador', 'Borrador', '#FBBF24'], ['pendiente_revision', 'Pendiente de revisión', '#F59E0B'], ['enviado', 'Enviado a la abogada', '#60A5FA'], ['con_observaciones', 'Con observaciones', '#F472B6'], ['cambios_realizados', 'Cambios realizados', '#8B5CF6'], ['aprobado', 'Aprobado por la abogada', '#34D399'], ['descartado', 'Descartado', '#6B6890']];
+  const LGRP = [['para_abogada', 'Borradores pendientes para la abogada', 'Textos redactados que ella aún tiene que revisar o responder.'], ['edicion', 'Edición de artículos', 'Textos que ella ya revisó y en los que se aplicaron sus comentarios; falta que confirme.'], ['en_app', 'Ya en la app, sin revisión legal formal', 'Lo que hoy ven las personas dentro de Auri. Sigue siendo borrador.'], ['por_redactar', 'Por redactar', 'Lo que está planeado y aún no tiene texto.'], ['apoyo', 'Apoyo y contexto', 'Glosario, preguntas y listas de trabajo.']];
+  const JURS = ['Latinoamérica', 'Estados Unidos', 'Canadá', 'España'];
+  const lst = s => LST.find(x => x[0] === s) || LST[1];
+  const LG = { rows: null, err: '', at: 0, loading: false, q: '', st: '', cat: '', jur: '', tab: 'resumen', det: {} };
+  const lrow = s => (LG.rows || []).find(x => x.slug === s);
+  async function loadLegal(force) {
+    if (!isOwner() || LG.loading || (!force && LG.rows && Date.now() - LG.at < 20000)) return;
+    LG.loading = true;
+    const r = await sbApi('/rest/v1/legal_docs?select=*&order=ord.asc&limit=500');
+    LG.loading = false; LG.at = Date.now();
+    if (r.ok && Array.isArray(r.data)) { LG.rows = r.data; LG.err = ''; } else { LG.rows = LG.rows || []; LG.err = r.net ? 'net' : 'sql'; }
+    repaint();
+  }
+  async function lpatch(slug, ch) {
+    const row = lrow(slug); if (!row) return false;
+    const old = {}; Object.keys(ch).forEach(k => { old[k] = row[k]; }); Object.assign(row, ch);
+    const r = await sbApi('/rest/v1/legal_docs?slug=eq.' + encodeURIComponent(slug), { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: ch });
+    if (r.ok && Array.isArray(r.data) && r.data[0]) { Object.assign(row, r.data[0]); return true; }
+    Object.assign(row, old); toastD(r.net ? 'No hay conexión. No se guardó el cambio.' : 'No se pudo guardar el cambio.'); return false;
+  }
+  async function ldet(slug) {
+    const [n, v] = await Promise.all([sbApi('/rest/v1/legal_notes?slug=eq.' + encodeURIComponent(slug) + '&select=*&order=at.desc&limit=300'), sbApi('/rest/v1/legal_versions?slug=eq.' + encodeURIComponent(slug) + '&select=id,version,at,body&order=at.desc&limit=30')]);
+    LG.det[slug] = { notes: n.ok && Array.isArray(n.data) ? n.data : [], vers: v.ok && Array.isArray(v.data) ? v.data : [] };
+    return LG.det[slug];
+  }
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const dDay = s => { if (!s) return ''; try { return new Date(s + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return s; } };
+  const inl = s => E(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(?!\s)(.+?)\*/g, '<i>$1</i>');
+  function mdHTML(src) {                                  // markdown sencillo: títulos, listas, tablas, citas y negritas
+    const L = String(src || '').split('\n'); let o = '', i = 0;
+    const list = () => { const ord = /^\d+\.\s/.test(L[i]), tag = ord ? 'ol' : 'ul'; let h = '<' + tag + '>'; while (i < L.length && (ord ? /^\d+\.\s/.test(L[i]) : /^[-*]\s/.test(L[i]))) { h += '<li>' + inl(L[i].replace(ord ? /^\d+\.\s/ : /^[-*]\s/, '')) + '</li>'; i++; } return h + '</' + tag + '>'; };
+    while (i < L.length) {
+      const l = L[i];
+      if (!l.trim()) { i++; continue; }
+      let m;
+      if ((m = l.match(/^(#{1,6})\s+(.*)$/))) { o += '<h4 class="lg-h' + Math.min(m[1].length, 4) + '">' + inl(m[2]) + '</h4>'; i++; }
+      else if (/^[-*]\s/.test(l) || /^\d+\.\s/.test(l)) o += list();
+      else if (/^>/.test(l)) { let q = []; while (i < L.length && /^>/.test(L[i])) { q.push(L[i].replace(/^>\s?/, '')); i++; } o += '<blockquote>' + q.map(inl).join('<br>') + '</blockquote>'; }
+      else if (/^\|/.test(l)) { const rows = []; while (i < L.length && /^\|/.test(L[i])) { rows.push(L[i]); i++; } const cells = r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim()); const body = rows.filter(r => !/^\|[\s:|-]+\|?$/.test(r)); o += '<div class="lg-tw"><table>' + body.map((r, k) => '<tr>' + cells(r).map(c => (k ? '<td>' : '<th>') + inl(c) + (k ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</table></div>'; }
+      else { let p = []; while (i < L.length && L[i].trim() && !/^(#{1,6}\s|[-*]\s|\d+\.\s|>|\|)/.test(L[i])) { p.push(L[i]); i++; } o += '<p>' + p.map(inl).join('<br>') + '</p>'; }
+    }
+    return o || '<p class="dk-sub small">Nada escrito todavía.</p>';
+  }
+  const stChip = s => { const [, l, c] = lst(s); return `<span class="dk-kind" style="--k:${c}">${E(l)}</span>`; };
+  function lprogress(rows) {
+    const act = rows.filter(x => x.status !== 'descartado'), n = act.length || 1;
+    const ap = act.filter(x => x.status === 'aprobado').length, by = s => act.filter(x => x.status === s).length;
+    const sin = by('sin_redactar'), rev = act.filter(x => ['pendiente_revision', 'enviado', 'con_observaciones', 'cambios_realizados'].includes(x.status)).length, bor = by('borrador');
+    const seg = (c, k) => k ? `<i style="width:${k / n * 100}%;background:${c}"></i>` : '';
+    return `<div class="lg-prog"><div class="lg-pt"><b>${ap}</b> de ${act.length} aprobados por la abogada</div>
+      <div class="lg-bar" role="img" aria-label="${ap} aprobados, ${rev} en revisión, ${bor} borradores, ${sin} sin redactar">${seg('#34D399', ap)}${seg('#8B5CF6', rev)}${seg('#FBBF24', bor)}${seg('#4B4770', sin)}</div>
+      <div class="lg-leg"><span><i style="background:#34D399"></i>Aprobados ${ap}</span><span><i style="background:#8B5CF6"></i>En revisión con la abogada ${rev}</span><span><i style="background:#FBBF24"></i>Borrador ${bor}</span><span><i style="background:#4B4770"></i>Sin redactar ${sin}</span></div>
+      <p class="dk-sub small">Redactado no es lo mismo que aprobado: solo cuenta como aprobado lo que registres con nombre y fecha de la abogada.</p></div>`;
+  }
+  function lfiltered() {
+    const q = LG.q.trim().toLowerCase();
+    return (LG.rows || []).filter(x => (!LG.st || x.status === LG.st) && (!LG.cat || x.cat === LG.cat) && (!LG.jur || (x.jur || '').includes(LG.jur) || (x.jur_pending || '').includes(LG.jur)) && (!q || [x.title, x.summary, x.cat, x.body].join(' ').toLowerCase().includes(q)));
+  }
+  function lcard(x) {
+    const miss = (x.gaps || '').split('\n').filter(l => /^[-*]/.test(l)).length;
+    const jur = x.jur ? `<span class="dk-date">Aplica: ${E(x.jur)}</span>` : '<span class="dk-date">Jurisdicción sin definir</span>';
+    const pend = x.jur_pending ? `<span class="dk-date">· Falta: ${E(x.jur_pending)}</span>` : '';
+    return `<div class="dk-card lg-card" data-dk="lopen" data-slug="${E(x.slug)}" tabindex="0" role="button"><div class="dk-main"><div class="dk-meta">${stChip(x.status)}${x.cat ? `<span class="dk-cat">${E(x.cat)}</span>` : ''}${x.version ? `<span class="dk-cat">${E(x.version)}</span>` : ''}</div>
+      <h3>${E(x.title)}</h3><p>${E(x.summary).slice(0, 150)}</p>
+      <div class="dk-foot">${jur}${pend}${miss ? `<span class="dk-date">· ${miss} por resolver</span>` : ''}${x.sent_at ? `<span class="dk-date">· Enviado ${E(dDay(x.sent_at))}</span>` : ''}${x.approved_at ? `<span class="dk-date">· Aprobado ${E(dDay(x.approved_at))}</span>` : ''}</div></div></div>`;
+  }
+  function llist() {
+    const rows = lfiltered(); if (!rows.length) return '<div class="dk-empty"><b>No hay resultados</b><p>Prueba con otra palabra o quita algún filtro.</p></div>';
+    return LGRP.map(([g, h, hint]) => { const r = rows.filter(x => x.grp === g); return r.length ? `<h2 class="dk-h">${h} <small>${r.length}</small></h2><p class="dk-sub small">${hint}</p><div class="dk-list">${r.map(lcard).join('')}</div>` : ''; }).join('');
+  }
+  function lchips() {
+    const cats = [...new Set((LG.rows || []).map(x => x.cat).filter(Boolean))].sort();
+    return `<div class="dk-chips" id="lg-st"><button type="button" class="dk-chip${LG.st ? '' : ' on'}" data-dk="lfs" data-v="">Todos</button>${LST.map(s => `<button type="button" class="dk-chip${LG.st === s[0] ? ' on' : ''}" data-dk="lfs" data-v="${s[0]}" style="--k:${s[2]}">${s[1]}</button>`).join('')}</div>
+      <div class="lg-sel"><select class="dk-in" id="lg-cat" aria-label="Categoría"><option value="">Todas las categorías</option>${cats.map(c => `<option${LG.cat === c ? ' selected' : ''}>${E(c)}</option>`).join('')}</select>
+      <select class="dk-in" id="lg-jur" aria-label="Jurisdicción"><option value="">Todas las jurisdicciones</option>${JURS.map(c => `<option${LG.jur === c ? ' selected' : ''}>${c}</option>`).join('')}</select></div>`;
+  }
+  function legalView() {
+    if (LG.rows == null) return '<p class="dk-sub">Cargando…</p>';
+    if (LG.err) return `<div class="dk-empty"><b>${LG.err === 'net' ? 'No hay conexión' : 'Falta preparar Legales'}</b><p>${LG.err === 'net' ? 'Revisa tu internet e inténtalo otra vez.' : 'Corre el SQL 120 en Supabase y vuelve a entrar.'}</p><button type="button" class="dk-mini" data-dk="lreload">Reintentar</button></div>`;
+    if (!LG.rows.length) return '<div class="dk-empty"><b>Todavía no hay documentos</b><p>El SQL 120 ya está, pero los textos aún no se sincronizan. Pídele a Claude que los sincronice.</p></div>';
+    return `<h2 class="dk-h">Legales</h2><p class="dk-sub">Todos los textos legales de Auri: lo que ya está en la app, los borradores para la abogada y lo que falta redactar.</p>
+      <div id="lg-prog">${lprogress(LG.rows)}</div><input id="lg-q" class="dk-search" type="search" placeholder="Buscar en legales…" value="${E(LG.q)}" aria-label="Buscar">${lchips()}<div id="lg-list">${llist()}</div>`;
+  }
+  const LTABS = [['resumen', 'Resumen'], ['texto', 'Texto'], ['app', 'En la app'], ['falta', 'Falta'], ['abogada', 'Abogada'], ['notas', 'Notas']];
+  function lficha(slug) {
+    const x = lrow(slug); if (!x) return;
+    const m = sheet(lfichaHTML(x), 'tall'); m.dataset.slug = slug;
+    ldet(slug).then(() => { if ($1('#dk-sheet') === m) lpane(slug); });
+  }
+  function lfichaHTML(x) {
+    return `<div class="dk-sh-top"><h2>${E(x.title)}</h2><button type="button" class="dk-x" data-dk="close" aria-label="Cerrar">✕</button></div>
+      <div class="dk-meta">${stChip(x.status)}${x.version ? `<span class="dk-cat">${E(x.version)}</span>` : ''}</div>
+      <nav class="dk-tabs lg-tabs" id="lg-tabs">${LTABS.map(t => `<button type="button" class="dk-tab${LG.tab === t[0] ? ' on' : ''}" data-dk="ltab" data-v="${t[0]}">${t[1]}</button>`).join('')}</nav><div id="lg-pane"></div>`;
+  }
+  function lpane(slug) {
+    const x = lrow(slug), p = $1('#lg-pane'); if (!x || !p) return; const d = LG.det[slug] || { notes: [], vers: [] }, t = LG.tab;
+    const tabs = $1('#lg-tabs'); if (tabs) tabs.innerHTML = LTABS.map(k => `<button type="button" class="dk-tab${t === k[0] ? ' on' : ''}" data-dk="ltab" data-v="${k[0]}">${k[1]}</button>`).join('');
+    let h = '';
+    if (t === 'resumen') {
+      const seg = LST.filter(s => s[0] !== 'aprobado').map(s => `<button type="button" class="dk-seg${x.status === s[0] ? ' on' : ''}" data-dk="lsetst" data-slug="${E(x.slug)}" data-v="${s[0]}">${s[1]}</button>`).join('');
+      h = `<p>${E(x.summary)}</p>
+        <div class="dk-lab">Estado</div><div class="dk-segs">${seg}</div>
+        ${x.status === 'aprobado' ? `<div class="lg-ok">Aprobado por <b>${E(x.approved_by || 'sin nombre')}</b>${x.approved_at ? ' el ' + E(dDay(x.approved_at)) : ''}.</div>` : `<button type="button" class="dk-big alt" data-dk="lapprove" data-slug="${E(x.slug)}">Registrar aprobación de la abogada</button><p class="dk-sub small">Solo úsalo cuando ella lo haya confirmado de verdad. Queda guardado quién y cuándo.</p>`}
+        <div class="dk-lab">Jurisdicción</div><p>Aplica: <b>${E(x.jur || 'sin definir')}</b>${x.jur_pending ? `<br>Falta revisar para: <b>${E(x.jur_pending)}</b>` : ''}</p>
+        <div class="dk-lab">Revisión</div><p>Revisora: ${E(x.reviewer || 'sin asignar')}<br>Enviado: ${x.sent_at ? E(dDay(x.sent_at)) : 'aún no'}<br>Categoría: ${E(x.cat)}<br>Última modificación: ${E(dLong(x.updated_at))}</p>`;
+    } else if (t === 'texto') h = `<p class="dk-sub small">Texto propuesto, tal como se escribió. Las observaciones de la abogada están aparte (pestaña Abogada).</p><div class="lg-md">${mdHTML(x.body)}</div>`;
+    else if (t === 'app') h = x.app_body ? `<p class="dk-sub small">Esto es lo que dice hoy la app (resumen del texto vigente).</p><div class="lg-md">${mdHTML(x.app_body)}</div>` : '<div class="dk-empty"><b>No está en la app todavía</b><p>Este texto aún no se muestra a las personas dentro de Auri.</p></div>';
+    else if (t === 'falta') h = `${x.changes_req ? `<div class="dk-lab">Cambios pedidos</div><div class="lg-md">${mdHTML(x.changes_req)}</div>` : ''}${x.changes_done ? `<div class="dk-lab">Cambios ya hechos</div><div class="lg-md">${mdHTML(x.changes_done)}</div>` : ''}<div class="dk-lab">Información que falta o decisiones abiertas</div>${x.gaps ? `<div class="lg-md">${mdHTML(x.gaps)}</div>` : '<p class="dk-sub small">No hay nada registrado como faltante.</p>'}`;
+    else if (t === 'abogada') {
+      const mine = d.notes.filter(n => n.kind === 'observacion');
+      h = `<div class="dk-lab">Comentarios registrados en el documento</div>${x.obs ? `<div class="lg-md">${mdHTML(x.obs)}</div>` : '<p class="dk-sub small">Aún no hay comentarios de la abogada sobre este texto.</p>'}
+        <div class="dk-lab">Observaciones que tú registraste</div>${mine.length ? mine.map(n => `<div class="dk-h-i note"><small>${E(dLong(n.at))}</small><div>${E(n.text)}</div></div>`).join('') : '<p class="dk-sub small">Ninguna todavía.</p>'}
+        <div class="dk-lab">Registrar observación de la abogada</div><div class="dk-addrow"><textarea id="lg-obs" class="dk-ta" rows="3" placeholder="Escribe lo que ella dijo, con sus palabras"></textarea><button type="button" class="dk-mini" data-dk="lobs" data-slug="${E(x.slug)}">Añadir</button></div>
+        <p class="dk-sub small">Se guarda aparte del texto original, con fecha. Si estaba enviado, pasa a «Con observaciones».</p>`;
+    } else {
+      const mine = d.notes.filter(n => n.kind !== 'observacion');
+      h = `<div class="dk-lab">Mis notas privadas</div><div class="dk-addrow"><textarea id="lg-nn" class="dk-ta" rows="2" placeholder="Una nota para ti"></textarea><button type="button" class="dk-mini" data-dk="lnote" data-slug="${E(x.slug)}">Añadir</button></div>
+        ${mine.length ? mine.map(n => `<div class="dk-h-i${n.kind === 'nota' ? ' note' : ''}"><small>${E(dLong(n.at))}</small><div>${n.kind === 'nota' ? E(n.text) : 'Estado: ' + n.text.split(' > ').map(s => lst(s)[1].toLowerCase()).join(' a ')}</div></div>`).join('') : '<p class="dk-sub small">Sin movimientos.</p>'}
+        <div class="dk-lab">Registro de cambios en el documento</div><div class="lg-md">${mdHTML(x.log)}</div>
+        <div class="dk-lab">Versiones anteriores del texto</div>${d.vers.length ? d.vers.map(v => `<details class="lg-ver"><summary>${E(v.version || 'versión')} · ${E(dLong(v.at))}</summary><div class="lg-md">${mdHTML(v.body)}</div></details>`).join('') : '<p class="dk-sub small">Todavía no hay versiones anteriores; se guardan solas cuando el texto cambia.</p>'}`;
+    }
+    p.innerHTML = h;
+  }
+  async function lsetStatus(slug, st) {
+    const x = lrow(slug); if (!x || x.status === st) return;
+    const ch = { status: st }; if (x.status === 'aprobado') { ch.approved_at = null; ch.approved_by = ''; } if (st === 'enviado' && !x.sent_at) ch.sent_at = today();
+    if (await lpatch(slug, ch)) { await ldet(slug); const m = $1('#dk-sheet'); if (m && m.dataset.slug === slug) { $1('.dk-sheet', m).innerHTML = lfichaHTML(x); lpane(slug); } repaint(); toastD('Estado actualizado'); }
+  }
+  function lapprove(slug) {
+    const x = lrow(slug), box = $1('#lg-pane'); if (!x || !box) return;
+    box.innerHTML = `<div class="dk-lab">Quién aprobó</div><input id="lg-ab" class="dk-in" value="${E(x.reviewer)}" placeholder="Nombre de la abogada"><div class="dk-lab">Fecha en que lo aprobó</div><input id="lg-ad" class="dk-in" type="date" value="${today()}">
+      <label class="lg-chk"><input type="checkbox" id="lg-ac"> Confirmo que la abogada aprobó esta versión del texto</label><button type="button" class="dk-big" data-dk="lapprove2" data-slug="${E(slug)}">Guardar aprobación</button><button type="button" class="dk-mini" data-dk="ltab" data-v="resumen">Cancelar</button>`;
+  }
+  Object.assign(ACT, {
+    lopen: el => lficha(el.dataset.slug),
+    lreload: () => { LG.err = ''; LG.rows = null; repaint(); loadLegal(true); },
+    lfs: el => { LG.st = el.dataset.v || ''; const v = $1('#lg-st'); if (v) v.outerHTML = lchips().split('<div class="lg-sel">')[0]; paintLegal(); },
+    ltab: el => { LG.tab = el.dataset.v; const m = $1('#dk-sheet'); if (m && m.dataset.slug) lpane(m.dataset.slug); },
+    lsetst: el => lsetStatus(el.dataset.slug, el.dataset.v),
+    lapprove: el => lapprove(el.dataset.slug),
+    lapprove2: async el => {
+      const by = ($1('#lg-ab').value || '').trim(), dt = $1('#lg-ad').value;
+      if (!by || !dt) { toastD('Escribe el nombre y la fecha.'); return; } if (!$1('#lg-ac').checked) { toastD('Marca la casilla de confirmación.'); return; }
+      const s = el.dataset.slug; if (await lpatch(s, { status: 'aprobado', approved_by: by, approved_at: dt, reviewer: by })) { await ldet(s); const m = $1('#dk-sheet'); if (m) { $1('.dk-sheet', m).innerHTML = lfichaHTML(lrow(s)); LG.tab = 'resumen'; lpane(s); } repaint(); snack('Aprobación registrada'); }
+    },
+    lobs: async el => {
+      const t = ($1('#lg-obs').value || '').trim(); if (!t) return; const s = el.dataset.slug;
+      const r = await sbApi('/rest/v1/legal_notes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { slug: s, kind: 'observacion', text: t } });
+      if (!r.ok) { toastD('No se pudo guardar.'); return; }
+      const x = lrow(s); if (x && ['enviado', 'pendiente_revision'].includes(x.status)) await lpatch(s, { status: 'con_observaciones' });
+      await ldet(s); const m = $1('#dk-sheet'); if (m) { $1('.dk-sheet', m).innerHTML = lfichaHTML(lrow(s)); lpane(s); } repaint(); toastD('Observación registrada');
+    },
+    lnote: async el => {
+      const t = ($1('#lg-nn').value || '').trim(); if (!t) return; const s = el.dataset.slug;
+      const r = await sbApi('/rest/v1/legal_notes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { slug: s, kind: 'nota', text: t } });
+      if (!r.ok) { toastD('No se pudo guardar la nota.'); return; } await ldet(s); lpane(s);
+    },
+  });
+  function paintLegal() { const l = $1('#lg-list'); if (l) l.innerHTML = llist(); }
+  document.addEventListener('input', ev => { if (ev.target && ev.target.id === 'lg-q') { LG.q = ev.target.value; paintLegal(); } });
+  document.addEventListener('change', ev => { const e = ev.target; if (!e) return; if (e.id === 'lg-cat') { LG.cat = e.value; paintLegal(); } else if (e.id === 'lg-jur') { LG.jur = e.value; paintLegal(); } });
+
+  window.deskView = view; window.deskLoad = () => { if (/^#\/desk\/legal/.test(location.hash)) loadLegal(); else load(); };
 })();

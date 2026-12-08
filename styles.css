@@ -5732,3 +5732,18 @@ body.dk-lock{overflow:hidden}
 .dk-view{align-items:center;background:rgba(5,4,14,.9)}.dk-vbox{width:min(900px,100%);max-height:100vh;display:flex;flex-direction:column;gap:8px;padding:12px;box-sizing:border-box}
 .dk-vbar{display:flex;align-items:center;gap:14px;color:#ECE8FF;font-weight:700;font-size:14px}.dk-vbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dk-vbar a{color:#B38CFF}.dk-vbar button{width:36px;height:36px;border-radius:50%;border:0;background:#2a2552;color:#fff;cursor:pointer}
 .dk-vbox img{max-width:100%;max-height:calc(100vh - 90px);object-fit:contain;border-radius:12px;align-self:center}
+/* Auri Desk · Legales */
+.lg-prog{background:var(--nav);border-radius:16px;padding:14px;margin:10px 0 12px}
+.lg-pt{font-size:15px;color:var(--su)}.lg-pt b{font-size:28px;color:var(--ti);margin-right:4px}
+.lg-bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#2a2550;margin:10px 0}.lg-bar i{display:block;height:100%}
+.lg-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--su)}.lg-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.lg-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 6px}@media(max-width:420px){.lg-sel{grid-template-columns:1fr}}
+.lg-card h3{margin:6px 0 4px}.dk-h small{font-size:12px;background:rgba(139,92,246,.22);color:var(--ti);border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.lg-tabs{margin:10px -4px 6px;padding:2px 4px 6px}.lg-tabs .dk-tab{border:0;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.lg-md{font-size:14.5px;line-height:1.55;color:var(--su);overflow-wrap:anywhere}.lg-md p{margin:.5em 0}.lg-md ul,.lg-md ol{padding-left:1.3em;margin:.5em 0}.lg-md li{margin:.35em 0}.lg-md b{color:#fff}
+.lg-md blockquote{margin:.6em 0;padding:8px 12px;border-left:3px solid var(--ac);background:rgba(139,92,246,.1);border-radius:0 10px 10px 0}
+.lg-md .lg-h1,.lg-md .lg-h2{font-size:17px;color:var(--ti);margin:1em 0 .3em}.lg-md .lg-h3,.lg-md .lg-h4{font-size:15px;color:#fff;margin:.9em 0 .3em}
+.lg-tw{overflow-x:auto;margin:.6em 0}.lg-tw table{border-collapse:collapse;font-size:13px;min-width:100%}.lg-tw th,.lg-tw td{border:1px solid #2f2a56;padding:6px 8px;text-align:left;vertical-align:top}.lg-tw th{background:#221d44;color:#fff}
+.lg-ok{background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:#BFF3DD;border-radius:12px;padding:10px 12px;margin:10px 0}
+.lg-chk{display:flex;gap:8px;align-items:flex-start;margin:12px 0;color:var(--su);font-size:14px}.lg-chk input{margin-top:3px}
+.lg-ver{background:var(--nav);border-radius:12px;padding:8px 12px;margin:6px 0}.lg-ver summary{cursor:pointer;color:var(--ti);font-weight:700;font-size:14px}
