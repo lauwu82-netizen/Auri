@@ -8,6 +8,7 @@
 
 /* 1. UTILIDADES --------------------------------------------------- */
 const $ = (s, r = document) => r.querySelector(s);
+const fmtTx = s => esc(s).replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '<b>$1</b>').replace(/\*(?=\S)([^*\n]+?)(?<=\S)\*/g, '<i>$1</i>');   // **negrita** y *cursiva* en sinopsis y biografía
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => new Date().toISOString().slice(0, 10);
 /** Etiquetas: se escriben con # (#romance lento #magia). Se guardan sin el # y se muestran con él */
@@ -2413,7 +2414,7 @@ function swCard(s, k) {
 function swInfo(s) { return `<b>${esc(s.title || t('Sin título'))}</b><span>${esc(s.author || '')}</span>`; }
 function swPanel(s) {
   const tg = tagsOf(s).slice(0, 5).map(x => `<span class="sw-tag">#${esc(x)}</span>`).join('');
-  return `${tg ? `<div class="sw-tags">${tg}</div>` : ''}<p class="sw-syn">${s.synopsis ? esc(s.synopsis) : t('Sin sinopsis aún.')}</p><a class="button secondary sm sw-more" href="#/story/${esc(s.id)}">${t('Ver libro completo')}</a>`;
+  return `${tg ? `<div class="sw-tags">${tg}</div>` : ''}<p class="sw-syn">${s.synopsis ? fmtTx(s.synopsis) : t('Sin sinopsis aún.')}</p><a class="button secondary sm sw-more" href="#/story/${esc(s.id)}">${t('Ver libro completo')}</a>`;
 }
 function swipeView() {
   const cur = SWP.map.get(SWP.ids[SWP.i]);
@@ -4737,7 +4738,7 @@ function storyDetail(s, mine) {
   ${vnReadBtn(s, next)}
   <div class="act-wrap"><div class="row-btns act"><div class="act-i"><button type="button" class="ic-btn like-btn ${likes(s.id).includes(S.user) ? 'on' : ''}" data-act="like" data-id="${esc(s.id)}" aria-pressed="${likes(s.id).includes(S.user)}" aria-label="${esc(likes(s.id).includes(S.user) ? t('Quitar me gusta') : t('Me gusta'))}" title="${esc(t('Me gusta'))}">${HEART}</button><small>${t('Like')}</small></div><div class="act-i"><button type="button" class="ic-btn fav-btn ${fav ? 'on' : ''}" data-act="fav" data-id="${esc(s.id)}" aria-pressed="${fav}" aria-label="${esc(fav ? t('En favoritos') : t('Favorito'))}" title="${esc(t('Favorito'))}"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93L12 2.8z"/></svg></button><small>${t('Favorito')}</small></div><div class="act-i"><button type="button" class="ic-btn lib-btn ${S.lib.includes(s.id) ? 'on' : ''}" data-act="lib-toggle" data-id="${esc(s.id)}" aria-pressed="${S.lib.includes(s.id)}" aria-label="${esc(S.lib.includes(s.id) ? t('En tu biblioteca') : t('Guardar en biblioteca'))}" title="${esc(t('Biblioteca'))}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/>${S.lib.includes(s.id) ? '<path d="M9.3 10l2 2 3.4-3.6"/>' : '<path d="M12 7v6M9 10h6"/>'}</svg></button><small>${t('Biblioteca')}</small></div>${shareBtn(s)}${mine ? `<div class="act-i"><a class="ic-btn edit-btn" href="#/write/${esc(s.id)}" aria-label="${esc(t('Editar'))}" title="${esc(t('Editar'))}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/><path d="m14.5 6.5 3 3"/></svg></a><small>${t('Editar')}</small></div>` : ''}</div><p class="act-cap">${t('Like')} · ${t('Favorito')} · ${t('Biblioteca')}${mine ? ' · ' + t('Editar') : ''}</p></div></div>
   ${s.vn || VNF[s.id] ? `<div class="vn-badge" role="note"><span class="vn-badge-ic" aria-hidden="true">✦</span><span><b>${t('Compatible con novela visual')}</b><small>${t('Léelo con personajes, fondos y reacciones')}</small></span></div>` : ''}
-  <p class="detail-syn">${esc(s.synopsis)}</p>
+  <p class="detail-syn">${fmtTx(s.synopsis)}</p>
   ${s.mature ? `<div class="adult-box"><span class="adult-badge">+18</span><div><b>${t('Contenido para adultos')}</b><small>${t('Esta historia es solo para mayores de 18 años.')}</small></div></div>` : ''}
   <div class="tags" style="justify-content:center">${tagChips(s.tags)}</div>
   ${warnsOf(s).length ? `<div class="warn-box"><b>${t('Avisos de contenido')}</b><div class="warn-list">${warnsOf(s).map(k => `<span class="warn-pill ${avoidWarns().includes(k) ? 'hit' : ''}">${esc(t(WARNS[k]))}</span>`).join('')}</div></div>` : ''}
@@ -4881,7 +4882,7 @@ function modBookView(id) {
   <section class="panel mod-book-head">${s.cover ? `<img class="book-thumb big" src="${esc(s.cover)}" alt="">` : '<span class="book-thumb big">📖</span>'}<div><h1 class="serif" style="margin:0 0 4px;font-size:22px">${esc(s.title)}</h1>
     <p class="story-meta">${t('por {a}', { a: esc(s.author) })}${s.mature ? ' · +18' : ''} · <a href="#/user/${encodeURIComponent(s.owner)}" data-dir="next" style="text-decoration:underline">${t('ver perfil')}</a></p><p class="story-meta">${esc(genreName(s.genre))} · ${esc(s.fandom)}</p>
     ${first ? `<span class="pill">${t('Historia nueva')}</span>` : ''}${cl ? ` <span class="pill claim">👀 ${t('{n} lo está revisando', { n: esc(cl.name || uName(cl.by)) })}</span>` : ''}</div></section>
-  ${first && s.synopsis ? `<p class="mod-syn">${esc(s.synopsis)}</p>` : ''}
+  ${first && s.synopsis ? `<p class="mod-syn">${fmtTx(s.synopsis)}</p>` : ''}
   ${modBookImgs(s)}
   <h3 style="margin:18px 0 8px">${t('Capítulos')}</h3><p class="helper" style="margin:0 0 10px">${t('Los marcados en amarillo llamaron la atención de la IA. Toca un capítulo en revisión para leerlo.')}</p><div class="mod-rows">${rows}</div></main>`;
 }
@@ -6026,7 +6027,7 @@ function rfLeft() {                                      // «quedan N min» en 
 function bioFit() {                                      // biografía larga: 3 líneas con «… Ver más» al final del texto; abierta: todo + «Ver menos»
   document.querySelectorAll('.pf-bio[data-full]').forEach(p => {
     const full = p.dataset.full, open = p.closest('.pf-bio-box').classList.contains('open');
-    const put = (txt, label) => { p.textContent = txt; if (label) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pf-bio-more'; b.dataset.act = 'bio-more'; b.textContent = t(label); p.appendChild(b); } };
+    const put = (txt, label) => { p.innerHTML = fmtTx(txt); if (label) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pf-bio-more'; b.dataset.act = 'bio-more'; b.textContent = t(label); p.appendChild(b); } };
     if (open) return put(full + ' ', 'Ver menos');
     const lh = parseFloat(getComputedStyle(p).lineHeight) || 22, max = lh * 3 + 3;
     put(full, ''); if (p.scrollHeight <= max) return;
@@ -6095,7 +6096,7 @@ const bioBlock = (e, u, own) => {                         // biografía: bloque 
   const b = String(u.bio || '').trim();
   if (!b) return own ? `<a class="pf-bio-add" href="#/profile/edit" data-dir="next">${t('Añadir una biografía')}</a>` : '';
   const long = b.length > 150 || (b.match(/\n/g) || []).length >= 3;
-  return `<section class="pf-bio-box" aria-label="${esc(t('Biografía'))}"><p class="pf-bio" ${long ? `data-full="${esc(b)}"` : ''}>${long ? '' : esc(b)}</p></section>`;
+  return `<section class="pf-bio-box" aria-label="${esc(t('Biografía'))}"><p class="pf-bio" ${long ? `data-full="${esc(b)}"` : ''}>${long ? '' : fmtTx(b)}</p></section>`;
 };
 function profileView() {
   const u = getUsers()[S.user] || {}, works = S.stories.filter(s => storyState(s) !== 'draft').map(s => ({ ...s, owner: S.user, author: u.name }));
