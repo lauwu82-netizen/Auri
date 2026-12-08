@@ -2974,6 +2974,10 @@ const fillTA = (text, ch) => { if (typeof text !== 'string') return text; const 
     return L === L.toUpperCase() ? sn.toLocaleUpperCase(LOC()) : L === L.toLowerCase() ? sn.toLocaleLowerCase(LOC()) : sn; }); };
 const fillHE = (text, ch) => fillHE0(fillTA(text, ch), ch);
 const fillHE0 = (text, ch) => { if (typeof text !== 'string') return text; const v = { hair: String((ch && ch.hair) || '').trim(), eyes: String((ch && ch.eyes) || '').trim() }; if (!v.hair && !v.eyes) return text;
+  // «tp» y «to» sueltos: en MAYÚSCULAS siempre; en minúsculas (español) solo en contexto, para no confundir «tp» = tampoco: «el pelo tp», «de tp», «los ojos to»
+  const lc = uiLang() === 'es';
+  if (v.hair) text = text.replace(/(^|[^\w/])TP(?![\w/])/g, (m, pre) => pre + v.hair).replace(lc ? /\b((?:pelo|cabello|cabellos|cabellera|melena|color|de|del|su|sus|tu|tus|mi|mis|con|el|la|los)\s+)tp(?![\w/])/gi : /$^/, (m, pre) => pre + v.hair);
+  if (v.eyes) text = text.replace(/(^|[^\w/])TO(?![\w/'’-])/g, (m, pre) => pre + v.eyes).replace(lc ? /(^|[^\p{L}\w/'’-])to(?![\p{L}\w/'’-])/gu : /$^/, (m, pre) => pre + v.eyes);
   return text.replace(HE_RE, (m, pre, bare, br) => { const tok = (bare || br).replace(/\s/g, ''), up = tok.toUpperCase(), k = HE_KEY[up];
     if (!k || !v[k]) return m; if (br && /^(TP|TO|HC|EC)$/i.test(tok) && tok !== up) return m;      // «(to)» en minúsculas es la palabra inglesa, no un marcador
     return (bare ? pre : '') + v[k]; }); };
