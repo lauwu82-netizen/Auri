@@ -4723,8 +4723,10 @@ function openShareQR(s) {
 /* Pantalla 1: portada, título, autoría, likes y sinopsis (sin el texto) */
 function storyDetail(s, mine) {
   const read = readList(s.id), fav = S.favs.includes(s.id), n = likes(s.id).length, first = s.chapters[0];
-  const lp = (S.pos || {})[s.id], at0 = lp && s.chapters.find(c => c.idx === lp.idx), at = at0 && !read.includes(at0.idx) ? at0 : null;   // si ya lo leíste, sigue con el primero sin leer
-  const next = at || s.chapters.find(c => !read.includes(c.idx)) || first, all = !at && s.chapters.every(c => read.includes(c.idx));
+  const lp = (S.pos || {})[s.id], at0 = lp && s.chapters.find(c => c.idx === lp.idx), at = at0 && !read.includes(at0.idx) ? at0 : null;
+  // continúa donde estabas: si ya leíste ese capítulo, sigue con el primer capítulo sin leer DESPUÉS de él (un capítulo nuevo); si no hay, te deja en él (no en el cap. 1)
+  const after = at0 ? s.chapters.slice(s.chapters.indexOf(at0) + 1).find(c => !read.includes(c.idx)) : null;
+  const next = at || after || (at0 && s.chapters.every(c => read.includes(c.idx)) ? at0 : s.chapters.find(c => !read.includes(c.idx)) || at0 || first), all = !at0 && !at && s.chapters.every(c => read.includes(c.idx));
   return `<main class="page story-layout"><div class="detail-top"><a class="button ghost" href="#/">${t('‹ Todas las historias')}</a>${mine ? `<button type="button" class="icon-btn" data-act="story-menu" data-id="${esc(s.id)}" aria-label="${esc(t('Más opciones'))}">⋯</button>` : ''}</div>
   <section class="detail">${sagaNav(s)}
   <div class="bk-hero${sagaVisible(s).length > 1 ? ' saga' : ''}"><div class="bk-cover">${sagaCovers(s)}</div>
