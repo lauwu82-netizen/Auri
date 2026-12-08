@@ -7,6 +7,7 @@
   const PRIOS = [['critica', 'Crítica'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']];
   const SECS = { pend: ['pendiente', 'Pendientes', 'Lo que todavía no empiezas.'], proc: ['proceso', 'En proceso', 'Lo que estás haciendo ahora.'], done: ['completada', 'Completados', 'Todo lo que ya terminaste.'], arch: ['archivada', 'Archivados', 'Lo descartado o que ya no necesita seguimiento.'] };
   const kindOf = k => KINDS.find(x => x[0] === k) || KINDS[6];
+  const RP = { rows: null, names: {} };
   const DK = { rows: null, err: '', at: 0, loading: false, q: '', kind: '', att: {}, withAtt: false };
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $1 = (s, r) => (r || document).querySelector(s);
@@ -25,6 +26,8 @@
     const r = await sbApi('/rest/v1/dev_tasks?select=*&order=created_at.desc&limit=2000');
     const ra = r.ok ? await sbApi('/rest/v1/dev_task_attachments?select=task_id&limit=5000') : null;
     if (ra && ra.ok && Array.isArray(ra.data)) { DK.att = {}; ra.data.forEach(a => { DK.att[a.task_id] = (DK.att[a.task_id] || 0) + 1; }); }
+    const rr = r.ok ? await sbApi('/rest/v1/bug_reports?status=in.(open,seen,working)&select=*&order=created_at.desc&limit=200') : null;
+    if (rr && rr.ok && Array.isArray(rr.data)) { RP.rows = rr.data; try { const ids = await sbKnow(rr.data.map(x => x.by).filter(Boolean)); rr.data.forEach(x => { const k = ids.key(x.by); RP.names[x.by] = k ? uName(k) : ''; }); } catch (e) { /* */ } } else RP.rows = RP.rows || [];
     DK.loading = false; DK.at = Date.now();
     if (r.ok && Array.isArray(r.data)) { DK.rows = r.data; DK.err = ''; } else { DK.rows = DK.rows || []; DK.err = r.net ? 'net' : 'sql'; }
     repaint();
@@ -42,13 +45,15 @@
     if ('status' in ch) row.done_at = ch.status === 'completada' ? now : null;
     if (!quiet) repaint();
     const r = await sbApi('/rest/v1/dev_tasks?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: ch });
-    if (r.ok && Array.isArray(r.data) && r.data[0]) { Object.assign(row, r.data[0]); return true; }
+    if (r.ok && Array.isArray(r.data) && r.data[0]) { Object.assign(row, r.data[0]); if (ch.status === 'completada' && row.report_id) sbApi('/rest/v1/bug_reports?id=eq.' + encodeURIComponent(row.report_id), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { status: 'resolved' } }); return true; }
     Object.assign(row, old); toastD(r.net ? 'No hay conexión. No se guardó el cambio.' : 'No se pudo guardar el cambio.'); repaint(); return false;
   }
   async function remove(id) {
     const at = await attList(id);
     if (at.length) await sbApi('/storage/v1/object/desk', { method: 'DELETE', body: { prefixes: at.map(a => a.path) } });
+    const rid = (byId(id) || {}).report_id;
     const r = await sbApi('/rest/v1/dev_tasks?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+    if (r.ok && rid) await sbApi('/rest/v1/bug_reports?id=eq.' + encodeURIComponent(rid), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
     if (r.ok) { DK.rows = (DK.rows || []).filter(x => x.id !== id); delete DK.att[id]; return true; }
     toastD('No se pudo eliminar.'); return false;
   }
@@ -137,13 +142,13 @@
     const tags = (x.tags || []).slice(0, 4).map(g => `<span class="dk-tag">#${E(g)}</span>`).join('');
     const date = st === 'completada' && x.done_at ? 'Terminada ' + dShort(x.done_at) : dShort(x.created_at);
     return `<div class="dk-card${st === 'completada' ? ' is-done' : ''}" data-dk="open" data-id="${x.id}" tabindex="0" role="button">${check}
-      <div class="dk-main"><div class="dk-meta">${kindChip(x.kind)}${pr}${x.cat ? `<span class="dk-cat">${E(x.cat)}</span>` : ''}</div>
+      <div class="dk-main"><div class="dk-meta">${kindChip(x.kind)}${pr}${x.cat ? `<span class="dk-cat">${E(x.cat)}</span>` : ''}${x.report_id ? '<span class="dk-cat">De una persona usuaria</span>' : ''}</div>
       <h3>${E(x.title || 'Sin título')}</h3>${x.body ? `<p>${E(x.body).slice(0, 140)}</p>` : ''}
       <div class="dk-foot">${tags}<span class="dk-date">${E(date)}</span>${(x.links || []).length ? '<span class="dk-date">· enlaces</span>' : ''}${DK.att[x.id] ? `<span class="dk-date">· ${DK.att[x.id]} ${DK.att[x.id] === 1 ? 'adjunto' : 'adjuntos'}</span>` : ''}</div></div>${act}</div>`;
   }
   const tabs = (sec, n) => {
     const t = (href, label, cnt, on) => `<a class="dk-tab${on ? ' on' : ''}" href="${href}" data-dir="next"${on ? ' aria-current="page"' : ''}>${label}${cnt != null ? `<b>${cnt}</b>` : ''}</a>`;
-    return `<nav class="dk-tabs" aria-label="Secciones de Auri Desk">${t('#/desk', 'Inicio', null, !sec)}${Object.entries(SECS).map(([k, v]) => t('#/desk/' + k, v[1], n[v[0]] || 0, sec === k)).join('')}${t('#/desk/legal', 'Legales', (LG.rows || []).length || null, sec === 'legal')}${t('#/desk/act', 'Actividad', null, sec === 'act')}</nav>`;
+    return `<nav class="dk-tabs" aria-label="Secciones de Auri Desk">${t('#/desk', 'Inicio', null, !sec)}${Object.entries(SECS).map(([k, v]) => t('#/desk/' + k, v[1], n[v[0]] || 0, sec === k)).join('')}${t('#/desk/rep', 'Reportes', (RP.rows || []).length || null, sec === 'rep')}${t('#/desk/legal', 'Legales', (LG.rows || []).length || null, sec === 'legal')}${t('#/desk/act', 'Actividad', null, sec === 'act')}</nav>`;
   };
   const counts = () => { const n = {}; (DK.rows || []).forEach(x => { n[x.status] = (n[x.status] || 0) + 1; }); return n; };
   const weekAgo = () => Date.now() - 7 * 864e5;
@@ -158,7 +163,8 @@
     const doing = rows.filter(x => x.status === 'proceso').slice(0, 4);
     const recent = rows.filter(x => x.status === 'pendiente').slice(0, 5);
     const sec = (h, list) => list.length ? `<h2 class="dk-h">${h}</h2><div class="dk-list">${list.map(card).join('')}</div>` : '';
-    return `<div class="dk-stats">${big('pend', 'Pendientes', n.pendiente || 0, bugs ? bugs + (bugs === 1 ? ' bug' : ' bugs') : '')}${big('proc', 'En proceso', n.proceso || 0, '')}${big('done', 'Completados', n.completada || 0, wk ? wk + ' esta semana' : '')}${big('arch', 'Archivados', n.archivada || 0, '')}</div>
+    const nrep = (RP.rows || []).length, repBanner = nrep ? `<a class="dk-focusbtn rp-ban" href="#/desk/rep" data-dir="next"><b>${nrep}</b><span>${nrep === 1 ? 'reporte nuevo de una persona usuaria' : 'reportes nuevos de personas usuarias'}</span><i aria-hidden="true">›</i></a>` : '';
+    return `${repBanner}<div class="dk-stats">${big('pend', 'Pendientes', n.pendiente || 0, bugs ? bugs + (bugs === 1 ? ' bug' : ' bugs') : '')}${big('proc', 'En proceso', n.proceso || 0, '')}${big('done', 'Completados', n.completada || 0, wk ? wk + ' esta semana' : '')}${big('arch', 'Archivados', n.archivada || 0, '')}</div>
       ${sec('Para atender primero', urgent)}${sec('En lo que estás', doing)}${sec('Anotado hace poco', recent)}${homeExtra()}`;
   }
   function listRows(status) {
@@ -182,18 +188,19 @@
 
   function view(sec) {
     if (!isOwner()) return `<main class="page">${empty('Solo para la Owner', 'Esta pantalla no está disponible.')}</main>`;
-    sec = SECS[sec] || sec === 'legal' || sec === 'act' ? sec : '';
+    sec = SECS[sec] || sec === 'legal' || sec === 'act' || sec === 'rep' ? sec : '';
     const n = counts();
     let body;
     if (sec === 'legal') body = legalView();
+    else if (sec === 'rep') body = DK.rows == null ? '<p class="dk-sub">Cargando…</p>' : DK.err ? '<div class="dk-empty"><b>Falta preparar Auri Desk</b></div>' : repView();
     else if (sec === 'act') body = DK.err ? '<div class="dk-empty"><b>Falta preparar Auri Desk</b></div>' : actView();
     else if (DK.rows == null) body = '<p class="dk-sub">Cargando…</p>';
     else if (DK.err) body = `<div class="dk-empty"><b>${DK.err === 'net' ? 'No hay conexión' : 'Falta preparar Auri Desk'}</b><p>${DK.err === 'net' ? 'Revisa tu internet e inténtalo otra vez.' : 'Corre el SQL 118 en Supabase y vuelve a entrar.'}</p><button type="button" class="dk-mini" data-dk="reload">Reintentar</button></div>`;
     else body = sec ? listView(sec) : homeView(n);
     return `<main class="page dk"><a class="dk-back" href="#/profile/edit" data-dir="prev">‹ Volver</a>
       <header class="dk-top"><h1>Auri Desk</h1><p>Tu espacio privado para ideas, bugs, tareas y textos legales. Solo tú lo ves.</p></header>
-      ${sec === 'legal' || sec === 'act' ? '' : `<button type="button" class="dk-focusbtn" data-dk="focus"><b>Tareas</b><span>${openCount() ? openCount() + ' por hacer · los bugs primero' : 'Nada por hacer'}</span><i aria-hidden="true">›</i></button>`}${tabs(sec, n)}${body}</main>
-      ${sec === 'legal' ? '' : '<button type="button" class="dk-fab" data-dk="quick"><span aria-hidden="true">+</span> Captura rápida</button>'}`;
+      ${sec === 'legal' || sec === 'act' || sec === 'rep' ? '' : `<button type="button" class="dk-focusbtn" data-dk="focus"><b>Tareas</b><span>${openCount() ? openCount() + ' por hacer · los bugs primero' : 'Nada por hacer'}</span><i aria-hidden="true">›</i></button>`}${tabs(sec, n)}${body}</main>
+      ${sec === 'legal' || sec === 'rep' ? '' : '<button type="button" class="dk-fab" data-dk="quick"><span aria-hidden="true">+</span> Captura rápida</button>'}`;
   }
 
   /* ---------- ventanas (captura rápida y ficha) ---------- */
@@ -259,7 +266,7 @@
       ${main}<div class="dk-segs" role="group" aria-label="Estado">${seg}</div>
       <div class="dk-lab">Título</div><input id="dk-ft" class="dk-in" data-f="title" data-id="${x.id}" value="${E(x.title)}" maxlength="200">
       <div class="dk-lab">Descripción</div><textarea id="dk-fb" class="dk-ta" rows="5" data-f="body" data-id="${x.id}" placeholder="Detalles, cómo pasó, qué quieres lograr…">${E(x.body)}</textarea>
-      <div class="dk-lab">Imágenes y archivos</div><label class="dk-attach">Adjuntar imagen o archivo<input id="dk-af" type="file" multiple accept="image/*,.pdf,.doc,.docx,.txt,.zip" hidden></label><div id="dk-atts" class="dk-attbox"><p class="dk-sub small">Cargando…</p></div>
+      ${repBlock(x)}<div class="dk-lab">Imágenes y archivos</div><label class="dk-attach">Adjuntar imagen o archivo<input id="dk-af" type="file" multiple accept="image/*,.pdf,.doc,.docx,.txt,.zip" hidden></label><div id="dk-atts" class="dk-attbox"><p class="dk-sub small">Cargando…</p></div>
       <div class="dk-lab">Tipo</div><div class="dk-chips wrap">${kindBtns(x.kind, 'fkind')}</div>
       <div class="dk-lab">Prioridad</div><div class="dk-chips wrap">${PRIOS.map(p => `<button type="button" class="dk-chip${x.prio === p[0] ? ' on' : ''}" data-dk="fprio" data-id="${x.id}" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>
       <div class="dk-lab">Categoría</div><select class="dk-in" data-f="cat" data-id="${x.id}">${catOpts(x.cat)}</select>
@@ -334,6 +341,55 @@
   });
 
 
+  /* ---------- REPORTES de personas usuarias (bandeja) ---------- */
+  const RKIND = { error: ['Algo no funciona', 'bug'], visual: ['Algo se ve mal', 'bug'], sugerencia: ['Sugerencia', 'idea'], otro: ['Otro', 'otro'] };
+  const okImg = u => typeof u === 'string' && /^(data:image\/|https:\/\/)/.test(u);
+  const imgsHTML = (list, n) => list.filter(okImg).map((u, i) => `<button type="button" class="dk-thumb" data-dk="view" data-u="${E(u)}" data-n="${E((n || 'Captura') + ' ' + (i + 1))}"><img src="${E(u)}" alt="Captura ${i + 1}" loading="lazy"></button>`).join('');
+  const repImgs = x => (x.report_imgs || []).filter(okImg).length ? `<div class="fo-img"><div class="dk-atts">${imgsHTML(x.report_imgs)}</div></div>` : '';
+  const repBlock = x => x.report_id || (x.report_imgs || []).length ? `<div class="dk-lab">Reporte de una persona usuaria${x.report_by ? ' · ' + E(x.report_by) : ''}</div>${repImgs(x)}${x.report_screen ? `<p class="dk-sub small">Pantalla: ${E(x.report_screen)}</p>` : ''}${x.report_meta ? `<details class="lg-ver"><summary>Datos técnicos</summary><p class="dk-sub small" style="overflow-wrap:anywhere">${E(x.report_meta)}</p></details>` : ''}` : '';
+  const rbyId = id => (RP.rows || []).find(x => x.id === id);
+  function repCard(r) {
+    const k = RKIND[r.kind] || RKIND.otro, n = (r.imgs || []).filter(okImg).length;
+    return `<div class="dk-card rp-card" data-dk="ropen" data-id="${E(r.id)}" tabindex="0" role="button"><div class="dk-main"><div class="dk-meta"><span class="dk-kind" style="--k:${kindOf(k[1])[2]}">${E(k[0])}</span><span class="dk-cat">${E(dShort(r.created_at))}</span></div>
+      <p class="rp-tx">${E(r.text).slice(0, 220)}</p><div class="dk-foot"><span class="dk-date">${E(RP.names[r.by] || 'Persona usuaria')}</span>${n ? `<span class="dk-date">· ${n} ${n === 1 ? 'captura' : 'capturas'}</span>` : ''}</div>
+      <div class="rp-acts"><button type="button" class="dk-mini ok" data-dk="racc" data-id="${E(r.id)}">Aceptar</button><button type="button" class="dk-mini" data-dk="rrej" data-id="${E(r.id)}">Rechazar</button></div></div></div>`;
+  }
+  function repView() {
+    const rows = RP.rows || [];
+    return `<h2 class="dk-h">Reportes</h2><p class="dk-sub">Errores e ideas que envían las personas desde la app. Si aceptas uno, pasa a tus tareas; si lo rechazas, queda en Archivados.</p>
+      ${rows.length ? `<div class="dk-list">${rows.map(repCard).join('')}</div>` : '<div class="dk-empty"><b>No hay reportes nuevos</b><p>Cuando alguien envíe un error o una idea desde la app, aparecerá aquí.</p></div>'}`;
+  }
+  function repOpen(id) {
+    const r = rbyId(id); if (!r) return; const k = RKIND[r.kind] || RKIND.otro, im = imgsHTML(r.imgs || []);
+    sheet(`<div class="dk-sh-top"><h2>Reporte</h2><button type="button" class="dk-x" data-dk="close" aria-label="Cerrar">✕</button></div>
+      ${im ? `<div class="fo-img"><div class="dk-atts">${im}</div></div>` : ''}
+      <div class="dk-meta"><span class="dk-kind" style="--k:${kindOf(k[1])[2]}">${E(k[0])}</span><span class="dk-cat">${E(dLong(r.created_at))}</span></div>
+      <p class="fo-b">${E(r.text)}</p><p class="dk-sub small">De: ${E(RP.names[r.by] || 'persona usuaria')}${r.screen ? ' · Pantalla: ' + E(r.screen) : ''}</p>
+      ${r.meta ? `<details class="lg-ver"><summary>Datos técnicos</summary><p class="dk-sub small" style="overflow-wrap:anywhere">${E(r.meta)}</p></details>` : ''}
+      <div class="fo-bar"><button type="button" class="dk-big" data-dk="racc" data-id="${E(r.id)}">Aceptar: pasa a mis tareas</button></div>
+      <button type="button" class="dk-big alt" data-dk="rrej" data-id="${E(r.id)}">Rechazar: va a Archivados</button>
+      <button type="button" class="dk-del" data-dk="rdel" data-id="${E(r.id)}">Eliminar reporte</button>`, 'tall');
+  }
+  async function repDecide(id, ok) {
+    const r = rbyId(id); if (!r) return;
+    const first = String(r.text || '').split('\n')[0].trim(), title = first.length > 90 ? first.slice(0, 87) + '…' : first || 'Reporte sin texto', k = RKIND[r.kind] || RKIND.otro;
+    const t = await create({ title, body: r.text.length > title.length || r.text.includes('\n') ? r.text : '', kind: k[1], status: ok ? 'pendiente' : 'archivada', report_id: r.id, report_imgs: (r.imgs || []).filter(okImg), report_screen: r.screen || '', report_meta: r.meta || '', report_by: RP.names[r.by] || '' });
+    if (!t) return;
+    const u = await sbApi('/rest/v1/bug_reports?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { status: ok ? 'accepted' : 'rejected' } });
+    if (!u.ok) { await sbApi('/rest/v1/dev_tasks?id=eq.' + encodeURIComponent(t.id), { method: 'DELETE' }); DK.rows = DK.rows.filter(x => x.id !== t.id); toastD('No se pudo guardar. ¿Ya corriste el SQL 121?'); return; }
+    RP.rows = RP.rows.filter(x => x.id !== id); closeSheet(); repaint();
+    snack(ok ? 'Aceptado: ya está en tus tareas' : 'Rechazado: quedó en Archivados', async () => {
+      await sbApi('/rest/v1/dev_tasks?id=eq.' + encodeURIComponent(t.id), { method: 'DELETE' }); DK.rows = DK.rows.filter(x => x.id !== t.id);
+      await sbApi('/rest/v1/bug_reports?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { status: 'open' } }); RP.rows = [r, ...RP.rows]; repaint();
+    });
+  }
+  Object.assign(ACT, {
+    ropen: el => repOpen(el.dataset.id),
+    racc: el => repDecide(el.dataset.id, true),
+    rrej: el => repDecide(el.dataset.id, false),
+    rdel: el => { const id = el.dataset.id; confirmBox('¿Eliminar este reporte?', async () => { const r = await sbApi('/rest/v1/bug_reports?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); if (!r.ok) { toastD('No se pudo eliminar.'); return; } RP.rows = RP.rows.filter(x => x.id !== id); closeSheet(); repaint(); snack('Reporte eliminado'); }); },
+  });
+
   /* ---------- MODO TAREAS: una tarea por pantalla, bugs primero ---------- */
   const FO = { ids: [], i: 0, done: 0 };
   const foQueue = () => { const pr = ['critica', 'alta', 'media', 'baja']; return (DK.rows || []).filter(x => x.status === 'pendiente' || x.status === 'proceso').sort((a, b) => ((b.kind === 'bug') - (a.kind === 'bug')) || (pr.indexOf(a.prio) - pr.indexOf(b.prio)) || String(a.created_at).localeCompare(String(b.created_at))).map(x => x.id); };
@@ -354,7 +410,7 @@
     const tags = (x.tags || []).map(g => `<span class="dk-tag">#${E(g)}</span>`).join('');
     const done = x.status === 'completada';
     const m = sheet(`<div class="dk-sh-top"><h2>Tarea ${FO.i + 1} de ${tot}</h2><button type="button" class="dk-x" data-dk="close" aria-label="Cerrar">✕</button></div>
-      <div id="fo-img" data-id="${x.id}" class="fo-img"></div>
+      ${repImgs(x)}<div id="fo-img" data-id="${x.id}" class="fo-img"></div>
       <div class="dk-meta">${kindChip(x.kind)}${x.prio === 'critica' ? '<span class="dk-pr crit">Crítica</span>' : x.prio === 'alta' ? '<span class="dk-pr">Alta</span>' : ''}${x.cat ? `<span class="dk-cat">${E(x.cat)}</span>` : ''}${x.status === 'proceso' ? '<span class="dk-cat">En proceso</span>' : ''}</div>
       <h3 class="fo-t">${E(x.title || 'Sin título')}</h3>
       ${x.body ? `<p class="fo-b">${E(x.body)}</p>` : ''}

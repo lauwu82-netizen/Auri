@@ -5456,11 +5456,7 @@ function bugCard(b) {
   <div class="rp-acts" style="margin-top:8px">${btn('seen', 'Marcar visto')}${btn('working', 'En proceso')}${btn('resolved', 'Resuelto')}<button type="button" class="icon-btn" data-act="bug-del" data-id="${esc(b.id)}" aria-label="${esc(t('Eliminar reporte'))}">${TRASH}</button></div></article>`;
 }
 function bugsView(tabs) {
-  const all = bugsAll(), cnt = f => all.filter(b => f === 'open' ? b.status === 'open' : f === 'work' ? (b.status === 'seen' || b.status === 'working') : b.status === 'resolved').length;
-  const l = all.filter(b => BUGF === 'open' ? b.status === 'open' : BUGF === 'work' ? (b.status === 'seen' || b.status === 'working') : b.status === 'resolved');
-  return `<main class="page story-layout">${tabs}<div class="section-head" style="margin-top:0"><div><span class="eyebrow">${t('🐞 Errores')}</span><h2 style="margin-top:8px">${t('Reportes de errores')}</h2><p>${t('Lo que las personas encuentran en la app. Al marcar uno como resuelto, quien lo envió recibe un aviso.')}</p></div></div>
-  <div class="filter-row">${[['open', 'Nuevos'], ['work', 'En proceso'], ['done', 'Resueltos']].map(([k, n]) => `<button class="chip ${BUGF === k ? 'active' : ''}" data-act="bug-filter" data-id="${k}">${t(n)} (${cnt(k)})</button>`).join('')}</div>
-  ${l.length ? l.map(bugCard).join('') : empty('Nada por aquí', 'Cuando alguien reporte un error, aparecerá en esta lista.')}</main>`;
+  return `<main class="page story-layout">${tabs}<div class="section-head" style="margin-top:0"><div><span class="eyebrow">Errores</span><h2 style="margin-top:8px">Los reportes se mudaron</h2><p>Los errores e ideas que envían las personas ahora llegan a Auri Desk, en la pestaña Reportes. Ahí puedes aceptarlos (pasan a tus tareas) o rechazarlos (quedan en Archivados).</p></div></div><a class="button" href="#/desk/rep" data-dir="next">Abrir Reportes en Auri Desk</a></main>`;
 }
 const REASONS_USER = ['Acoso, odio o amenazas', 'Pide datos personales o fotos', 'Contenido sexual con menores', 'Sospecha de edad falsa', 'Suplantación de identidad', 'Spam o publicidad', 'Otro motivo'];
 const REASONS = ['Contenido sexual con menores', 'Contenido sexual explícito', 'Acoso, odio o amenazas', 'Violencia extrema', 'Plagio o copia', 'Spam o publicidad', 'Datos personales de alguien', 'Mal etiquetado (+18 o spoilers)', 'Otro motivo'];

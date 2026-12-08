@@ -5766,3 +5766,7 @@ body.dk-lock{overflow:hidden}
 .ac-wk{grid-template-columns:1fr 1fr}.ac-lg{display:block;text-decoration:none}.ac-lg small{display:block;color:var(--su);font-size:12.5px;margin-top:4px}
 .ac-more{display:inline-block;margin:14px 0 80px;text-decoration:none}
 .ac-lg span,.ac-lg b{display:block}.ac-lg b{font-size:26px;margin:2px 0}
+/* Auri Desk · Reportes */
+.rp-tx{margin:6px 0;color:#fff;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.rp-acts{display:flex;gap:8px;margin-top:10px}.rp-acts .dk-mini.ok{background:var(--ac);color:#fff;border-color:var(--ac)}
+.rp-ban b{font-size:22px}
