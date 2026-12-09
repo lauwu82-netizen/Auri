@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Auri">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="styles.css?v=20261207l">
+<link rel="stylesheet" href="styles.css?v=20261207m">
 </head>
 <body>
 <!-- Degradados de la mascota (se reutilizan con url(#auri-fur) / url(#auri-belly)) -->
@@ -29,7 +29,7 @@
 /* Almacenamiento de Auri: lo guardado vive en IndexedDB (mucho más espacio que localStorage) y la app lo lee al instante desde memoria.
    Al primer arranque pasa solo lo que ya había en localStorage. Si IndexedDB no está disponible, se usa localStorage como antes. */
 (function () {
-  var SRC = ['i18n.js?v=20261207l', 'qr.js?v=20261207l', 'app.js?v=20261207l', 'desk.js?v=20261207l'];
+  var SRC = ['i18n.js?v=20261207m', 'qr.js?v=20261207m', 'app.js?v=20261207m', 'desk.js?v=20261207m'];
   var m = new Map(), db = null, bc = null;
   function put(k, v) { if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {} }
   function del(k) { if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').delete(k); } catch (e) {} }

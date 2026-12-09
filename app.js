@@ -5908,9 +5908,9 @@ function profileHero(e, own, acts = '', corner = '', tagExtra = '') {
     ${sk.length && !cfg('hideStrikeBtn') ? `<button type="button" class="pf-warn" data-act="strike-info" aria-label="${esc(t('Aviso de strikes'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.6" r=".6" fill="currentColor"/></svg></button>` : ''}
     ${rdPill(e)}<div class="pf-fade"></div></div>
   ${corner}<div class="pf-id"><div class="pf-av">${frWrap(e, 'xl', avatarHTML(u.avatar, u.name, 'xl'))}${stProfBubble(e)}</div>
-    <div class="pf-info"><div class="pf-namerow"><h1 class="pf-name serif ${nmCls(e)}"${nfAttr(e)}>${esc(u.name || t('Mi perfil'))}${onlineDot(e)}</h1>${petHTML(e)}</div>${unTag(e)}${fTitleHTML(e)}${role || mbtiOf(e) || tagExtra ? `<div class="pf-tags">${role ? `<span class="role-tag ${roleOf(e).toLowerCase()}">🛡 ${t(role)}</span>` : ''}${mbtiBadge(e)}${tagExtra}</div>` : ''}
+    <div class="pf-info"><div class="pf-namerow"><h1 class="pf-name serif ${nmCls(e)}"${nfAttr(e)}>${esc(u.name || t('Mi perfil'))}${onlineDot(e)}</h1>${petHTML(e)}</div>${acts ? `<div class="pf-unrow">${unTag(e)}<div class="pf-acts">${acts}</div></div>` : unTag(e)}${fTitleHTML(e)}${role || mbtiOf(e) || tagExtra ? `<div class="pf-tags">${role ? `<span class="role-tag ${roleOf(e).toLowerCase()}">🛡 ${t(role)}</span>` : ''}${mbtiBadge(e)}${tagExtra}</div>` : ''}
 </div>
-    ${acts ? `<div class="pf-acts">${acts}</div>` : ''}</div>
+    </div>
   <div class="pf-stats-row">${stat(followers(e).length, t('Seguidores'), 'pf-list', 'followers')}${stat(following(e).length, t('Seguidos'), 'pf-list', 'following')}${stat(pubs.length, t('Libros publicados'), 'pf-works')}${stat(likesReceived(e), t('Likes'))}</div>
   ${bioBlock(e, u, own)}${badgesBlock(e)}
   <div class="pf-tab" id="pf-works"><span>${ICON.books} ${t('Libros publicados')}</span></div></section>`;

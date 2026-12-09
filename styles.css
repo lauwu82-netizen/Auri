@@ -5817,3 +5817,10 @@ body.dk-lock{overflow:hidden}
 .mbti-cs b{font:600 16px var(--serif)}
 .mbti-cs small{font:500 11.5px var(--sans);color:hsl(var(--muted-foreground))}
 .pf-tags .mbti-cs{align-self:flex-start}
+
+/* perfil más estrecho: seguir y mensaje van en la misma línea que el @usuario, a la derecha */
+.pf-unrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%}
+.pf-unrow .pf-acts{grid-column:auto;margin:0 0 0 auto;flex-wrap:nowrap;gap:6px;justify-content:flex-end}
+.pf-unrow .pf-env{width:38px;height:38px}
+.pf-unrow .pf-env svg{width:19px;height:19px}
+.pf-unrow .pf-acts .button{min-height:38px;padding:0 14px;font-size:14px}
