@@ -737,7 +737,7 @@ async function sbMirror() {
   const pv = (q.ok && Array.isArray(q.data) && q.data[0]) || {};
   const email = String(s.email || pv.email || '').toLowerCase(), us = LS.get('auri.users', {}), old = us[email] || {};
   us[email] = { ...old, uid: s.uid, cloud: true, name: pr.name, username: pr.username || old.username || '', community: pr.community === 'en' ? 'en' : 'es', bio: pr.bio || old.bio || '', avatar: pr.avatar || old.avatar || '', banner: pr.banner || old.banner || '',
-    role: pr.role, scope: Array.isArray(pr.scope) ? pr.scope : [], vipUntil: pr.vip_until || undefined, nameColor: pr.name_color || undefined, cSkin: pr.chat_skin || undefined, bshape: pr.banner_shape || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined,
+    role: pr.role, scope: Array.isArray(pr.scope) ? pr.scope : [], vipUntil: pr.vip_until || undefined, nameColor: pr.name_color || undefined, cSkin: pr.chat_skin || undefined, bshape: pr.banner_shape || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiPct: pr.mbti_pct || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined,
     birth: pv.birth || old.birth || '', gender: pv.gender || old.gender || '', interests: pv.interests || old.interests || [], onboarded: true,
     termsAccepted: pr.terms_accepted || old.termsAccepted, termsVersion: pr.terms_version || old.termsVersion || '', created: String(pr.created_at || '').slice(0, 10) || old.created, strikes: old.strikes || [] };
   LS.set('auri.users', us);
@@ -1037,7 +1037,7 @@ async function sbPullPublic() {                           // trae las obras de o
   for (const o of owners) {
     const pr = prof.find(x => x.id === o); if (!pr) continue; const key = remoteKey(o), old = us[key] || {};
     us[key] = { ...old, uid: o, cloud: true, remote: true, name: pr.name, username: pr.username || '', community: pr.community === 'en' ? 'en' : 'es', bio: pr.bio || '', avatar: pr.avatar || '', banner: pr.banner || '', role: pr.role || 'USER', scope: Array.isArray(pr.scope) ? pr.scope : [],
-      vipUntil: pr.vip_until || undefined, nameColor: pr.name_color || undefined, cSkin: pr.chat_skin || undefined, bshape: pr.banner_shape || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || old.created, strikes: old.strikes || [] };
+      vipUntil: pr.vip_until || undefined, nameColor: pr.name_color || undefined, cSkin: pr.chat_skin || undefined, bshape: pr.banner_shape || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiPct: pr.mbti_pct || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || old.created, strikes: old.strikes || [] };
     const list = [];
     for (const r of stories.filter(x => x.owner === o)) {
       const pubs = (pubBy.get(r.id) || []), wk = (wkBy.get(r.id) || []), cmap = new Map();
@@ -1209,7 +1209,7 @@ async function sbSyncSocial(only) {
 function sbPseudo(pr, old) {                                   // copia local de la cuenta de otra persona (sin datos privados)
   old = old || {};
   return { ...old, uid: pr.id, cloud: true, remote: true, name: pr.name, username: pr.username || '', community: pr.community === 'en' ? 'en' : 'es', bio: pr.bio || '', avatar: pr.avatar || '', banner: pr.banner || '', role: pr.role || 'USER', scope: Array.isArray(pr.scope) ? pr.scope : [],
-    vipUntil: pr.vip_until || undefined, nameColor: pr.name_color || undefined, cSkin: pr.chat_skin || undefined, bshape: pr.banner_shape || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || old.created, strikes: old.strikes || [] };
+    vipUntil: pr.vip_until || undefined, nameColor: pr.name_color || undefined, cSkin: pr.chat_skin || undefined, bshape: pr.banner_shape || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiPct: pr.mbti_pct || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || old.created, strikes: old.strikes || [] };
 }
 const SOC_G = { 'auri.likes': ['likes'], 'auri.follows': ['follows'], 'auri.comments': ['comments', 'comment_likes'], 'auri.pcom': ['pcom', 'pcom_likes'], 'auri.subs': ['subscriptions'] };
 let SB_SOC_T;
@@ -2143,7 +2143,7 @@ async function sbSearchUsers() {                         // trae de Supabase a l
   const us = LS.get('auri.users', {}), me = sbSes() && sbSes().uid; let ch = false;
   r.data.filter(p => p.id !== me).forEach(pr => { const key = remoteKey(pr.id), old = us[key];
     const n = { ...(old || {}), uid: pr.id, cloud: true, remote: true, name: pr.name, username: pr.username || '', community: pr.community === 'en' ? 'en' : 'es', bio: pr.bio || '', avatar: pr.avatar || '', banner: pr.banner || '', role: pr.role || 'USER', scope: Array.isArray(pr.scope) ? pr.scope : [],
-      vipUntil: pr.vip_until || undefined, nameColor: pr.name_color || undefined, cSkin: pr.chat_skin || undefined, bshape: pr.banner_shape || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || (old || {}).created, strikes: (old || {}).strikes || [] };
+      vipUntil: pr.vip_until || undefined, nameColor: pr.name_color || undefined, cSkin: pr.chat_skin || undefined, bshape: pr.banner_shape || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiPct: pr.mbti_pct || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || (old || {}).created, strikes: (old || {}).strikes || [] };
     if (JSON.stringify(old) !== JSON.stringify(n)) { us[key] = n; ch = true; } });
   if (ch) { LS.set('auri.users', us); const l = $('#list'); if (l && SM === 'users') l.innerHTML = usersList(); }
 }
@@ -6262,16 +6262,84 @@ function openThemes() {
 const MBTI_G = [['an', 'Analistas', '#9b7bd0', ['INTJ', 'INTP', 'ENTJ', 'ENTP']], ['di', 'Diplomáticos', '#4fae82', ['INFJ', 'INFP', 'ENFJ', 'ENFP']], ['ce', 'Centinelas', '#5b93d6', ['ISTJ', 'ISFJ', 'ESTJ', 'ESFJ']], ['ex', 'Exploradores', '#e0b042', ['ISTP', 'ISFP', 'ESTP', 'ESFP']]];
 const mbtiOf = e => { const m = String(((getUsers()[e] || {}).mbti) || '').toUpperCase(); return MBTI_G.some(g => g[3].includes(m)) ? m : ''; };
 const mbtiGroup = m => MBTI_G.find(g => g[3].includes(m));
-const mbtiBadge = e => { const m = mbtiOf(e); if (!m) return ''; const u = getUsers()[e] || {}, g = mbtiGroup(m); return `<span class="mbti-chip" style="--mb:${u.mbtiTheme ? 'hsl(var(--primary))' : g[2]}" title="${esc(t(g[1]))}">${m}</span>`; };
+const MBTI_NICK = { INTJ: 'Estratega', INTP: 'Lógico', ENTJ: 'Comandante', ENTP: 'Innovador', INFJ: 'Defensor', INFP: 'Mediador', ENFJ: 'Protagonista', ENFP: 'Activista', ISTJ: 'Logístico', ISFJ: 'Protector', ESTJ: 'Ejecutivo', ESFJ: 'Cónsul', ISTP: 'Virtuoso', ISFP: 'Aventurero', ESTP: 'Emprendedor', ESFP: 'Animador' };
+const MBTI_AX = [['E', 'I', 'Extroversión', 'Introversión'], ['S', 'N', 'Realismo', 'Intuición'], ['T', 'F', 'Lógica', 'Empatía'], ['J', 'P', 'Orden', 'Espontaneidad']];
+// [eje, sentido (1 = estar de acuerdo suma a la primera letra, -1 a la segunda), frase]
+const MBTI_Q = [
+  [0, 1, 'Después de pasar un rato con mucha gente, me siento con más energía.'],
+  [1, 1, 'Me fío más de lo que he vivido y comprobado que de mis corazonadas.'],
+  [2, 1, 'Al decidir, pesa más lo que tiene sentido que cómo se sentirán los demás.'],
+  [3, 1, 'Me tranquiliza tener un plan y saber qué viene después.'],
+  [0, 1, 'Me resulta fácil iniciar una conversación con alguien que no conozco.'],
+  [1, -1, 'Me gusta imaginar posibilidades, aunque todavía no existan.'],
+  [2, 1, 'Prefiero que me digan la verdad directa, aunque duela un poco.'],
+  [3, -1, 'Me gusta dejar las cosas abiertas y decidir sobre la marcha.'],
+  [0, -1, 'Prefiero pasar la tarde a solas o con una sola persona antes que en una reunión grande.'],
+  [1, 1, 'Disfruto más los detalles concretos que las grandes ideas.'],
+  [2, -1, 'Me cuesta decir algo que puede herir, aunque sea cierto.'],
+  [3, 1, 'Termino mis pendientes con tiempo, no a última hora.']];
+const MBTI_ANS = ['No', 'Un poco', 'Tal vez', 'Bastante', 'Sí, mucho'];
+const mbtiPctOf = e => {                      // porcentajes del test «E,S,T,J» solo si encajan con el tipo guardado
+  const m = mbtiOf(e), p = String(((getUsers()[e] || {}).mbtiPct) || '').split(',').map(Number);
+  if (!m || p.length !== 4 || p.some(x => !(x >= 0 && x <= 100))) return null;
+  return MBTI_AX.every((ax, i) => m[i] === (p[i] > 50 ? ax[0] : ax[1])) ? p : null;
+};
+const mbtiCalc = ans => {
+  const pct = MBTI_AX.map((ax, i) => { let s = 0; MBTI_Q.forEach((q, n) => { if (q[0] === i) s += q[1] * (ans[n] - 2); }); return Math.round(50 + s / 6 * 50); });
+  return { pct, code: MBTI_AX.map((ax, i) => pct[i] > 50 ? ax[0] : ax[1]).join('') };
+};
+const mbtiBars = (code, p, col) => `<div style="--mb:${col}">${MBTI_AX.map((ax, i) => { const f = p[i] > 50, v = f ? p[i] : 100 - p[i]; return `<div class="mb-bar"><div class="mb-bt"><span>${t(f ? ax[2] : ax[3])}</span><b>${v}%</b></div><i style="--w:${v}%"></i></div>`; }).join('')}</div>`;
+const mbtiBadge = e => { const m = mbtiOf(e); if (!m) return ''; const u = getUsers()[e] || {}, g = mbtiGroup(m); return `<button type="button" class="mbti-tk" data-act="mbti-info" data-id="${esc(e)}" style="--mb:${u.mbtiTheme ? 'hsl(var(--primary))' : g[2]}" title="${esc(t(g[1]))}"><b>${m}</b><span>${t(MBTI_NICK[m])}</span></button>`; };
 async function sbPushMbti() {
   const s = sbSes(); if (!cloud() || !s || PRES_OFF) return; const u = LS.get('auri.users', {})[String(s.email).toLowerCase()]; if (!u) return;
   await sbApi('/rest/v1/profiles?id=eq.' + s.uid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { mbti: u.mbti || '', mbti_theme: !!u.mbtiTheme } });
+  await sbApi('/rest/v1/profiles?id=eq.' + s.uid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { mbti_pct: u.mbtiPct || '' } });   // aparte: si falta el SQL 122, lo anterior igual se guarda
+}
+const MBTI_NOTE = 'Es solo para divertirse. No es un diagnóstico ni una prueba científica.';
+function openMbtiInfo(e) {
+  const code = mbtiOf(e); if (!code) return;
+  const own = e === S.user, u = getUsers()[e] || {}, g = mbtiGroup(code), col = u.mbtiTheme ? 'hsl(var(--primary))' : g[2], pc = mbtiPctOf(e), m = document.createElement('div'); m.className = 'modal sheet';
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button>
+    <div class="mb-card" style="--mb:${col}"><small>${t(g[1])}</small><b class="serif">${code}</b><span>${t(MBTI_NICK[code])}</span></div>
+    ${pc ? mbtiBars(code, pc, col) : `<p class="mb-note">${t(own ? 'Aún no tienes estadísticas. Haz el test rápido y aparecerán aquí.' : 'Esta persona no ha hecho el test, así que no hay estadísticas.')}</p>`}
+    <p class="mb-note">${t(MBTI_NOTE)}</p>
+    ${own ? `<button type="button" class="button" data-mbtest style="width:100%;margin-top:14px">${t(pc ? 'Repetir el test' : 'Hacer el test')}</button><button type="button" class="button ghost" data-mbpick style="width:100%;margin-top:8px">${t('Cambiar mi tipo')}</button>` : ''}</div>`;
+  m.addEventListener('click', ev => {
+    if (ev.target.closest('[data-mbtest]')) { m.remove(); openMbtiTest(); return; }
+    if (ev.target.closest('[data-mbpick]')) { m.remove(); openMbti(); return; }
+    if (ev.target === m || ev.target.closest('[data-no]')) m.remove();
+  });
+  document.body.appendChild(m);
+}
+function openMbtiTest() {
+  const me = S.user, m = document.createElement('div'); m.className = 'modal sheet'; let i = -1, a = [];
+  const paint = () => {
+    const x = '<button class="icon-btn close-x" data-no aria-label="' + esc(t('Cerrar')) + '">✕</button>';
+    if (i < 0) m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true">${x}<h2>${t('Test rápido')}</h2><p class="helper">${t('12 preguntas, unos 2 minutos. Responde con lo primero que sientas: no hay respuestas buenas ni malas.')}</p><p class="mb-note">${t(MBTI_NOTE)}</p><button type="button" class="button" data-go style="width:100%;margin-top:16px">${t('Empezar')}</button></div>`;
+    else if (i < MBTI_Q.length) m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true">${x}<span class="helper">${i + 1} / ${MBTI_Q.length}</span><div class="mb-prog"><i style="--w:${Math.round(i / MBTI_Q.length * 100)}%"></i></div><p class="mb-q">${t(MBTI_Q[i][2])}</p>${MBTI_ANS.map((l, v) => `<button type="button" class="mb-ans ${a[i] === v ? 'on' : ''}" data-v="${v}">${t(l)}</button>`).join('')}${i ? `<button type="button" class="button ghost" data-back style="width:100%;margin-top:14px">${t('Atrás')}</button>` : ''}</div>`;
+    else {
+      const r = mbtiCalc(a), g = mbtiGroup(r.code), u = getUsers()[me] || {}, col = u.mbtiTheme ? 'hsl(var(--primary))' : g[2];
+      m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true">${x}<h2>${t('Tu resultado')}</h2><div class="mb-card" style="--mb:${col}"><small>${t(g[1])}</small><b class="serif">${r.code}</b><span>${t(MBTI_NICK[r.code])}</span></div>${mbtiBars(r.code, r.pct, col)}<p class="mb-note">${t(MBTI_NOTE)}</p><button type="button" class="button" data-save style="width:100%;margin-top:14px">${t('Guardar en mi perfil')}</button><button type="button" class="button ghost" data-redo style="width:100%;margin-top:8px">${t('Repetir')}</button></div>`;
+    }
+  };
+  paint();
+  m.addEventListener('click', ev => {
+    const v = ev.target.closest('[data-v]');
+    if (ev.target.closest('[data-go]')) { i = 0; paint(); return; }
+    if (v) { a[i] = +v.dataset.v; i++; paint(); return; }
+    if (ev.target.closest('[data-back]')) { i--; paint(); return; }
+    if (ev.target.closest('[data-redo]')) { i = 0; a = []; paint(); return; }
+    if (ev.target.closest('[data-save]')) { const r = mbtiCalc(a), us = getUsers(); if (!us[me]) return; us[me].mbti = r.code; us[me].mbtiPct = r.pct.join(','); G.set('users', us); sbPushMbti(); m.remove(); KEEP = true; render(); toast(t('Listo, tu MBTI quedó guardado.')); return; }
+    if (ev.target === m || ev.target.closest('[data-no]')) m.remove();
+  });
+  document.body.appendChild(m);
 }
 function openMbti() {
   const me = S.user, m = document.createElement('div'); m.className = 'modal sheet';
   const paint = () => {
     const u = getUsers()[me] || {}, cur = mbtiOf(me);
     m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Tu MBTI')}</h2><p class="helper" style="margin:0 0 12px">${t('Se verá en tu perfil.')}</p>
+    <button type="button" class="button ghost" data-mbtest style="width:100%">${t('No sé mi tipo: hacer el test')}</button>
     ${MBTI_G.map(g => `<div class="mb-row"><span class="mb-g" style="color:${g[2]}">${t(g[1])}</span><div class="mb-grid">${g[3].map(x => `<button type="button" class="mb-opt ${cur === x ? 'on' : ''}" style="--mb:${g[2]}" data-mb="${x}" aria-pressed="${cur === x}">${x}</button>`).join('')}</div></div>`).join('')}
     <div class="toggle-line" style="margin-top:14px"><div><strong>${t('Usar el color de mi tema')}</strong><div class="helper">${t('Tu MBTI se ve con el color de tu tema en lugar del suyo.')}</div></div><button type="button" role="switch" class="switch" aria-checked="${!!u.mbtiTheme}" data-mbt aria-label="${esc(t('Usar el color de mi tema'))}"></button></div>
     ${cur ? `<button type="button" class="button ghost" data-mb="" style="width:100%;margin-top:10px">${t('Quitar mi MBTI')}</button>` : ''}</div>`;
@@ -6279,7 +6347,8 @@ function openMbti() {
   paint();
   m.addEventListener('click', ev => {
     const b = ev.target.closest('[data-mb]'), tg = ev.target.closest('[data-mbt]');
-    if (b) { const us = getUsers(); if (!us[me]) return; us[me].mbti = b.dataset.mb; G.set('users', us); sbPushMbti(); m.remove(); KEEP = true; render(); return; }
+    if (ev.target.closest('[data-mbtest]')) { m.remove(); openMbtiTest(); return; }
+    if (b) { const us = getUsers(); if (!us[me]) return; if (us[me].mbti !== b.dataset.mb) us[me].mbtiPct = ''; us[me].mbti = b.dataset.mb; G.set('users', us); sbPushMbti(); m.remove(); KEEP = true; render(); return; }
     if (tg) { const us = getUsers(); if (!us[me]) return; us[me].mbtiTheme = !us[me].mbtiTheme; G.set('users', us); sbPushMbti(); paint(); return; }
     if (ev.target === m || ev.target.closest('[data-no]')) m.remove();
   });
@@ -7498,7 +7567,7 @@ document.addEventListener('click', e => {
     'cr-nextchat': () => { const a = CR && crAfter(); crClose(); if (a && a.kind === 'chat') chatOpen(a.key); },
     'cr-nextchap': () => { const a = CR && crAfter(); crClose(); if (a) readNext(a.sid, a.ci); },
     'w-mode': () => { if (!W || W.chapters.some(c => c.text)) return; W.mode = id === 'chat' ? 'chat' : 'trad'; document.querySelectorAll('.nb-mode').forEach(b => { const on = b.dataset.id === W.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); },
-    'mbti': () => openMbti(),
+    'mbti': () => openMbti(), 'mbti-info': () => openMbtiInfo(id),
     'w-genre': () => { const sel = $('#w-genre'); if (!sel) return; sel.value = id; if (W) W.genre = id; document.querySelectorAll('.nb-g').forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const bk = $('.nb-book'); if (bk) bk.dataset.g = id; },
     'isle-test': () => { if (isOwner()) isleTest(id); },
     'img-appeal': () => imgAppeal(decodeURIComponent(id)),
