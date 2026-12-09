@@ -5794,3 +5794,7 @@ body.dk-lock{overflow:hidden}
 .mb-ans{display:block;width:100%;min-height:48px;margin-top:8px;padding:0 14px;border-radius:14px;text-align:left;font:600 15px var(--sans);color:var(--title);background:transparent;border:1.5px solid hsl(var(--border))}
 .mb-ans.on{border-color:hsl(var(--primary));background:color-mix(in srgb,hsl(var(--primary)) 14%,transparent)}
 .close-x+.mb-card{margin-top:38px}
+/* MBTI en modo oscuro: el ticket y la tarjeta se tiñen del color del tipo en vez de quedar crema */
+.dark .mbti-tk,.dark .mb-card{background:color-mix(in srgb,var(--mb) 28%,hsl(var(--card)));color:var(--title);box-shadow:none}
+.dark .mbti-tk{border:1px solid color-mix(in srgb,var(--mb) 45%,transparent)}
+.dark .mbti-tk span{border-left-color:rgba(255,255,255,.3)}
