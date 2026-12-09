@@ -31,8 +31,23 @@ function toast(msg) {
 /* 2. ALMACENAMIENTO ----------------------------------------------- */
 const LS = {
   get(k, f) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); if (S.user && k.startsWith('auri.')) { try { sbHook(k); } catch {} } return true; } catch { toast('No se pudo guardar: almacenamiento lleno'); return false; } }
+  set(k, v) {
+    const s = JSON.stringify(v);
+    const put = () => { localStorage.setItem(k, s); if (S.user && k.startsWith('auri.')) { try { sbHook(k); } catch {} } return true; };
+    try { return put(); } catch {}
+    try { if (lsFree(k)) return put(); } catch {}                    // lleno: se borran copias que se pueden volver a bajar de la nube y se reintenta
+    toast('No se pudo guardar: almacenamiento lleno'); return false;
+  }
 };
+const LS_SAFE = k => k === 'auri.imgchk2' || k === 'auri.imghid' || k === 'auri.bugs' || k === 'auri.lastrender' || k === 'auri.ai.lasterr' || /\.pollcache$/.test(k);   // copias que la app vuelve a armar sola
+function lsFree(except) { let n = 0; try { Object.keys(localStorage).forEach(k => { if (k !== except && LS_SAFE(k)) { localStorage.removeItem(k); n++; } }); } catch {} return n > 0; }
+function storageView() {
+  let rows = [], tot = 0; try { Object.keys(localStorage).forEach(k => { const n = (k.length + (localStorage.getItem(k) || '').length) * 2; tot += n; rows.push([k, n]); }); } catch {}
+  rows.sort((x, y) => y[1] - x[1]); const kb = n => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.round(n / 1024) + ' KB';
+  return `<section class="page"><h1 class="serif">Almacenamiento del teléfono</h1><p class="helper">Total usado: <b>${kb(tot)}</b> (Safari da unos 5 MB, contados al doble). Las que dicen «copia» se pueden borrar sin perder nada: se vuelven a bajar de la nube.</p>
+  <button type="button" class="button" data-act="stor-free" style="width:100%;margin:10px 0">Liberar espacio (borrar copias)</button>
+  ${rows.slice(0, 40).map(r => `<div class="toggle-line" style="gap:8px"><div style="min-width:0;overflow-wrap:anywhere"><strong style="font-size:13px">${esc(r[0])}</strong><div class="helper">${kb(r[1])}${LS_SAFE(r[0]) ? ' · copia' : ''}</div></div></div>`).join('')}</section>`;
+}
 const S = { user: LS.get('auri.session', null), theme: LS.get('auri.themeSet', false) ? LS.get('auri.theme', 'auto') : 'auto', stories: [], favs: [], progress: {}, character: {} };
 const uk = n => `auri.u.${S.user}.${n}`;           // datos separados por cuenta
 const emptyChar = () => ({ name: '', surname: '', nickname: '', hair: '', eyes: '', personality: '' });
@@ -7063,6 +7078,7 @@ function render() {
   else if (a === 'vn') app.innerHTML = shell('/write', vnView(b));
   else if (a === 'write') { const v = writeRoute(b, c, d); app.innerHTML = c === 'ch' && W ? v : shell('/write', v); }   // escribir un capítulo = pantalla completa
   else if (a === 'story') { const v = safeView(() => storyView(b, c), b); app.innerHTML = c ? v : shell('', v); }   // leer un capítulo = pantalla completa
+  else if (a === 'storage') app.innerHTML = shell('', storageView());
   else if (a === 'finder') app.innerHTML = shell('', finderView());
   else if (a === 'finder-list') app.innerHTML = shell('', finderListView());
   else if (a === 'all') app.innerHTML = shell('', allView());
@@ -7567,6 +7583,7 @@ document.addEventListener('click', e => {
     'cr-nextchat': () => { const a = CR && crAfter(); crClose(); if (a && a.kind === 'chat') chatOpen(a.key); },
     'cr-nextchap': () => { const a = CR && crAfter(); crClose(); if (a) readNext(a.sid, a.ci); },
     'w-mode': () => { if (!W || W.chapters.some(c => c.text)) return; W.mode = id === 'chat' ? 'chat' : 'trad'; document.querySelectorAll('.nb-mode').forEach(b => { const on = b.dataset.id === W.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); },
+    'stor-free': () => { lsFree(); toast('Listo, espacio liberado'); render(); },
     'mbti': () => openMbti(), 'mbti-info': () => openMbtiInfo(id),
     'w-genre': () => { const sel = $('#w-genre'); if (!sel) return; sel.value = id; if (W) W.genre = id; document.querySelectorAll('.nb-g').forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const bk = $('.nb-book'); if (bk) bk.dataset.g = id; },
     'isle-test': () => { if (isOwner()) isleTest(id); },
