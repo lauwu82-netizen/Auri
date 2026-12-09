@@ -6282,17 +6282,17 @@ const MBTI_AX = [['E', 'I', 'Extroversión', 'Introversión'], ['S', 'N', 'Reali
 // [eje, sentido (1 = estar de acuerdo suma a la primera letra, -1 a la segunda), frase]
 const MBTI_Q = [
   [0, 1, 'Después de pasar un rato con mucha gente, me siento con más energía.'],
-  [1, 1, 'Me fío más de lo que he vivido y comprobado que de mis corazonadas.'],
+  [1, 1, 'Confío más en lo que he vivido y comprobado que en mis corazonadas.'],
   [2, 1, 'Al decidir, pesa más lo que tiene sentido que cómo se sentirán los demás.'],
   [3, 1, 'Me tranquiliza tener un plan y saber qué viene después.'],
-  [0, 1, 'Me resulta fácil iniciar una conversación con alguien que no conozco.'],
+  [0, 1, 'Me es fácil empezar a conversar con alguien que no conozco.'],
   [1, -1, 'Me gusta imaginar posibilidades, aunque todavía no existan.'],
   [2, 1, 'Prefiero que me digan la verdad directa, aunque duela un poco.'],
   [3, -1, 'Me gusta dejar las cosas abiertas y decidir sobre la marcha.'],
   [0, -1, 'Prefiero pasar la tarde a solas o con una sola persona antes que en una reunión grande.'],
   [1, 1, 'Disfruto más los detalles concretos que las grandes ideas.'],
   [2, -1, 'Me cuesta decir algo que puede herir, aunque sea cierto.'],
-  [3, 1, 'Termino mis pendientes con tiempo, no a última hora.']];
+  [3, 1, 'Termino mis pendientes con tiempo, no a último momento.']];
 const MBTI_ANS = ['Nada', 'Poco', 'A medias', 'Bastante', 'Totalmente'];
 const mbtiPctOf = e => {                      // porcentajes del test «E,S,T,J» solo si encajan con el tipo guardado
   const m = mbtiOf(e), p = String(((getUsers()[e] || {}).mbtiPct) || '').split(',').map(Number);
