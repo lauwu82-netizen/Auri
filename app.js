@@ -6304,7 +6304,12 @@ const mbtiCalc = ans => {
   return { pct, code: MBTI_AX.map((ax, i) => pct[i] > 50 ? ax[0] : ax[1]).join('') };
 };
 const mbtiBars = (code, p, col) => `<div style="--mb:${col}">${MBTI_AX.map((ax, i) => { const f = p[i] > 50, v = f ? p[i] : 100 - p[i]; return `<div class="mb-bar"><div class="mb-bt"><span>${t(f ? ax[2] : ax[3])}</span><b>${v}%</b></div><i style="--w:${v}%"></i></div>`; }).join('')}</div>`;
-const mbtiBadge = e => { const m = mbtiOf(e); if (!m) return ''; const u = getUsers()[e] || {}, g = mbtiGroup(m); return `<button type="button" class="mbti-tk" data-act="mbti-info" data-id="${esc(e)}" style="--mb:${u.mbtiTheme ? 'hsl(var(--primary))' : g[2]}" title="${esc(t(g[1]))}"><b>${m}</b><span>${t(MBTI_NICK[m])}</span></button>`; };
+const MBTI_PT = [[9, 28], [45, 10], [81, 26], [117, 8]];
+const mbtiBadge = e => {                         // constelación: una estrella por letra, unidas por una línea punteada, con el apodo al lado
+  const m = mbtiOf(e); if (!m) return ''; const u = getUsers()[e] || {}, g = mbtiGroup(m);
+  const pts = MBTI_PT.map(p => p.join(',')).join(' '), st = MBTI_PT.map((p, k) => `<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="var(--mb)" opacity=".22"/><circle cx="${p[0]}" cy="${p[1]}" r="4.2" fill="var(--mb)"/><text x="${p[0]}" y="${p[1] + 17}" text-anchor="middle">${m[k]}</text>`).join('');
+  return `<button type="button" class="mbti-cs" data-act="mbti-info" data-id="${esc(e)}" style="--mb:${u.mbtiTheme ? 'hsl(var(--primary))' : g[2]}" aria-label="${esc(m + ' · ' + t(MBTI_NICK[m]))}"><svg aria-hidden="true" width="126" height="48" viewBox="0 0 126 48"><polyline points="${pts}" fill="none" stroke="var(--mb)" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="3 4"/>${st}</svg><span><b>${t(MBTI_NICK[m])}</b><small>${t(g[1])}</small></span></button>`;
+};
 async function sbPushMbti() {
   const s = sbSes(); if (!cloud() || !s || PRES_OFF) return; const u = LS.get('auri.users', {})[String(s.email).toLowerCase()]; if (!u) return;
   await sbApi('/rest/v1/profiles?id=eq.' + s.uid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { mbti: u.mbti || '', mbti_theme: !!u.mbtiTheme } });

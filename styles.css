@@ -5808,3 +5808,12 @@ body.dk-lock{overflow:hidden}
 .mb-sc.on{background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent)}
 .mb-sl{display:flex;justify-content:space-between;margin-top:14px;font:600 12px var(--sans);color:hsl(var(--muted-foreground))}
 .mb-sc.s1,.mb-sc.s3{margin-block:4px}.mb-sc.s2{margin-block:6px}
+
+/* MBTI en el perfil: constelación sin burbuja */
+.mbti-cs{display:inline-flex;align-items:center;gap:10px;margin:0;padding:2px 4px;border:0;background:transparent;color:var(--title);cursor:pointer;min-height:44px}
+.mbti-cs svg{flex:none;overflow:visible}
+.mbti-cs text{font:700 11px var(--sans);letter-spacing:.08em;fill:currentColor}
+.mbti-cs span{display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.mbti-cs b{font:600 16px var(--serif)}
+.mbti-cs small{font:500 11.5px var(--sans);color:hsl(var(--muted-foreground))}
+.pf-tags .mbti-cs{align-self:flex-start}
