@@ -30,21 +30,21 @@ function toast(msg) {
 
 /* 2. ALMACENAMIENTO ----------------------------------------------- */
 const LS = {
-  get(k, f) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } },
+  get(k, f) { try { const v = AST.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } },
   set(k, v) {
     const s = JSON.stringify(v);
-    const put = () => { localStorage.setItem(k, s); if (S.user && k.startsWith('auri.')) { try { sbHook(k); } catch {} } return true; };
+    const put = () => { AST.setItem(k, s); if (S.user && k.startsWith('auri.')) { try { sbHook(k); } catch {} } return true; };
     try { return put(); } catch {}
     try { if (lsFree(k)) return put(); } catch {}                    // lleno: se borran copias que se pueden volver a bajar de la nube y se reintenta
     toast('No se pudo guardar: almacenamiento lleno'); return false;
   }
 };
 const LS_SAFE = k => k === 'auri.imgchk2' || k === 'auri.imghid' || k === 'auri.bugs' || k === 'auri.lastrender' || k === 'auri.ai.lasterr' || /\.pollcache$/.test(k);   // copias que la app vuelve a armar sola
-function lsFree(except) { let n = 0; try { Object.keys(localStorage).forEach(k => { if (k !== except && LS_SAFE(k)) { localStorage.removeItem(k); n++; } }); } catch {} return n > 0; }
+function lsFree(except) { let n = 0; try { AST.keys().forEach(k => { if (k !== except && LS_SAFE(k)) { AST.removeItem(k); n++; } }); } catch {} return n > 0; }
 function storageView() {
-  let rows = [], tot = 0; try { Object.keys(localStorage).forEach(k => { const n = (k.length + (localStorage.getItem(k) || '').length) * 2; tot += n; rows.push([k, n]); }); } catch {}
+  let rows = [], tot = 0; try { AST.keys().forEach(k => { const n = (k.length + (AST.getItem(k) || '').length) * 2; tot += n; rows.push([k, n]); }); } catch {}
   rows.sort((x, y) => y[1] - x[1]); const kb = n => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.round(n / 1024) + ' KB';
-  return `<section class="page"><h1 class="serif">Almacenamiento del teléfono</h1><p class="helper">Total usado: <b>${kb(tot)}</b> (Safari da unos 5 MB, contados al doble). Las que dicen «copia» se pueden borrar sin perder nada: se vuelven a bajar de la nube.</p>
+  return `<section class="page"><h1 class="serif">Almacenamiento del teléfono</h1><p class="helper">Total usado: <b>${kb(tot)}</b>. Lo guardado vive ${AST.idb ? 'en el almacén grande del teléfono' : 'en el almacenamiento básico del navegador (límite de unos 5 MB)'}. Las que dicen «copia» se pueden borrar sin perder nada: se vuelven a bajar de la nube.</p>
   <button type="button" class="button" data-act="stor-free" style="width:100%;margin:10px 0">Liberar espacio (borrar copias)</button>
   ${rows.slice(0, 40).map(r => `<div class="toggle-line" style="gap:8px"><div style="min-width:0;overflow-wrap:anywhere"><strong style="font-size:13px">${esc(r[0])}</strong><div class="helper">${kb(r[1])}${LS_SAFE(r[0]) ? ' · copia' : ''}</div></div></div>`).join('')}</section>`;
 }
@@ -739,7 +739,7 @@ async function sbToken() {                              // devuelve un token vig
     const r = await sbFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } });
     if (r.ok && r.data && r.data.access_token) return sbSave({ ...r.data, user: r.data.user || { id: s.uid, email: s.email } }).access_token;
     if (r.net) return s.access_token;                   // sin conexión: se conserva la sesión
-    localStorage.removeItem('auri.sb'); return null;
+    AST.removeItem('auri.sb'); return null;
   })().finally(() => { SB_REFRESH = null; });
   return SB_REFRESH;
 }
@@ -758,7 +758,7 @@ async function sbMirror() {
   LS.set('auri.users', us);
   if ((!pr.avatar && old.avatar) || (!pr.banner && old.banner) || (!pr.bio && old.bio)) sbProfileSoon();       // la nube estaba vacía: sube lo que ya tenías
   const pc = LS.get('auri.pendingcfg.' + email, null);
-  if (pc) { if (!localStorage.getItem('auri.u.' + email + '.cfg')) LS.set('auri.u.' + email + '.cfg', pc); localStorage.removeItem('auri.pendingcfg.' + email); }
+  if (pc) { if (!AST.getItem('auri.u.' + email + '.cfg')) LS.set('auri.u.' + email + '.cfg', pc); AST.removeItem('auri.pendingcfg.' + email); }
   return email;
 }
 function sbProfileSoon() { if (!cloud() || !sbSes()) return; clearTimeout(SB_PT); SB_PT = setTimeout(sbPushProfile, 800); }
@@ -821,7 +821,7 @@ async function cloudLogin(email, pass) {
     return t('Correo o contraseña incorrectos.');
   }
   sbSave(r.data);
-  if (!(await sbMirror())) { localStorage.removeItem('auri.sb'); return t('No se pudo cargar tu perfil. Inténtalo de nuevo.'); }
+  if (!(await sbMirror())) { AST.removeItem('auri.sb'); return t('No se pudo cargar tu perfil. Inténtalo de nuevo.'); }
   return '';
 }
 async function cloudSignup() {
@@ -842,7 +842,7 @@ async function cloudSignup() {
 }
 async function sbBoot() {                                // al abrir la app: renueva la sesión y trae el perfil al día
   if (!cloud() || !S.user || isGuest()) return;
-  const out = () => { S.user = null; localStorage.removeItem('auri.session'); render(); };
+  const out = () => { S.user = null; AST.removeItem('auri.session'); render(); };
   if (!sbSes() || !(await sbToken())) return out();
   if (await sbMirror()) { loadUser(); render(); }
 }
@@ -1065,7 +1065,7 @@ async function sbPullPublic() {                           // trae las obras de o
     }
     blob += key + JSON.stringify(list); LS.set(`auri.u.${key}.stories`, list);
   }
-  prevOwners.filter(k => !owners.some(o => remoteKey(o) === k)).forEach(k => localStorage.removeItem(`auri.u.${k}.stories`));
+  prevOwners.filter(k => !owners.some(o => remoteKey(o) === k)).forEach(k => AST.removeItem(`auri.u.${k}.stories`));
   const td = rt.ok && Array.isArray(rt.data) ? rt.data.map(x => sBack(x.story_id)) : null; if (td) blob += JSON.stringify(td);
   const usBlob = JSON.stringify(Object.fromEntries(Object.entries(us).filter(([k]) => k.endsWith('@cloud.auri'))));
   const hash = hsh(blob + usBlob), changed = hash !== LS.get('auri.cloudhash', '');
@@ -1132,7 +1132,7 @@ function socLocal(n, c) {
       if (n === 'pcom') { const r = { id: cu, story_id: su, chapter_pos: +ci || 0, para_idx: +pi || 0, q: String(cm.q || ''), user_id: u, parent_id: cm.parent != null && cm.parent !== '' ? idUuid(cm.parent) : null, text: String(cm.text || '').slice(0, 1000) || '·', spoiler: !!cm.spoiler, created_at: idTime(cm.id) }; put(r, cu, u === me, r.text + '\u0001' + (r.spoiler ? 1 : 0)); }
       else for (const k of cm.lk || []) { const lu = c.uid(k); if (lu) { const r = { comment_id: cu, user_id: lu }; put(r, rowSets.paragraph_comment_likes.id(r), lu === me); } } } }
   }
-  else if (n === 'user_data') { for (const k of SOC_KV) { const raw = localStorage.getItem(uk(k)); if (raw == null) continue; let val; try { val = JSON.parse(raw); } catch { continue; } put({ user_id: me, key: k, value: val }, k, true, hsh(raw)); } }
+  else if (n === 'user_data') { for (const k of SOC_KV) { const raw = AST.getItem(uk(k)); if (raw == null) continue; let val; try { val = JSON.parse(raw); } catch { continue; } put({ user_id: me, key: k, value: val }, k, true, hsh(raw)); } }
   return L;
 }
 function socCloud(n, rows, c) {
@@ -1148,7 +1148,7 @@ function socCloud(n, rows, c) {
 /* --- guarda en este dispositivo el resultado (devuelve true si algo cambió) --- */
 function socWrite(n, F, c, fin) {
   const rows = [...F.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(e => e[1].row); let changed = false;
-  const store = (key, val, raw) => { const cur = localStorage.getItem(key); const nv = JSON.stringify(val); if (cur !== nv && !(cur == null && (Array.isArray(val) ? !val.length : val && typeof val === 'object' ? !Object.keys(val).length : false))) { localStorage.setItem(key, nv); changed = true; } };
+  const store = (key, val, raw) => { const cur = AST.getItem(key); const nv = JSON.stringify(val); if (cur !== nv && !(cur == null && (Array.isArray(val) ? !val.length : val && typeof val === 'object' ? !Object.keys(val).length : false))) { AST.setItem(key, nv); changed = true; } };
   if (n === 'follows') { const o = {}; rows.forEach(r => { const a = c.key(r.follower), b = c.key(r.followee); if (a && b) (o[a] = o[a] || []).push(b); }); store('auri.follows', o); }
   else if (n === 'likes' || n === 'subscriptions') { const o = {}; rows.forEach(r => { const k = c.key(r.user_id); if (k) (o[sBack(r.story_id)] = o[sBack(r.story_id)] || []).push(k); }); store(n === 'likes' ? 'auri.likes' : 'auri.subs', o); }
   else if (n === 'favorites') { S.favs = rows.map(r => sBack(r.story_id)); store(uk('favs'), S.favs); }
@@ -1166,7 +1166,7 @@ function socWrite(n, F, c, fin) {
       (o[key] = o[key] || []).push({ id: uuidId(r.id), by, text: r.text, date: String(r.created_at || '').slice(0, 10), spoiler: !!r.spoiler, q: r.q || '', ...(r.parent_id ? { parent: uuidId(r.parent_id) } : {}), ...(lk[r.id] ? { lk: lk[r.id] } : {}) }); });
     store('auri.pcom', o);
   }
-  else if (n === 'user_data') { rows.forEach(r => { const key = uk(r.key), nv = JSON.stringify(r.value); if (localStorage.getItem(key) !== nv) { localStorage.setItem(key, nv); changed = true; } });
+  else if (n === 'user_data') { rows.forEach(r => { const key = uk(r.key), nv = JSON.stringify(r.value); if (AST.getItem(key) !== nv) { AST.setItem(key, nv); changed = true; } });
     if (changed) { S.cols = LS.get(uk('cols'), []); S.progress = LS.get(uk('progress'), {}); S.pos = LS.get(uk('pos'), {}); S.cfg = LS.get(uk('cfg'), {}); loadChars(); applyReading(); } }
   return changed;
 }
@@ -1258,7 +1258,7 @@ async function sbAdults() {                                  // ¿cada persona d
   const us = LS.get('auri.users', {}), now = Date.now(), need = Object.values(us).filter(u => u && u.remote && u.uid && (!u.adultAt || now - u.adultAt > 3600e3)).map(u => u.uid); let ch = false;
   for (let i = 0; i < need.length; i += 200) {
     const r = await sbApi('/rest/v1/rpc/adult_flags', { method: 'POST', body: { ids: need.slice(i, i + 200) } }); if (!r.ok || !Array.isArray(r.data)) break;
-    const u2 = LS.get('auri.users', {}); r.data.forEach(x => { const k = remoteKey(x.id), u = u2[k]; if (!u) return; if (!u.adultAt || u.adultDeclared !== !!x.adult) ch = true; u2[k] = { ...u, adultDeclared: !!x.adult, adultAt: now }; }); localStorage.setItem('auri.users', JSON.stringify(u2));
+    const u2 = LS.get('auri.users', {}); r.data.forEach(x => { const k = remoteKey(x.id), u = u2[k]; if (!u) return; if (!u.adultAt || u.adultDeclared !== !!x.adult) ch = true; u2[k] = { ...u, adultDeclared: !!x.adult, adultAt: now }; }); AST.setItem('auri.users', JSON.stringify(u2));
   }
   return ch;
 }
@@ -1278,10 +1278,10 @@ async function sbSyncMsgs() {
       const all = G.get('dm', {}), l = all[x.k] || [], i = l.findIndex(z => z.id === x.m.id && z.by === S.user && !z.u); if (i < 0) continue;
       if (r.ok && Array.isArray(r.data) && r.data[0]) { l[i] = { ...l[i], u: r.data[0].id, ok: 1, id: Date.parse(r.data[0].created_at) || l[i].id, ...(imgUrl ? { img: imgUrl } : {}) }; delete l[i].n; }
       else if (l[i].n) {                                                      // la nube lo rechazó: se quita y se avisa
-        l.splice(i, 1); const rq = dmReq(), kk = S.user + '>' + x.o; if (rq[kk] === 'pending' && !l.some(z => z.by === S.user)) { delete rq[kk]; localStorage.setItem('auri.dmreq', JSON.stringify(rq)); }
+        l.splice(i, 1); const rq = dmReq(), kk = S.user + '>' + x.o; if (rq[kk] === 'pending' && !l.some(z => z.by === S.user)) { delete rq[kk]; AST.setItem('auri.dmreq', JSON.stringify(rq)); }
         toast(dmFailText(r));
       } else l[i] = { ...l[i], ok: 2 };                                        // mensaje antiguo que no se puede subir: queda solo en este dispositivo
-      all[x.k] = l; localStorage.setItem('auri.dm', JSON.stringify(all)); changed = true;
+      all[x.k] = l; AST.setItem('auri.dm', JSON.stringify(all)); changed = true;
     }
     // 2) bajar mensajes, solicitudes y avisos
     const [rm, rr, rn] = await Promise.all([
@@ -1296,7 +1296,7 @@ async function sbSyncMsgs() {
       for (const r of rm.data) { const a = ids.key(r.sender), b = ids.key(r.recipient); if (!a || !b) continue; const k = dmKey(a, b), l = all[k] = all[k] || [];
         if (l.some(z => z.u === r.id)) continue;
         l.push({ id: Date.parse(r.created_at) || Date.now(), by: a, text: r.text || '', ...(r.story_id ? { sid: sBack(r.story_id) } : {}), ...(r.img ? { img: r.img } : {}), u: r.id, ok: 1 }); ch = true; }
-      if (ch) { for (const k in all) all[k] = all[k].sort((x, y) => x.id - y.id).slice(-300); localStorage.setItem('auri.dm', JSON.stringify(all)); changed = true; }
+      if (ch) { for (const k in all) all[k] = all[k].sort((x, y) => x.id - y.id).slice(-300); AST.setItem('auri.dm', JSON.stringify(all)); changed = true; }
       LS.set(CK, rm.data.reduce((a, r) => (r.created_at > a ? r.created_at : a), cur));
     }
     if (ok(rr)) {
@@ -1304,7 +1304,7 @@ async function sbSyncMsgs() {
       rr.data.forEach(r => { const a = ids.key(r.sender), b = ids.key(r.recipient); if (a && b) nq[a + '>' + b] = r.status; });
       const res = {}; for (const k in rq) { const [a, b] = k.split('>'); if (ids.uid(a) && ids.uid(b) && (a === S.user || b === S.user) && !(k in nq) && !(a === S.user && unpushed(a, b))) continue; res[k] = rq[k]; }
       Object.assign(res, nq);
-      if (stable(res) !== stable(rq)) { localStorage.setItem('auri.dmreq', JSON.stringify(res)); changed = true; }
+      if (stable(res) !== stable(rq)) { AST.setItem('auri.dmreq', JSON.stringify(res)); changed = true; }
     }
     if (ok(rn)) {
       const nk = 'notifs.' + S.user, local = G.get(nk, []), CNK = uk('cloudnotif'), B = new Set(LS.get(CNK, [])), cfg = (LS.get(uk('cfg'), {}).notif) || {};
@@ -1323,7 +1323,7 @@ async function sbSyncMsgs() {
       }
       keep.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
       const nl = keep.slice(0, 100);
-      if (JSON.stringify(nl) !== JSON.stringify(local)) { localStorage.setItem('auri.' + nk, JSON.stringify(nl)); changed = true; }
+      if (JSON.stringify(nl) !== JSON.stringify(local)) { AST.setItem('auri.' + nk, JSON.stringify(nl)); changed = true; }
       if (rd.length) await sbApi('/rest/v1/notifications?id=in.(' + rd.join(',') + ')', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { read: true } });
       if (del.length) await sbApi('/rest/v1/notifications?id=in.(' + del.join(',') + ')', { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
       LS.set(CNK, rn.data.map(r => r.id).filter(id => !del.includes(id)));
@@ -1697,7 +1697,7 @@ async function login({ email, pass }) {
         return t('Usuario o contraseña incorrectos.');
       }
       sbSave(r.data); const em = await sbMirror();
-      if (!em) { localStorage.removeItem('auri.sb'); return t('No se pudo cargar tu perfil. Inténtalo de nuevo.'); }
+      if (!em) { AST.removeItem('auri.sb'); return t('No se pudo cargar tu perfil. Inténtalo de nuevo.'); }
       if (isGuest()) wipeGuest(); startSession(em); return '';
     }
     const hit = Object.entries(LS.get('auri.users', {})).find(([e, u]) => e !== GUEST && unKey(u.username) === un);
@@ -1711,17 +1711,17 @@ async function login({ email, pass }) {
   startSession(email); return '';
 }
 function startSession(email) { S.user = email; UILANG = null; LS.set('auri.session', email); loadUser(); go('/'); sbRefresh(); }
-function logout() { if (cloud() && sbSes()) { sbToken().then(tk => tk && sbFetch('/auth/v1/logout', { method: 'POST', token: tk })).catch(() => {}); } localStorage.removeItem('auri.sb'); S.user = null; UILANG = null; localStorage.removeItem('auri.session'); go('/start'); }
+function logout() { if (cloud() && sbSes()) { sbToken().then(tk => tk && sbFetch('/auth/v1/logout', { method: 'POST', token: tk })).catch(() => {}); } AST.removeItem('auri.sb'); S.user = null; UILANG = null; AST.removeItem('auri.session'); go('/start'); }
 const userName = () => (LS.get('auri.users', {})[S.user] || {}).name || '';
 /* --- Modo invitado: cuenta temporal local; no da likes ni comenta; al crear cuenta su progreso se conserva --- */
 const GUEST = 'invitado@auri.local', isGuest = () => S.user === GUEST;
-const guestKeys = () => Object.keys(localStorage).filter(k => k.startsWith('auri.u.' + GUEST + '.'));
+const guestKeys = () => AST.keys().filter(k => k.startsWith('auri.u.' + GUEST + '.'));
 function wipeGuest() {                                 // borra al invitado y todo lo guardado como tal
   const users = LS.get('auri.users', {}); delete users[GUEST]; LS.set('auri.users', users);
-  guestKeys().forEach(k => localStorage.removeItem(k));
+  guestKeys().forEach(k => AST.removeItem(k));
 }
 function adoptGuest(email) {                           // copia el progreso del invitado a la cuenta nueva y elimina al invitado
-  const pre = 'auri.u.' + GUEST + '.', ks = guestKeys(); ks.forEach(k => localStorage.setItem('auri.u.' + email + '.' + k.slice(pre.length), localStorage.getItem(k)));
+  const pre = 'auri.u.' + GUEST + '.', ks = guestKeys(); ks.forEach(k => AST.setItem('auri.u.' + email + '.' + k.slice(pre.length), AST.getItem(k)));
   wipeGuest(); return ks.length > 0;
 }
 function startGuest() {
@@ -5072,7 +5072,7 @@ let AIC = { cid: '', msgs: [], busy: false, undo: null };
 const aiTa = () => document.getElementById('w-ch-text');
 const aiSetText = v => { const ta = aiTa(); if (!ta) return; ta.value = v; ta.dispatchEvent(new Event('input', { bubbles: true })); };
 function aiPrice(mode) { if (isOwner()) return t('Gratis'); const q = mode === 'write' ? (PRICES.editor_write || AI_Q.write) : (PRICES.editor || AI_Q.chat); return qFmt(q) + ' ' + gemI(); }
-function aiHint() { if (!isleEditor()) return; try { if (localStorage.getItem('auri.aiHint') === '1') return; localStorage.setItem('auri.aiHint', '1'); } catch (e) { /* ignorar */ } toast(t('Toca a Auri para pedirle ayuda con tu capítulo.')); }
+function aiHint() { if (!isleEditor()) return; try { if (AST.getItem('auri.aiHint') === '1') return; AST.setItem('auri.aiHint', '1'); } catch (e) { /* ignorar */ } toast(t('Toca a Auri para pedirle ayuda con tu capítulo.')); }
 /** Las notas privadas desde la isla: pantalla propia, separada del chat con Auri */
 function notesIsle() {
   if (document.getElementById('nt-isle') || !W || !S.user) return;
@@ -5633,8 +5633,8 @@ function applyImport(d) {
   loadUser(); toast(skipped ? t('Datos importados ({n} historia(s) omitidas: ya existen en otra cuenta)', { n: skipped }) : 'Datos importados ✓'); render();
 }
 function wipeDevice() {
-  const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('auri.')) ks.push(k); }
-  ks.forEach(k => localStorage.removeItem(k));
+  const ks = []; for (let i = 0; i < AST.length; i++) { const k = AST.key(i); if (k && k.startsWith('auri.')) ks.push(k); }
+  ks.forEach(k => AST.removeItem(k));
   S.user = null; S.theme = 'auto'; LS.set('auri.themeSet', false); W = null; applyTheme(); closeMusic(); toast('Datos de este dispositivo borrados'); go('/login');
 }
 
@@ -5642,14 +5642,14 @@ function wipeDevice() {
 function renameUser(old, nu) {                           // el correo es la identidad de la cuenta: se mueve TODO lo que depende de él
   const users = getUsers(); users[nu] = users[old]; delete users[old]; G.set('users', users);
   const pre = `auri.u.${old}.`, move = [];
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(pre)) move.push(k); }
-  move.forEach(k => { localStorage.setItem(`auri.u.${nu}.` + k.slice(pre.length), localStorage.getItem(k)); localStorage.removeItem(k); });
+  for (let i = 0; i < AST.length; i++) { const k = AST.key(i); if (k && k.startsWith(pre)) move.push(k); }
+  move.forEach(k => { AST.setItem(`auri.u.${nu}.` + k.slice(pre.length), AST.getItem(k)); AST.removeItem(k); });
   const re = e => e === old ? nu : e, fo = follows(), nf = {}; for (const k in fo) nf[re(k)] = fo[k].map(re); G.set('follows', nf);
   const lk = G.get('likes', {}); for (const id in lk) lk[id] = lk[id].map(re); G.set('likes', lk);
   const cm = G.get('comments', {}); for (const id in cm) cm[id] = cm[id].map(c => ({ ...c, by: re(c.by) })); G.set('comments', cm);
   const sb = subs(); for (const id in sb) sb[id] = sb[id].map(re); G.set('subs', sb);
-  const nk = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('auri.notifs.')) nk.push(k); }
-  nk.forEach(k => { const l = LS.get(k, []).map(n => ({ ...n, from: re(n.from) })); localStorage.setItem(k === 'auri.notifs.' + old ? 'auri.notifs.' + nu : k, JSON.stringify(l)); if (k === 'auri.notifs.' + old) localStorage.removeItem(k); });
+  const nk = []; for (let i = 0; i < AST.length; i++) { const k = AST.key(i); if (k && k.startsWith('auri.notifs.')) nk.push(k); }
+  nk.forEach(k => { const l = LS.get(k, []).map(n => ({ ...n, from: re(n.from) })); AST.setItem(k === 'auri.notifs.' + old ? 'auri.notifs.' + nu : k, JSON.stringify(l)); if (k === 'auri.notifs.' + old) AST.removeItem(k); });
   S.user = nu; LS.set('auri.session', nu); loadUser();
 }
 async function saveAccountCloud() {
@@ -5685,17 +5685,17 @@ async function saveAccount() {
   toast('Cuenta actualizada ✓'); render();
 }
 async function deleteAccount() {
-  if (cloud() && sbSes()) { const r = await sbApi('/rest/v1/rpc/delete_my_account', { method: 'POST', body: {} }); if (!r.ok) return toast(t('No se pudo eliminar la cuenta. Inténtalo de nuevo.')); localStorage.removeItem('auri.sb'); }
+  if (cloud() && sbSes()) { const r = await sbApi('/rest/v1/rpc/delete_my_account', { method: 'POST', body: {} }); if (!r.ok) return toast(t('No se pudo eliminar la cuenta. Inténtalo de nuevo.')); AST.removeItem('auri.sb'); }
   const me = S.user, users = getUsers(); delete users[me]; G.set('users', users);
-  const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(`auri.u.${me}.`)) ks.push(k); }
-  ks.forEach(k => localStorage.removeItem(k)); localStorage.removeItem('auri.notifs.' + me);
+  const ks = []; for (let i = 0; i < AST.length; i++) { const k = AST.key(i); if (k && k.startsWith(`auri.u.${me}.`)) ks.push(k); }
+  ks.forEach(k => AST.removeItem(k)); AST.removeItem('auri.notifs.' + me);
   const fo = follows(); delete fo[me]; for (const k in fo) fo[k] = fo[k].filter(e => e !== me); G.set('follows', fo);
   const lk = G.get('likes', {}); for (const id in lk) lk[id] = lk[id].filter(e => e !== me); G.set('likes', lk);
   const cm = G.get('comments', {}); for (const id in cm) cm[id] = cm[id].filter(c => c.by !== me); G.set('comments', cm);
   const sb = subs(); for (const id in sb) sb[id] = sb[id].filter(e => e !== me); G.set('subs', sb);
-  const nk = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('auri.notifs.')) nk.push(k); }
-  nk.forEach(k => localStorage.setItem(k, JSON.stringify(LS.get(k, []).filter(n => n.from !== me))));
-  S.user = null; localStorage.removeItem('auri.session'); W = null; closeMusic(); toast('Tu cuenta fue eliminada'); go('/start');
+  const nk = []; for (let i = 0; i < AST.length; i++) { const k = AST.key(i); if (k && k.startsWith('auri.notifs.')) nk.push(k); }
+  nk.forEach(k => AST.setItem(k, JSON.stringify(LS.get(k, []).filter(n => n.from !== me))));
+  S.user = null; AST.removeItem('auri.session'); W = null; closeMusic(); toast('Tu cuenta fue eliminada'); go('/start');
 }
 
 /* --- Pantalla de Ajustes --- */
@@ -8920,8 +8920,8 @@ async function vnrBoot(sid, n) {
   { const tx1 = el.querySelector('.vnr-box .vnr-text'), say = (d, n) => { const x = (curEl() || el).querySelector('.vnr-box .vnr-text'); if (x && VNR && VNR.sid === sid && !VNR.started) x.textContent = t('Preparando los fondos…') + (n ? ' ' + d + '/' + n : ''); };
     if (tx1) tx1.textContent = t('Preparando los fondos…');
     await Promise.race([vnrBgQueue(cu, say), new Promise(r => setTimeout(r, 90000))]); el = curEl(); if (!el || !VNR || VNR.sid !== sid) return; VNR.started = true; }
-  try { if (localStorage.getItem('auri.vnHint') === '1') el.querySelector('.vnr-hint').hidden = true; } catch (e) { /* ignorar */ }
-  el.querySelector('.vnr-tap').addEventListener('click', ev => { if (ev.target.closest('[data-vnchat]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.key) chatOpen(pg.key); return; } if (ev.target.closest('[data-vncg]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.cg === 'intro') vnrCgBuy(pg); return; } const r = el.getBoundingClientRect(), left = ev.clientX - r.left < r.width * 0.28; vnrGo(left ? -1 : 1); try { localStorage.setItem('auri.vnHint', '1'); } catch (e) { /* ignorar */ } el.querySelector('.vnr-hint').hidden = true; });
+  try { if (AST.getItem('auri.vnHint') === '1') el.querySelector('.vnr-hint').hidden = true; } catch (e) { /* ignorar */ }
+  el.querySelector('.vnr-tap').addEventListener('click', ev => { if (ev.target.closest('[data-vnchat]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.key) chatOpen(pg.key); return; } if (ev.target.closest('[data-vncg]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.cg === 'intro') vnrCgBuy(pg); return; } const r = el.getBoundingClientRect(), left = ev.clientX - r.left < r.width * 0.28; vnrGo(left ? -1 : 1); try { AST.setItem('auri.vnHint', '1'); } catch (e) { /* ignorar */ } el.querySelector('.vnr-hint').hidden = true; });
   el.querySelector('[data-vnadj]').onclick = () => vnrAdjust(el);
   let rt = 0; const re = () => { clearTimeout(rt); rt = setTimeout(() => { if (!document.body.contains(el) || !VNR || VNR.sid !== sid) return window.removeEventListener('resize', re); const cur = VNR.pages[VNR.i] || { si: 0, off: 0 }; VNR.pages = vnrPaginate(el); let j = 0; VNR.pages.forEach((p, k) => { if (p.si < cur.si || (p.si === cur.si && p.off <= cur.off)) j = k; }); VNR.i = j; vnrDraw(); }, 200); };
   window.addEventListener('resize', re);
