@@ -6293,7 +6293,7 @@ const MBTI_Q = [
   [1, 1, 'Disfruto más los detalles concretos que las grandes ideas.'],
   [2, -1, 'Me cuesta decir algo que puede herir, aunque sea cierto.'],
   [3, 1, 'Termino mis pendientes con tiempo, no a última hora.']];
-const MBTI_ANS = ['No', 'Un poco', 'Tal vez', 'Bastante', 'Sí, mucho'];
+const MBTI_ANS = ['Nada', 'Poco', 'A medias', 'Bastante', 'Totalmente'];
 const mbtiPctOf = e => {                      // porcentajes del test «E,S,T,J» solo si encajan con el tipo guardado
   const m = mbtiOf(e), p = String(((getUsers()[e] || {}).mbtiPct) || '').split(',').map(Number);
   if (!m || p.length !== 4 || p.some(x => !(x >= 0 && x <= 100))) return null;
@@ -6331,7 +6331,7 @@ function openMbtiTest() {
   const paint = () => {
     const x = '<button class="icon-btn close-x" data-no aria-label="' + esc(t('Cerrar')) + '">✕</button>';
     if (i < 0) m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true">${x}<h2>${t('Test rápido')}</h2><p class="helper">${t('12 preguntas, unos 2 minutos. Responde con lo primero que sientas: no hay respuestas buenas ni malas.')}</p><p class="mb-note">${t(MBTI_NOTE)}</p><button type="button" class="button" data-go style="width:100%;margin-top:16px">${t('Empezar')}</button></div>`;
-    else if (i < MBTI_Q.length) m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true">${x}<span class="helper">${i + 1} / ${MBTI_Q.length}</span><div class="mb-prog"><i style="--w:${Math.round(i / MBTI_Q.length * 100)}%"></i></div><p class="mb-q">${t(MBTI_Q[i][2])}</p>${MBTI_ANS.map((l, v) => `<button type="button" class="mb-ans ${a[i] === v ? 'on' : ''}" data-v="${v}">${t(l)}</button>`).join('')}${i ? `<button type="button" class="button ghost" data-back style="width:100%;margin-top:14px">${t('Atrás')}</button>` : ''}</div>`;
+    else if (i < MBTI_Q.length) m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true">${x}<span class="helper">${i + 1} / ${MBTI_Q.length}</span><div class="mb-prog"><i style="--w:${Math.round(i / MBTI_Q.length * 100)}%"></i></div><p class="mb-q">${t(MBTI_Q[i][2])}</p><p class="helper" style="margin:0 0 10px">${t('¿Qué tanto te describe esta frase?')}</p><div class="mb-scale">${MBTI_ANS.map((l, v) => `<div class="mb-sc-c"><button type="button" class="mb-sc s${v} ${a[i] === v ? 'on' : ''}" data-v="${v}" aria-label="${esc(t(l))}" aria-pressed="${a[i] === v}"></button><span>${t(l)}</span></div>`).join('')}</div><div class="mb-sl"><span>${t('No me describe')}</span><span>${t('Me describe mucho')}</span></div>${i ? `<button type="button" class="button ghost" data-back style="width:100%;margin-top:14px">${t('Atrás')}</button>` : ''}</div>`;
     else {
       const r = mbtiCalc(a), g = mbtiGroup(r.code), u = getUsers()[me] || {}, col = u.mbtiTheme ? 'hsl(var(--primary))' : g[2];
       m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true">${x}<h2>${t('Tu resultado')}</h2><div class="mb-card" style="--mb:${col}"><small>${t(g[1])}</small><b class="serif">${r.code}</b><span>${t(MBTI_NICK[r.code])}</span></div>${mbtiBars(r.code, r.pct, col)}<p class="mb-note">${t(MBTI_NOTE)}</p><button type="button" class="button" data-save style="width:100%;margin-top:14px">${t('Guardar en mi perfil')}</button><button type="button" class="button ghost" data-redo style="width:100%;margin-top:8px">${t('Repetir')}</button></div>`;

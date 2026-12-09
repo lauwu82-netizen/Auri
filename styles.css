@@ -5798,3 +5798,13 @@ body.dk-lock{overflow:hidden}
 .dark .mbti-tk,.dark .mb-card{background:color-mix(in srgb,var(--mb) 28%,hsl(var(--card)));color:var(--title);box-shadow:none}
 .dark .mbti-tk{border:1px solid color-mix(in srgb,var(--mb) 45%,transparent)}
 .dark .mbti-tk span{border-left-color:rgba(255,255,255,.3)}
+
+/* test MBTI: 5 botones de rojo a verde */
+.mb-scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;align-items:start}
+.mb-sc-c{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mb-sc-c span{font:600 11px/1.2 var(--sans);color:hsl(var(--muted-foreground));text-align:center}
+.mb-sc{--c:#9a94ab;width:46px;height:46px;border-radius:50%;border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);padding:0}
+.mb-sc.s0{--c:#d4424e;width:58px;height:58px}.mb-sc.s1{--c:#e57f87;width:50px;height:50px}.mb-sc.s2{--c:#9a94ab}.mb-sc.s3{--c:#6fc395;width:50px;height:50px}.mb-sc.s4{--c:#2fa968;width:58px;height:58px}
+.mb-sc.on{background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent)}
+.mb-sl{display:flex;justify-content:space-between;margin-top:14px;font:600 12px var(--sans);color:hsl(var(--muted-foreground))}
+.mb-sc.s1,.mb-sc.s3{margin-block:4px}.mb-sc.s2{margin-block:6px}
