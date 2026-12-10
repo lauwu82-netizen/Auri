@@ -30,7 +30,7 @@ En Auri funciona así:
 Cada mes, Auri invita a un creador independiente de novelas visuales (puede ser una persona o un pequeño estudio). Según lo planeado:
 - El creador publica en Auri una historia con sus sprites oficiales, en el modo novela visual. Esa historia no se retira cuando termina el mes, salvo que el creador decida retirarla.
 - Al convertirse en colaborador, su cuenta pasa a ser cuenta colaboradora, con una etiqueta exclusiva visible en su perfil; solo la dueña de Auri puede activarla. Esa cuenta puede subir sus personajes y recursos sin la revisión automática.
-- **La historia del creador se lee gratis**, como todos los libros de Auri: Auri no cobra por leer y la novela del colaborador **no se pone de paga**. Lo único de pago son sus **cosméticos**. Las gemas del modo novela visual (6 por capítulo nuevo) solo cubren el costo de la IA de fondos, igual que en cualquier otro libro, y no son ingreso del creador.
+- **La historia del creador se lee gratis**, como todos los libros de Auri: Auri no cobra por leer y la novela del colaborador **no se pone de paga**. Lo único de pago son sus **cosméticos**. El **modo novela visual es opcional**: quien lee puede leer el libro completo gratis y solo paga gemas (6 por capítulo nuevo) si decide activar ese modo. Ese cobro existe, pero cubre el costo de la IA de fondos, igual que en cualquier otro libro, y no es ingreso del creador.
 - El creador recibe un **código de creador**: cuando alguien compra con su código, el creador gana un **10 %**.
 - Se venden en Auri **cosméticos temáticos** dibujados por el creador (marcos, formas, skins), y el creador recibe otro **10 %** de esas ventas. Al terminar el mes se retiran de la tienda, pero las cuentas que ya los compraron los conservan para siempre.
 - A cambio, Auri busca **promoción**: el creador presenta Auri a su comunidad (y Auri también lo presenta a la suya).
@@ -76,3 +76,4 @@ Es un texto de trabajo: la abogada puede reordenarlo, decidir si se firma o se a
 - 2026-12-07 · Claude lo inventarió en Auri Desk a partir del documento de revisión («Auri: textos legales (borrador para revisión)») y de los textos que ya están en la app.
 - 2026-12-09 · Cláusula 6 (pagos) redactada por decisión de la directora: un solo pago al final de la colaboración (dura 1 mes), unos 15 días después para descontar reembolsos, sin mínimo; pendiente que la abogada la revise. No es un pago a escritoras de Auri, solo a creadores externos.
 - 2026-12-09 · Claude actualizó el borrador (cláusulas 3 y 6 y la sección 5.2) con lo hablado con la directora y los comentarios de la abogada. Sigue sin aprobar.
+- 2026-12-09 · Aclarado con la directora: el cobro en gemas es solo del modo novela visual y es opcional; leer sigue siendo gratis.
