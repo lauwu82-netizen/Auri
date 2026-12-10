@@ -3,8 +3,8 @@ slug: preguntas-abogada
 title: Preguntas para la abogada (todas las partes)
 cat: Apoyo
 grp: para_abogada
-status: pendiente_revision
-version: v1 · 2026-12-03
+status: con_observaciones
+version: v2 · 2026-12-09
 order: 11
 jur: Latinoamérica
 jur_pending: 
@@ -65,5 +65,8 @@ Lista de preguntas concretas de cada parte para que la abogada las responda.
 **Guía usada:** se revisó solo parcialmente lo público de Wattpad y AO3 (por ejemplo, que Wattpad cierra cuentas de quien reincide en infracciones). Esto es una guía de estructura, no una copia, y no sustituye la revisión de la abogada.
 ## @gaps
 - Marcar aquí cada pregunta cuando la abogada la responda (dímelo y lo registro).
+- Respondidas por la abogada el 9 dic 2026: Parte 1, pregunta 4 (basta la casilla más PayPal y tarjeta con mayoría de edad por ahora; revisar si el contenido se vuelve más pesado); pregunta 5 (documento de identidad: no hace falta por ahora); pregunta C2 en parte, la de pagos de colaboraciones (hay que fijar el mínimo: se resolvió con un solo pago al final).
+- Parcial: pregunta 3 (entrega inmediata): la abogada preguntó por qué se pierde el derecho a desistir; se le respondió y se espera su opinión. Pregunta 6 y M4 (niveles): sugirió niveles como los del cine; hoy Auri tiene dos tipos (todo público y +18 solo para mayores); se le preguntó si bastan.
 ## @log
 - 2026-12-07 · Claude lo inventarió en Auri Desk a partir del documento de revisión («Auri: textos legales (borrador para revisión)») y de los textos que ya están en la app.
+- 2026-12-09 · Claude registró en esta lista las respuestas de la abogada (audios del 9 dic). Nada marcado como aprobado.

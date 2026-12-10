@@ -3,8 +3,8 @@ slug: colaboraciones
 title: Colaboraciones mensuales con novelas visuales
 cat: Colaboraciones
 grp: para_abogada
-status: pendiente_revision
-version: v1 · 2026-12-03
+status: con_observaciones
+version: v2 · 2026-12-09
 order: 10
 jur: Cualquier país del creador
 jur_pending: Estados Unidos, Canadá, España
@@ -29,7 +29,8 @@ En Auri funciona así:
 ### 5.2 Qué es la colaboración mensual
 Cada mes, Auri invita a un creador independiente de novelas visuales (puede ser una persona o un pequeño estudio). Según lo planeado:
 - El creador publica en Auri una historia con sus sprites oficiales, en el modo novela visual. Esa historia no se retira cuando termina el mes, salvo que el creador decida retirarla.
-- Al convertirse en colaborador, su cuenta pasa a ser cuenta colaboradora, con una etiqueta exclusiva visible en su perfil; solo la dueña de Auri puede activarla. Esa cuenta puede subir sus personajes y recursos sin la revisión automática, y su novela cobra gemas como cualquier otra.
+- Al convertirse en colaborador, su cuenta pasa a ser cuenta colaboradora, con una etiqueta exclusiva visible en su perfil; solo la dueña de Auri puede activarla. Esa cuenta puede subir sus personajes y recursos sin la revisión automática.
+- **La historia del creador se lee gratis**, como todos los libros de Auri: Auri no cobra por leer y la novela del colaborador **no se pone de paga**. Lo único de pago son sus **cosméticos**. Las gemas del modo novela visual (6 por capítulo nuevo) solo cubren el costo de la IA de fondos, igual que en cualquier otro libro, y no son ingreso del creador.
 - El creador recibe un **código de creador**: cuando alguien compra con su código, el creador gana un **10 %**.
 - Se venden en Auri **cosméticos temáticos** dibujados por el creador (marcos, formas, skins), y el creador recibe otro **10 %** de esas ventas. Al terminar el mes se retiran de la tienda, pero las cuentas que ya los compraron los conservan para siempre.
 - A cambio, Auri busca **promoción**: el creador presenta Auri a su comunidad (y Auri también lo presenta a la suya).
@@ -48,7 +49,7 @@ Cada mes, Auri invita a un creador independiente de novelas visuales (puede ser 
 Se escribió pensando en creadores de cualquier país, que pueden ser personas o pequeños estudios. Los números entre corchetes son propuestas.
 1. **Partes y objeto.** Este acuerdo es entre Auri (la "Plataforma") y el creador (el "Colaborador"). Su objeto es que el Colaborador publique su historia en la Plataforma y ofrezca cosméticos temáticos, a cambio de promoción mutua y de las participaciones descritas abajo.
 2. **Duración.** La colaboración dura [1 mes] desde la fecha de inicio y se puede renovar si ambas partes lo aceptan por escrito (basta un mensaje).
-3. **Licencia sobre la obra.** El Colaborador conserva todos los derechos de su obra. Da a la Plataforma una licencia gratuita, **no exclusiva**, para alojar y mostrar su historia y sus sprites en Auri, hacer copias técnicas y adaptarlos a la pantalla. La historia sigue publicada después del mes, salvo que el Colaborador pida retirarla, lo que la Plataforma hará en un plazo de [7] días. La Plataforma no vende la obra ni la usa para entrenar modelos de IA.
+3. **Licencia sobre la obra.** El Colaborador conserva todos los derechos de su obra. Da a la Plataforma una licencia gratuita, **no exclusiva**, para alojar y mostrar su historia y sus sprites en Auri, hacer copias técnicas y adaptarlos a la pantalla. La historia sigue publicada después del mes, salvo que el Colaborador pida retirarla, lo que la Plataforma hará en un plazo de [7] días. La Plataforma no vende la obra ni la usa para entrenar modelos de IA. La historia se lee gratis en Auri y no se pone de paga; lo que se vende son los cosméticos temáticos de la cláusula 4.
 4. **Cosméticos temáticos.** Los cosméticos dibujados por el Colaborador se venden en la tienda de Auri durante el mes. Al terminar, se retiran de la tienda. Las cuentas que ya los compraron los conservan para siempre: el Colaborador acepta que esas compras no se pueden revertir al terminar el acuerdo, y da a esas cuentas una licencia perpetua de uso dentro de Auri.
 5. **Código de creador y reparto.** El Colaborador recibe un código. Cuando una persona lo usa en una compra, el Colaborador recibe [10 %] de [la ganancia neta, descontadas las comisiones de pago]. Por cada cosmético suyo vendido, recibe otro [10 %]. Los montos, el periodo de cálculo y la fecha de pago los muestra Auri en un resumen [mensual].
 6. **Pagos e impuestos.** Como la colaboración dura un mes, la Plataforma hace **un solo pago al final**, unos [15] días después de terminar (para descontar posibles reembolsos), en dólares por [PayPal u otro medio que se acuerde] y **sin monto mínimo**. Cada parte es responsable de sus propios impuestos. **Por qué se paga unos [15] días después y no el mismo día:** en Auri una compra que no se ha usado se puede reembolsar hasta 7 días después de comprarla, y PayPal permite abrir disputas durante un tiempo. Si se pagara el último día, habría que cobrarle de vuelta al Colaborador la parte de una compra que luego se reembolsa. Esperar unos días permite pagar solo lo que ya es definitivo. No es una forma de retener su dinero: la fecha de pago queda escrita en este acuerdo desde el inicio y, antes de ella, el Colaborador puede ver en su resumen cuánto lleva ganado. Si una compra se reembolsa o hay contracargo, la participación de esa compra se descuenta. Si la colaboración se renueva, cuenta como un mes nuevo con su propio pago.
@@ -65,6 +66,8 @@ Se escribió pensando en creadores de cualquier país, que pueden ser personas o
 Es un texto de trabajo: la abogada puede reordenarlo, decidir si se firma o se acepta en línea y ajustarlo según el país del creador.
 ## @obs
 - Pendiente: Daniela quiere aprovechar a la abogada para estos términos; se arma después de compras y menores.
+- 9 dic 2026: la abogada pidió fijar el mínimo de la cláusula de pagos. Se resolvió así: como la colaboración dura 1 mes, un solo pago al final, unos [15] días después, sin mínimo. Pendiente que ella lo confirme.
+- 9 dic 2026: aclaración de la directora: la novela del colaborador no se pone de paga (filosofía de Auri: leer sin pagar); solo se venden sus cosméticos. Los pagos son únicamente para creadores externos de novelas visuales, no para escritoras de Auri.
 ## @gaps
 - Sobre qué se calcula cada 10 % (precio, ganancia neta, sin impuestos) y si el código da descuento.
 - C1 a C8 (ver «Preguntas para la abogada»).
@@ -72,3 +75,4 @@ Es un texto de trabajo: la abogada puede reordenarlo, decidir si se firma o se a
 ## @log
 - 2026-12-07 · Claude lo inventarió en Auri Desk a partir del documento de revisión («Auri: textos legales (borrador para revisión)») y de los textos que ya están en la app.
 - 2026-12-09 · Cláusula 6 (pagos) redactada por decisión de la directora: un solo pago al final de la colaboración (dura 1 mes), unos 15 días después para descontar reembolsos, sin mínimo; pendiente que la abogada la revise. No es un pago a escritoras de Auri, solo a creadores externos.
+- 2026-12-09 · Claude actualizó el borrador (cláusulas 3 y 6 y la sección 5.2) con lo hablado con la directora y los comentarios de la abogada. Sigue sin aprobar.

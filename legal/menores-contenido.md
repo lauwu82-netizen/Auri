@@ -44,9 +44,11 @@ La abogada dijo que la seguridad de los menores es lo más delicado de cualquier
 ## @obs
 - 3 dic 2026: la abogada dijo que la seguridad de los menores es lo más delicado de cualquier app (comentarios G e I).
 - Pendiente de revisión: se verá en la página 2 del documento.
+- 9 dic 2026: la abogada sugirió clasificar los libros por niveles como en el cine (A, B, C, para mayores de cierta edad), con la IA ayudando según el contexto del libro; por ahora ve el contenido de Auri como suave. Hoy Auri tiene dos tipos: todo público y contenido maduro (+18, solo para mayores de edad). Se le preguntó si bastan o si quiere un nivel intermedio. Pendiente su respuesta.
 ## @gaps
 - M1 a M7 (ver «Preguntas para la abogada»): edad mínima, verificación, qué hacer al detectar contenido con menores, niveles de contenido, contacto entre cuentas, IA +18.
 - Decidir los niveles de público (+13, +16) y la revisión de libros por público.
 - Falta una regla escrita de qué se hace al detectar contenido sexual con menores y ante qué autoridad se reporta.
 ## @log
 - 2026-12-07 · Claude lo inventarió en Auri Desk a partir del documento de revisión («Auri: textos legales (borrador para revisión)») y de los textos que ya están en la app.
+- 2026-12-09 · Claude registró el comentario de la abogada sobre los niveles de clasificación. Sin cambios en el texto.

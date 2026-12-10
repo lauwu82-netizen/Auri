@@ -3,8 +3,8 @@ slug: terminos-compra
 title: Términos de compra y pagos
 cat: Compras y pagos
 grp: edicion
-status: cambios_realizados
-version: v2 · 2026-12-06
+status: con_observaciones
+version: v3 · 2026-12-09
 order: 1
 jur: Latinoamérica
 jur_pending: Estados Unidos, Canadá, España
@@ -29,6 +29,7 @@ En Auri se puede comprar:
 - **VIP**, por un periodo (sección 6).
 - **Sorpresas:** los sprites al azar se obtienen por sorteo con probabilidades visibles antes de pagar. El resultado no se puede elegir ni cambiar.
 Todo lo anterior se usa solo dentro de Auri.
+**Auri no vende libros.** Leer es gratis: los libros los publican las autoras sin costo para quien lee. Lo que se vende son créditos (gemas y monedas), cosméticos, pases y VIP, todo para usar dentro de la app; no se descarga ni se envía nada.
 **Aclaración sobre cómo se crean los cosméticos.** Muchos cosméticos (por ejemplo, los marcos) se crean con ayuda de inteligencia artificial, y otros son dibujos de personas creadoras. Texto propuesto: "Muchos de ellos se crean con ayuda de inteligencia artificial, y otros son dibujos de personas creadoras. Lo que compras es el derecho a usarlos dentro de Auri, no los derechos de autor del diseño." Ya se añadió al punto de cosméticos de los términos de compra de la app.
 > **Pregunta para la abogada (T1):** ¿hace falta avisar con más claridad, cosmético por cosmético, cuáles se hicieron con IA? ¿Qué efecto tiene en los derechos de autor que algo sea creado con IA, en cuanto a lo que se vende como "exclusivo" o "limitado" y a las colaboraciones donde el creador dibuja los cosméticos (Parte 5)?
 ## 3. Precios, impuestos y pago
@@ -124,6 +125,8 @@ Más detalle sobre la escala y el procedimiento en la Parte 4.
 - E. Faltas que pueden causar suspensión, con un buen procedimiento conforme a la normativa actual.
 - I. Compras de menores: la edad es solo declaración; para pagos verificar según el contenido a comprar (posible foto del documento).
 - J. Documentos a preparar: términos generales, privacidad, compras y pagos, suscripciones (VIP) y política de monedas.
+- 9 dic 2026 (audios de la abogada, sección 4 «Entrega inmediata»): preguntó por qué se pierde el derecho a desistir y opinó que ese derecho debería existir siempre con ciertas reglas (por ejemplo, si se paga con la tarjeta de otra persona, que el titular pueda reclamar y pedir reembolso). Parecía creer que Auri vende libros descargables; si fuera así sí harían falta reglas de desistimiento aparte. Respuesta enviada: Auri vende créditos para usar en la app, no libros; la cláusula busca evitar «comprar, gastar y pedir el dinero de vuelta»; la casilla de antes de pagar la refuerza. Se le preguntó si basta así o si prefiere un plazo corto (por ejemplo 48 horas) para devolver compras sin usar. Pendiente su respuesta.
+- 9 dic 2026 (pregunta 4, menores y compras): la abogada considera que basta con la casilla de declaración y que PayPal y la tarjeta exijan mayoría de edad, porque el contenido de Auri es suave; si el contenido fuera más pesado habría que discutirlo. Con eso no se pide verificación de identidad por ahora (pregunta 5).
 ## @changes_req
 - Redactar la cláusula de entrega inmediata (C).
 - Redactar la regla del saldo: no caduca, no se vende ni se transfiere (D).
@@ -144,3 +147,4 @@ Más detalle sobre la escala y el procedimiento en la Parte 4.
 - Al aprobarse, subir TERMS_VERSION en la app para pedir nueva aceptación.
 ## @log
 - 2026-12-07 · Claude lo inventarió en Auri Desk a partir del documento de revisión («Auri: textos legales (borrador para revisión)») y de los textos que ya están en la app.
+- 2026-12-09 · Claude añadió la aclaración «Auri no vende libros» a la sección 2 y registró los comentarios de la abogada. Sigue sin aprobar.
