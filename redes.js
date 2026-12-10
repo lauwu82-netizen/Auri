@@ -24,7 +24,7 @@
   function fillText(sid, text) {
     const st = findStory(sid), s = String(text == null ? '' : text);
     if (!st || !st.useReaderCharacter) return s;
-    return fillHE(fillTN(s, (S.character && S.character.name) || t('Lectora')), S.character);
+    return fillHE(fillTN(s, (S.character && S.character.name) || t('Lectora')), S.character, true);       // en Redes, «ta» en minúscula también cuenta
   }
   const nl2 = s => esc(s).replace(/\n/g, '<br>');
 
@@ -232,7 +232,7 @@
     const m = sheet(`<h2>${cur ? t('Editar publicación') : t('Nueva publicación')}</h2>
       <label class="rs-f"><span>${t('Personaje')}</span><select class="field" id="rs-char">${ED.chars.map(c => `<option value="${esc(c.id)}" ${(cur ? cur.char_id : preChar) === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
       <div class="rs-up"><button type="button" class="rs-drop" data-pick>${IC.img}<span data-picktxt>${image ? t('Cambiar foto') : t('Subir foto (opcional)')}</span></button><input type="file" accept="image/*" data-file hidden><span data-prev>${image ? `<img class="rs-ed-th" src="${esc(image)}" alt="">` : ''}</span>${image ? `<button type="button" class="link-btn" data-rmimg>${t('Quitar foto')}</button>` : ''}</div>
-      <label class="rs-f"><span>${t('¿De qué trata?')}</span><textarea class="textarea" id="rs-body" maxlength="600" rows="4">${esc(cur ? cur.body : '')}</textarea>${st && st.useReaderCharacter ? `<small class="helper">${t('Puedes usar TN, TA, TP… igual que en los capítulos; en minúscula se ve en minúscula.')}</small>` : ''}</label>
+      <label class="rs-f"><span>${t('¿De qué trata?')}</span><textarea class="textarea" id="rs-body" maxlength="600" rows="4">${esc(cur ? cur.body : '')}</textarea>${st && st.useReaderCharacter ? `<small class="helper">${t('Puedes usar TN, TA, TP… En minúscula también cuentan y se ven en minúscula. Ojo: un «ta» suelto (por «está») también se cambia.')}</small>` : ''}</label>
       <div class="rs-two"><label class="rs-f"><span>${t('Fecha en la historia')}</span><input class="field" id="rs-when" maxlength="30" placeholder="${esc(t('Ej. 14 mar · 22:40'))}" value="${esc(cur ? cur.when_txt : '')}"></label>
         <label class="rs-f"><span>${t('Capítulo')}</span><input class="field" id="rs-chap" type="number" inputmode="numeric" min="1" max="9999" value="${cur ? cur.chapter : last}"></label></div>
       <label class="rs-f"><span>${t('Me gusta (opcional)')}</span><input class="field" id="rs-likes" type="number" inputmode="numeric" min="0" max="9999999" value="${cur ? cur.likes : 0}"></label>

@@ -2984,10 +2984,10 @@ const HE_ALL = [...HE_TOK.h, ...HE_TOK.e].sort((a, b) => b.length - a.length).ma
 const HE_RE = new RegExp('(^|[^\\w/])(' + HE_ALL + ')(?![\\w/])|[\\[(]\\s*(' + HE_ALL + '|TP|TO|HC|EC)\\s*[\\])]', 'gi');
 /** TA / T/A / [TA] / (T/A) (ES) y YLN / Y/L/N (EN) → apellido del personaje. MAYÚSCULAS → apellido en MAYÚSCULAS; minúsculas → en minúsculas; si no, tal cual. Sin apellido guardado queda el marcador. "ta" suelto en minúsculas no se toca (es una palabra coloquial); con corchetes o T/A sí */
 const TA_RE = /[\[(]\s*(?:T\/A|Y\/L\/N|TA|YLN)\s*[\])]|\b(?:T\/A|Y\/L\/N)\b|\b(?:TA|YLN)\b/gi;
-const fillTA = (text, ch) => { if (typeof text !== 'string') return text; const sn = String((ch && ch.surname) || '').trim(); if (!sn) return text;
-  return text.replace(TA_RE, m => { const bare = !/[\[(\/]/.test(m), L = m.replace(/[^A-Za-z]/g, ''); if (bare && /^ta$/i.test(L) && L !== 'TA') return m;
+const fillTA = (text, ch, loose) => { if (typeof text !== 'string') return text; const sn = String((ch && ch.surname) || '').trim(); if (!sn) return text;
+  return text.replace(TA_RE, m => { const bare = !/[\[(\/]/.test(m), L = m.replace(/[^A-Za-z]/g, ''); if (bare && !loose && /^ta$/i.test(L) && L !== 'TA') return m;
     return L === L.toUpperCase() ? sn.toLocaleUpperCase(LOC()) : L === L.toLowerCase() ? sn.toLocaleLowerCase(LOC()) : sn; }); };
-const fillHE = (text, ch) => fillHE0(fillTA(text, ch), ch);
+const fillHE = (text, ch, loose) => fillHE0(fillTA(text, ch, loose), ch);   // loose: un «ta» suelto en minúscula también cuenta (se usa en Redes)
 const fillHE0 = (text, ch) => { if (typeof text !== 'string') return text; const v = { hair: String((ch && ch.hair) || '').trim(), eyes: String((ch && ch.eyes) || '').trim() }; if (!v.hair && !v.eyes) return text;
   // «tp» y «to» sueltos: en MAYÚSCULAS siempre; en minúsculas (español) solo en contexto, para no confundir «tp» = tampoco: «el pelo tp», «de tp», «los ojos to»
   const lc = uiLang() === 'es';

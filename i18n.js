@@ -3315,7 +3315,7 @@ window.I18N = { en: {
   "Nueva publicación": "New post",
   "Subir foto (opcional)": "Upload photo (optional)",
   "¿De qué trata?": "What is it about?",
-  "Puedes usar TN, TA, TP… igual que en los capítulos; en minúscula se ve en minúscula.": "You can use YN, YLN, YHC… just like in chapters; lowercase stays lowercase.",
+  "Puedes usar TN, TA, TP… En minúscula también cuentan y se ven en minúscula. Ojo: un «ta» suelto (por «está») también se cambia.": "You can use YN, YLN, YHC… Lowercase counts too and stays lowercase. Careful: a standalone “ta” (short for “está”) is also replaced.",
   "Fecha en la historia": "Date in the story",
   "Ej. 14 mar · 22:40": "E.g. Mar 14 · 10:40 pm",
   "Me gusta (opcional)": "Likes (optional)",
