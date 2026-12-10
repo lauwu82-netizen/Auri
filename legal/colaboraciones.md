@@ -68,6 +68,7 @@ Es un texto de trabajo: la abogada puede reordenarlo, decidir si se firma o se a
 - Pendiente: Daniela quiere aprovechar a la abogada para estos términos; se arma después de compras y menores.
 - 9 dic 2026: la abogada pidió fijar el mínimo de la cláusula de pagos. Se resolvió así: como la colaboración dura 1 mes, un solo pago al final, unos [15] días después, sin mínimo. Pendiente que ella lo confirme.
 - 9 dic 2026: aclaración de la directora: la novela del colaborador no se pone de paga (filosofía de Auri: leer sin pagar); solo se venden sus cosméticos. Los pagos son únicamente para creadores externos de novelas visuales, no para escritoras de Auri.
+- 10 dic 2026 (abogada): le parece buen comienzo que se fije el pago mínimo de **$20** por el tema de los impuestos. Ojo: ella vio la versión con el mínimo de $20; el borrador actual lo cambió por un solo pago al final, unos [15] días después, **sin mínimo**. Decisión pendiente de la directora: volver al mínimo de $20 (¿y qué pasa si el total es menor, como que se acumule para una colaboración futura?) o dejarlo sin mínimo y avisarle a la abogada del cambio. No marcar aprobado hasta resolverlo.
 ## @gaps
 - Sobre qué se calcula cada 10 % (precio, ganancia neta, sin impuestos) y si el código da descuento.
 - C1 a C8 (ver «Preguntas para la abogada»).
@@ -77,3 +78,4 @@ Es un texto de trabajo: la abogada puede reordenarlo, decidir si se firma o se a
 - 2026-12-09 · Cláusula 6 (pagos) redactada por decisión de la directora: un solo pago al final de la colaboración (dura 1 mes), unos 15 días después para descontar reembolsos, sin mínimo; pendiente que la abogada la revise. No es un pago a escritoras de Auri, solo a creadores externos.
 - 2026-12-09 · Claude actualizó el borrador (cláusulas 3 y 6 y la sección 5.2) con lo hablado con la directora y los comentarios de la abogada. Sigue sin aprobar.
 - 2026-12-09 · Aclarado con la directora: el cobro en gemas es solo del modo novela visual y es opcional; leer sigue siendo gratis.
+- 2026-12-10 · Claude registró la respuesta de la abogada sobre el mínimo de $20 y dejó la decisión abierta.

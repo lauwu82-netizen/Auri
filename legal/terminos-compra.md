@@ -41,7 +41,7 @@ Todo lo anterior se usa solo dentro de Auri.
 > **Para el contador:** el IVA o impuesto a ventas digitales por país de quien compra, porque Auri puede vender a cualquier país. Ver pregunta 2.
 ## 4. Entrega inmediata
 **Texto propuesto:**
-> Las AuriGems, las AuriCoins y el VIP se acreditan en tu cuenta en cuanto PayPal confirma el pago. Al comprar pides expresamente que se entreguen de inmediato y aceptas que, cuando la ley de tu país lo permita, una vez entregados pierdes el derecho a desistir de la compra. Esta cláusula se entiende **sin perjuicio de los derechos legales** que la ley te reconozca como consumidor, que no se limitan por estos términos.
+> Las AuriGems, las AuriCoins y el VIP se acreditan en tu cuenta en cuanto PayPal confirma el pago. Al comprar pides expresamente que se entreguen de inmediato y aceptas que, cuando la ley de tu país lo permita, una vez entregados pierdes el derecho a desistir de la compra. **Excepción:** si no has usado nada de lo que compraste, puedes pedir el reembolso dentro de las **48 horas** siguientes a la compra. Esta cláusula se entiende **sin perjuicio de los derechos legales** que la ley te reconozca como consumidor, que no se limitan por estos términos.
 En la app, la persona marca una casilla antes de pagar que dice: "Soy mayor de 18 años y acepto los Términos de compra. Pido que mi compra se entregue de inmediato y entiendo que, cuando la ley lo permita, pierdo el derecho a desistir una vez entregada". La casilla vuelve a pedirse si el texto cambia.
 ## 5. Saldo: no caduca, no se vende ni se transfiere
 **Texto propuesto:**
@@ -108,9 +108,9 @@ Más detalle sobre la escala y el procedimiento en la Parte 4.
 5. **Precios y pagos.** Los precios se muestran en dólares (USD) e incluyen los impuestos aplicables, si los hay. El pago lo procesa PayPal, que puede cobrar comisiones o aplicar su propia conversión de moneda según tu país. Auri nunca recibe ni guarda los datos de tu tarjeta o de tu cuenta bancaria.
 6. **Cosméticos.** Los cosméticos que compras con AuriCoins (marcos, formas, skins, mascotas y sprites) son tuyos y se quedan en tu cuenta mientras esta exista. Muchos de ellos (por ejemplo, los marcos) se crean con ayuda de inteligencia artificial, y otros son dibujos de personas creadoras; lo que compras es el derecho a usarlos dentro de Auri, no los derechos de autor del diseño.
 7. **Sorpresas.** Los sprites sorpresa se obtienen al azar. Las probabilidades se muestran antes de comprar. Un resultado al azar no se puede elegir ni cambiar.
-8. **Reembolsos.** Si ya usaste lo que compraste, no se reembolsa. Se puede reembolsar una compra si no usaste nada de ella y hubo un error de cobro o un cobro doble, y lo pides dentro de los 7 días siguientes. Para pedirlo, usa «Reportar un error» en Acerca de o escribe a [correo de soporte]. Estas reglas no limitan los derechos que la ley de tu país te dé como consumidor.
+8. **Reembolsos.** Si ya usaste lo que compraste, no se reembolsa. Si no usaste nada de lo que compraste, puedes pedir el reembolso dentro de las 48 horas siguientes a la compra. Además, si hubo un error de cobro o un cobro doble y no usaste nada de la compra, puedes pedirlo dentro de los 7 días siguientes. Para pedirlo, usa «Reportar un error» en Acerca de o escribe a [correo de soporte]. Estas reglas no limitan los derechos que la ley de tu país te dé como consumidor.
 9. **VIP.** El VIP se paga por un periodo (semanal, mensual o anual) y no se renueva solo. Empieza al confirmarse el pago y, si compras antes de que venza, los días se suman. Los beneficios que dependen de tenerlo, como los estilos del nombre, se pausan al vencer y vuelven si renuevas. Los beneficios del VIP pueden cambiar y su precio puede subir para nuevas compras.
-10. **Entrega inmediata.** Las gemas y monedas se acreditan en tu cuenta en cuanto PayPal confirma el pago. Al comprar pides que se entreguen de inmediato y aceptas que, cuando la ley de tu país lo permita, una vez entregadas pierdes el derecho a desistir de la compra.
+10. **Entrega inmediata.** Las gemas y monedas se acreditan en tu cuenta en cuanto PayPal confirma el pago. Al comprar pides que se entreguen de inmediato y aceptas que, cuando la ley de tu país lo permita, una vez entregadas pierdes el derecho a desistir de la compra. La excepción: si no has usado nada de lo que compraste, puedes pedir el reembolso dentro de las 48 horas siguientes a la compra.
 11. **Cuentas suspendidas.** Si tu cuenta se cierra por incumplir las reglas de Auri, pierdes el saldo de gemas y monedas y no se devuelve.
 12. **Disputas.** Si abres una disputa o un contracargo en PayPal, podemos retirar lo comprado mientras se resuelve. Te pedimos que nos escribas antes para resolverlo.
 13. **Cambios.** Los precios, paquetes y ofertas pueden cambiar. Lo que ya compraste no cambia.
@@ -127,6 +127,7 @@ Más detalle sobre la escala y el procedimiento en la Parte 4.
 - J. Documentos a preparar: términos generales, privacidad, compras y pagos, suscripciones (VIP) y política de monedas.
 - 9 dic 2026 (audios de la abogada, sección 4 «Entrega inmediata»): preguntó por qué se pierde el derecho a desistir y opinó que ese derecho debería existir siempre con ciertas reglas (por ejemplo, si se paga con la tarjeta de otra persona, que el titular pueda reclamar y pedir reembolso). Parecía creer que Auri vende libros descargables; si fuera así sí harían falta reglas de desistimiento aparte. Respuesta enviada: Auri vende créditos para usar en la app, no libros; la cláusula busca evitar «comprar, gastar y pedir el dinero de vuelta»; la casilla de antes de pagar la refuerza. Se le preguntó si basta así o si prefiere un plazo corto (por ejemplo 48 horas) para devolver compras sin usar. Pendiente su respuesta.
 - 9 dic 2026 (pregunta 4, menores y compras): la abogada considera que basta con la casilla de declaración y que PayPal y la tarjeta exijan mayoría de edad, porque el contenido de Auri es suave; si el contenido fuera más pesado habría que discutirlo. Con eso no se pide verificación de identidad por ahora (pregunta 5).
+- 10 dic 2026 (respuesta de la abogada): ya entiende que Auri vende créditos y no libros, y que las publicaciones las hacen los usuarios y pasan por revisión (parte delicada: quienes crean muchas veces no saben qué está permitido). Le parece bien la ventana de **48 horas** para desistir de los créditos que no se hayan usado y dijo que ese punto está bien. En menores y compras le parece bien por ahora solo la declaración, porque el contenido es «rosa».
 ## @changes_req
 - Redactar la cláusula de entrega inmediata (C).
 - Redactar la regla del saldo: no caduca, no se vende ni se transfiere (D).
@@ -138,6 +139,7 @@ Más detalle sobre la escala y el procedimiento en la Parte 4.
 - Sección 9 «Faltas que pueden causar suspensión» redactada, con procedimiento propuesto.
 - Sección 7 «Menores y compras» con propuesta por capas para que la abogada elija.
 - Ya está en la app una versión resumida (pestaña «Texto en la app»); falta ponerla al día con esta versión cuando la abogada apruebe.
+- 10 dic 2026: se agregó en la sección 4 y en el texto de la app la excepción de las 48 horas para créditos sin usar, y se ajustó la casilla de pago y el punto de reembolsos. Se subió la versión de los términos de la app (2026-12-10).
 ## @gaps
 - Decidir con la abogada la identidad del vendedor (nombre legal, dirección, empresa).
 - Impuestos por país: consulta con un contador.
@@ -148,3 +150,4 @@ Más detalle sobre la escala y el procedimiento en la Parte 4.
 ## @log
 - 2026-12-07 · Claude lo inventarió en Auri Desk a partir del documento de revisión («Auri: textos legales (borrador para revisión)») y de los textos que ya están en la app.
 - 2026-12-09 · Claude añadió la aclaración «Auri no vende libros» a la sección 2 y registró los comentarios de la abogada. Sigue sin aprobar.
+- 2026-12-10 · Claude aplicó la respuesta de la abogada (ventana de 48 horas). Falta que ella vea el texto final antes de marcarlo aprobado.
