@@ -2976,7 +2976,7 @@ function collect() {                                   // lee solo los campos de
 const cfPicker = () => { const own = Object.keys(COVER_FRAMES).filter(k => hasItem(S.user, 'cf:' + k)); return own.length ? `<span class="helper nb-help">${t('Marco de portada')}</span><div class="nb-cf-row"><button type="button" class="pill ${W.cf ? '' : 'on'}" data-act="cf-pick" data-id="">${t('Ninguno')}</button>${own.map(k => `<button type="button" class="pill ${W.cf === k ? 'on' : ''}" data-act="cf-pick" data-id="${k}">${t(COVER_FRAMES[k][0])}</button>`).join('')}</div>${W.cf ? `<label class="nb-cfo"><span>${t('Cuánto sobresale')}</span><input type="range" id="nb-cfo" min="0" max="8" step="1" value="${cfoOf(W)}"></label>` : ''}` : ''; };
 const coverPrev = () => (W.cover ? `<img src="${esc(W.cover)}" alt="${esc(t('Vista previa de la portada'))}">` : t('Sin portada')) + cfSpan(W);
 const TN_RE = /[\[(]\s*(?:T\/N|Y\/N|TN|YN)\s*[\])]|\b(?:T\/N|Y\/N)\b|\b(?:TN|YN)\b/gi;
-/** TN / T/N / [TN] / (T/N) → nombre del personaje. "TN" en MAYÚSCULAS da el nombre en MAYÚSCULAS; "tn" o "Tn" lo dan tal cual */
+/** TN / T/N / [TN] / (T/N) → nombre del personaje. "TN" en MAYÚSCULAS da el nombre en MAYÚSCULAS; "tn" en minúsculas lo da en minúsculas; "Tn" lo da tal cual */
 /** Color de cabello y de ojos: T/P, T/C, T/CP, T/C/P, T/O, T/CO, T/C/O… (español) y H/C, Y/H/C, E/C, Y/E/C (inglés). Se reemplazan con los datos del personaje; si no hay dato, queda tal cual. */
 const HE_TOK = { h: ['T/C/P', 'T/C/C', 'T/CP', 'T/CC', 'T/P', 'T/C', 'Y/H/C', 'H/C', 'TCP', 'TCC', 'YHC'], e: ['T/C/OJ', 'T/C/O', 'T/COJ', 'T/CO', 'T/OJ', 'T/O', 'Y/E/C', 'E/C', 'TCOJ', 'TCO', 'YEC'] };
 const HE_KEY = Object.fromEntries([...HE_TOK.h.map(k => [k, 'hair']), ...HE_TOK.e.map(k => [k, 'eyes']), ['TP', 'hair'], ['HC', 'hair'], ['TO', 'eyes'], ['EC', 'eyes']]);
@@ -2996,7 +2996,7 @@ const fillHE0 = (text, ch) => { if (typeof text !== 'string') return text; const
   return text.replace(HE_RE, (m, pre, bare, br) => { const tok = (bare || br).replace(/\s/g, ''), up = tok.toUpperCase(), k = HE_KEY[up];
     if (!k || !v[k]) return m; if (br && /^(TP|TO|HC|EC)$/i.test(tok) && tok !== up) return m;      // «(to)» en minúsculas es la palabra inglesa, no un marcador
     return (bare ? pre : '') + v[k]; }); };
-const fillTN = (text, name) => typeof text !== 'string' ? text : text.replace(TN_RE, m => ['TN', 'YN'].includes(m.replace(/[^A-Za-z]/g, '')) ? name.toLocaleUpperCase(LOC()) : name);
+const fillTN = (text, name) => typeof text !== 'string' ? text : text.replace(TN_RE, m => { const L = m.replace(/[^A-Za-z]/g, ''); return L === L.toUpperCase() ? name.toLocaleUpperCase(LOC()) : L === L.toLowerCase() ? name.toLocaleLowerCase(LOC()) : name; });
 /* Comentarios por párrafo: ocultos al leer; se tocan los párrafos para comentar. Se guardan por libro + capítulo + párrafo (con una "huella" del párrafo) */
 const PC_MAX = 400, paraSplit = t => String(t || '').split(/\n\s*\n/);
 const pQ = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 30);            // huella: si el autor reescribe el párrafo, esos comentarios dejan de mostrarse
@@ -4144,6 +4144,7 @@ function chaptersView() {
   ${boostActive(W.id) ? `<p class="notice bst-on" style="margin-top:12px">${t('Impulso activo')} · ${esc(boostLeft(boostActive(W.id)))}</p>` : ''}
   ${!W.chapters.some(c => chKind(c) === 'epilogue') ? `<button type="button" class="button ghost ch-extra" data-act="ch-epi">＋ ${t('Añadir epílogo (opcional)')}</button>` : ''}
   ${vnEntry()}
+  ${typeof redesEntry === 'function' ? redesEntry(W) : ''}
   <div class="ch-adds">${hasTicket() && !boostActive(W.id) && publicPrefix(W.chapters).length && !W.private ? `<button type="button" class="button secondary" data-act="bst-open" data-id="${esc(W.id)}">${t('Impulsar con ticket')}</button>` : ''}<button type="button" class="button secondary" data-act="ch-add">＋ ${t('Capítulo {n}', { n: n + 1 })}</button><a class="button secondary" href="#/write/${esc(W.id)}/notes">${t('Notas privadas')}</a></div><button type="button" class="copy-all" data-act="copy-story"><span class="copy-ic" aria-hidden="true"></span>${t('Copiar toda la historia')}</button>${submitBlock()}</main>`;
 }
 
@@ -4759,7 +4760,7 @@ function storyDetail(s, mine) {
   ${s.vn || VNF[s.id] ? `<div class="vn-badge" role="note"><span class="vn-badge-ic" aria-hidden="true">✦</span><span><b>${t('Compatible con novela visual')}</b><small>${t('Léelo con personajes, fondos y reacciones')}</small></span></div>` : ''}
   <p class="detail-syn">${fmtTx(s.synopsis)}</p>
   ${s.mature ? `<div class="adult-box"><span class="adult-badge">+18</span><div><b>${t('Contenido para adultos')}</b><small>${t('Esta historia es solo para mayores de 18 años.')}</small></div></div>` : ''}
-  <div class="tags" style="justify-content:center">${tagChips(s.tags)}</div>
+  <div class="tags rs-chip-host" style="justify-content:center">${tagChips(s.tags)}</div>${typeof redesChip === 'function' ? (setTimeout(() => redesChip(s.id), 0), '') : ''}
   ${warnsOf(s).length ? `<div class="warn-box"><b>${t('Avisos de contenido')}</b><div class="warn-list">${warnsOf(s).map(k => `<span class="warn-pill ${avoidWarns().includes(k) ? 'hit' : ''}">${esc(t(WARNS[k]))}</span>`).join('')}</div></div>` : ''}
   ${staffBar(s, mine)}
   ${mine && statusNote(ownOf(s)) ? `<p class="notice">${esc(statusNote(ownOf(s)))}</p>` : ''}
@@ -4839,6 +4840,7 @@ function chapterRead(s, N) {
   <article class="rf-body">${readerLoveDecor(rbgKey())}${vnOn() && s.mode !== 'chat' ? `<a class="button secondary sm vnr-switch" data-replace href="#/vnr/${esc(s.id)}/${ch.idx + 1}">🎬 ${t('Leer en novela visual')}</a>` : ''}${chHero(ch)}${chHead(chNumOf(s.chapters, ch.idx), ch.title, chKind(ch))}${s.useReaderCharacter && S.chars.length > 1 ? `<label class="helper" style="display:flex;align-items:center;gap:8px;margin-bottom:14px">${t('Leyendo como')} <select id="char-sel" class="select" style="max-width:200px">${S.chars.map((x, k) => `<option value="${x.id}" ${x.id === S.activeId ? 'selected' : ''}>${esc(x.name || t('Personaje {n}', { n: k + 1 }))}</option>`).join('')}</select></label>` : ''}${ch.music && musicEmbed(ch.music) ? `<button class="button secondary sm ch-music" data-act="music" data-url="${esc(ch.music)}">🎵 ${t('Escuchar la canción de este capítulo')}</button>` : ''}${readerText(ch.text, s.useReaderCharacter, { sid: s.id, ci: ch.idx })}</article>
   <footer class="rf-end"><div class="ch-end">${sepHTML('scene-sep')}${finKey() === 'carta' ? `<div class="ch-letter" aria-hidden="true"><svg viewBox="0 0 64 44"><rect x="4" y="6" width="56" height="34" rx="4" class="lt-b"/><path d="M5 8l27 18L59 8" class="lt-f"/><circle cx="32" cy="26" r="8" class="lt-s"/><path d="M32 31c-5-3.4-3.8-6.4-1.8-5.8.9.3 1.5.9 1.8 1.5.3-.6.9-1.2 1.8-1.5 2-.6 3.2 2.4-1.8 5.8z" class="lt-h"/></svg><span>${t('Gracias por leer')}</span></div>` : finKey() === 'concarino' ? auriConCarinoHTML() : ''}<b class="ch-fin${finKey() === 'concarino' && after ? ' sr-only' : ''}">${after ? t('Fin del capítulo') : t('Fin del último capítulo disponible')}</b><small class="ch-min">${t('Lectura de ~{n} min', { n: readMin(ch.text) })}</small>
   <button class="read-btn ${read.includes(ch.idx) ? 'done' : ''}" data-act="read" data-id="${esc(s.id)}" data-n="${ch.idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7.5"/></svg>${read.includes(ch.idx) ? t('Leído') : t('Marcar como leído')}</button>
+  ${typeof redesSlot === 'function' ? redesSlot(s.id, ch.idx) : ''}
   <div class="nav2">${before ? `<a class="nav-card prev" data-replace data-dir="prev" href="#/story/${esc(s.id)}/${before.idx + 1}"><small>${t('Anterior')}</small><b>${esc(before.title || chDefTitle(s.chapters, before.idx))}</b></a>` : ''}${after ? `<a class="nav-card next" data-replace data-dir="next" href="#/story/${esc(s.id)}/${after.idx + 1}"><small>${t('Siguiente')}</small><b>${esc(after.title || chDefTitle(s.chapters, after.idx))}</b></a>` : ''}</div></div>
   <label class="helper" style="display:flex;align-items:center;gap:8px;margin-top:16px">${t('Ir a')} <select id="ch-sel" class="select" aria-label="${esc(t('Elegir capítulo'))}">${s.chapters.map(c => `<option value="${c.idx + 1}" ${c === ch ? 'selected' : ''}>${read.includes(c.idx) ? '✓ ' : ''}${esc(c.title || chDefTitle(s.chapters, c.idx))}${mine && c.status !== 'approved' ? ` (${t(CH_STATUS[c.status]).toLowerCase()})` : ''}</option>`).join('')}</select></label>
   ${s.commentsOff ? `<p class="helper" style="text-align:center;margin-top:14px">${t('La autoría desactivó los comentarios de este libro.')}</p>` : `<button class="button secondary" style="width:100%;margin-top:14px" data-act="comments">💬 ${SHOWC ? t('Ocultar comentarios') : t('Comentarios ({n})', { n: nc })}</button>${SHOWC ? `<div id="comments">${commentsHTML(s, ch.idx)}</div>` : ''}`}
@@ -4961,7 +4963,7 @@ const isleKey = () => isleEditor() ? ISLE_K + '.ed' : ISLE_K;
 const isleSaved = () => { const v = LS.get(isleKey(), null); return v && (v.side === 'l' || v.side === 'r') ? v : { side: 'r', y: isleEditor() ? Math.round(innerHeight * .42) : 6 }; };
 const isleHidden = () => {
   const p = location.hash.slice(1) || '/', [, a, b, c] = p.split('/');
-  return !S.user || ['welcome', 'start', 'login', 'register', 'signup'].includes(a) || (S.user && activeBan(S.user)) || (a === 'story' && /^\d+$|^fin$/.test(c || '')) || (a === 'write' && c === 'ch' && WPREVIEW) || a === 'vnr' || (a === 'messages' && !!b) || !!document.querySelector('.modal');
+  return !S.user || ['welcome', 'start', 'login', 'register', 'signup'].includes(a) || (S.user && activeBan(S.user)) || (a === 'story' && /^\d+$|^fin$/.test(c || '')) || (a === 'write' && c === 'ch' && WPREVIEW) || a === 'vnr' || a === 'redes' || (a === 'messages' && !!b) || !!document.querySelector('.modal');
 };
 function isleBuild() {
   if (ISLE) return ISLE;
@@ -7081,6 +7083,8 @@ function render() {
   else if (a === 'vnmap') app.innerHTML = vnMapView(b);
   else if (a === 'vngal') app.innerHTML = vnGalView();
   else if (a === 'vn') app.innerHTML = shell('/write', vnView(b));
+  else if (a === 'redes' && typeof redesView === 'function') { app.innerHTML = redesView(b, c, d); redesLoad(b, c); }         // Redes del libro (ver redes.js)
+  else if (a === 'rs-edit' && typeof redesEditView === 'function') { app.innerHTML = shell('/write', redesEditView(b)); redesEditLoad(b, c, d); }
   else if (a === 'write') { const v = writeRoute(b, c, d); app.innerHTML = c === 'ch' && W ? v : shell('/write', v); }   // escribir un capítulo = pantalla completa
   else if (a === 'story') { const v = safeView(() => storyView(b, c), b); app.innerHTML = c ? v : shell('', v); }   // leer un capítulo = pantalla completa
   else if (a === 'storage') app.innerHTML = shell('', storageView());
