@@ -8863,7 +8863,7 @@ async function vnrAsk(el, cu, rows, oc) {
   const paint = () => {                                          // si la pantalla se vuelve a dibujar mientras decide, el aviso se vuelve a poner
     const r = document.querySelector('.vnr'), tx = r && r.querySelector('.vnr-box .vnr-text'); if (!tx || tx.querySelector('[data-vnok],[href="#/rewards"]')) return;
     const hint = r.querySelector('.vnr-hint'), who = r.querySelector('.vnr-who'); if (hint) hint.hidden = true; if (who) who.textContent = '';
-    tx.innerHTML = `${esc(t('Leer este capítulo en novela visual'))}: <b>${qFmt(price)}</b> ${gemI()} · ${esc(t('Tienes'))} <b>${qFmt(cy)}</b> ${gemI()}${pu > 0 ? ` + <b>${qFmt(pu)}</b> ${gemI('p')}` : ''}<br>${pu > 0 ? `<small>${esc(t('Se gastan primero las moradas.'))}</small><br>` : ''}` +
+    tx.innerHTML = `${esc(t('Leer este capítulo en novela visual'))}: <b>${qFmt(price)}</b> ${gemI()} · ${esc(t('Tienes'))} <b>${qFmt(cy)}</b> ${gemI()}${pu > 0 ? ` + <b>${qFmt(pu)}</b> ${gemI('p')}` : ''}<br>${pu > 0 ? `<small>${esc(t('Se gastan primero las moradas.'))}</small><br>` : ''}${VN_WORDS ? `<small>${esc(vnEstLine(VN_WORDS))}</small><br>` : ''}` +
       (ok ? `<button type="button" class="button sm" data-vnok>${esc(t('Pagar y leer'))}</button> <small>${esc(t('Se paga una sola vez por capítulo.'))}</small>`
           : passOn() ? `<b>${esc(t('Te faltan {n} gemas', { n: qFmt(price - have) }))}</b><br><small>${esc(t('Este capítulo cuesta {p} y tienes {h}.', { p: qFmt(price), h: qFmt(have) }))}</small><br><a class="button sm" href="#/shop/comprar/gemas">${esc(t('Conseguir AuriGems'))}</a> <small>${esc(t('Al comprar, vuelves a este capítulo.'))}</small>`
           : `<small>${esc(t('No te alcanzan las gemas cian. Puedes conseguirlas en Recompensas.'))}</small><br><a class="button sm" href="#/rewards">${esc(t('Ir a Recompensas'))}</a>`);
@@ -8958,12 +8958,23 @@ async function vnrServer(cu, local, ocName, useOc, ch, names, rawText) {
   return { script: out, assets: d.assets && typeof d.assets === 'object' ? d.assets : {} };
 }
 /** Mientras la IA prepara el capítulo: avisos que cambian según pasa el tiempo y un contador de segundos (solo texto, sin animaciones) */
+/** Palabras del capítulo (sin los bloques :: de chats, separadores o CG) y un cálculo aproximado de cuánto tarda la IA en prepararlo la primera vez */
+const vnWords = txt => String(txt || '').split(/\n\s*\n/).filter(p => !/^\s*::/.test(p)).join(' ').match(/[\p{L}\p{N}]+/gu)?.length || 0;
+let VN_WORDS = 0;
+function vnEst(w) {                                       // la IA solo lee las primeras ~4000 palabras: más allá el tiempo ya no crece
+  const e = Math.min(w, 4000); return { lo: Math.round(20 + e * 0.02), hi: Math.round(40 + e * 0.06) };
+}
+function vnEstLine(w) {
+  if (!w) return ''; const { lo, hi } = vnEst(w), a = Math.max(1, Math.round(lo / 60)), b = Math.max(a, Math.ceil(hi / 60));
+  const when = hi <= 60 ? t('menos de 1 minuto') : a === b ? t('unos {n} minutos', { n: b }) : t('{a} a {b} minutos', { a, b });
+  return t('Este capítulo tiene unas {w} palabras. Si nadie lo ha preparado antes, puede tardar {when}.', { w: fmtN(w), when });
+}
 function vnrWait() {
-  const t0 = Date.now(), steps = [[0, 'Preparando tu lectura…'], [6, 'Leyendo el capítulo con la IA…'], [16, 'Eligiendo fondos y emociones…'], [30, 'Ya falta poco…'], [45, 'Falta algún detalle, gracias por esperar…'], [75, 'Está tardando más de lo normal, sigue en marcha…']];
+  const est = vnEst(VN_WORDS), t0 = Date.now(), steps = [[0, 'Preparando tu lectura…'], [6, 'Leyendo el capítulo con la IA…'], [16, 'Eligiendo fondos y emociones…'], [30, 'Ya falta poco…'], [Math.max(45, Math.round(est.hi * 0.6)), 'Falta algún detalle, gracias por esperar…'], [Math.max(75, est.hi + 15), 'Está tardando más de lo normal, sigue en marcha…']];
   const tick = () => {
     const tx = document.querySelector('.vnr-box .vnr-text'); if (!tx) return;
     const sec = Math.floor((Date.now() - t0) / 1000), msg = steps.filter(x => sec >= x[0]).pop()[1];
-    tx.innerHTML = `${esc(t(msg))}<br><small>${esc(t('{n} s', { n: sec }))}</small>`;
+    tx.innerHTML = `${esc(t(msg))}<br><small>${esc(t('{n} s', { n: sec }))}</small>${VN_WORDS ? `<br><small>${esc(vnEstLine(VN_WORDS))}</small>` : ''}`;
   };
   tick(); const iv = setInterval(tick, 1000); return () => clearInterval(iv);
 }
@@ -8973,7 +8984,7 @@ async function vnrBoot(sid, n) {
   const s = findStory(sid), ch = s && (s.chapters.find(c => c.idx === +n - 1) || s.chapters[+n - 1]); if (!ch) return;
   let rows = []; try { const r = await sbApi('/rest/v1/vn_characters?select=*&story_id=eq.' + sUuid(sid) + '&order=pos,created_at'); if (r.ok && Array.isArray(r.data)) rows = r.data; } catch (e) { /* sin personajes */ }
   const oc = s.useReaderCharacter ? S.character : null, ocName = oc && oc.name ? oc.name : '';
-  VN_SPR = { rows, oc: oc || { sprites: {} } };
+  VN_SPR = { rows, oc: oc || { sprites: {} } }; VN_WORDS = vnWords(ch.text);
   const text = s.useReaderCharacter ? fillHE(fillTN(ch.text, ocName || t('Lectora')), S.character) : ch.text, rawParas = paraSplit(ch.text);
   const cast = {}; rows.forEach(c => { cast[c.name] = c; }); if (ocName && !cast[ocName]) cast[ocName] = { name: ocName, sprites: (oc && oc.sprites) || {}, adult: true, me: true };
   let script = vnMock(text, Object.keys(cast), rawParas), bgs = {};
