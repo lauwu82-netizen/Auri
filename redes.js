@@ -16,7 +16,7 @@
   const closed = () => `<main class="page"><p class="helper">${t('Esta función todavía no está disponible.')}</p></main>`;
   const META = {};                                   // sid → { on, at }   (¿el libro tiene redes activas?)
   const NEWP = {};                                   // sid:n → true si hay publicaciones de ese capítulo
-  let FD = { sid: '', n: 0, ok: false, chars: [], posts: [], err: '', at: 0 }, FDL = false;        // lo que ve quien lee
+  let FD = { sid: '', n: 0, ok: false, chars: [], posts: [], unl: [], err: '', at: 0 }, FDL = false;        // lo que ve quien lee
   let ED = { sid: '', ok: false, on: true, chars: [], posts: [], err: '', at: 0 }, EDL = false;    // lo que edita la autoría
   const repaintIf = prefix => { if ((location.hash || '').startsWith(prefix)) { try { KEEP = true; } catch (e) { /* */ } render(); } };
 
@@ -90,14 +90,44 @@
   async function loadFeed(sid, n) {
     const u = uid(sid); if (!u) { FD = { at: Date.now(), sid, n, ok: true, chars: [], posts: [], err: t('Este libro todavía no está en la nube.') }; return repaintIf('#/redes/' + sid); }
     try {
-      const [a, b, c] = await Promise.all([
+      const [a, b, c, d] = await Promise.all([
         sbApi('/rest/v1/redes_books?select=enabled&story_id=eq.' + u),
         sbApi('/rest/v1/redes_chars?select=*&story_id=eq.' + u + '&order=pos,created_at'),
-        sbApi('/rest/v1/redes_posts?select=*&story_id=eq.' + u + '&chapter=lte.' + n + '&order=chapter.desc,pos.desc&limit=60')]);
+        sbApi('/rest/v1/redes_posts?select=*&story_id=eq.' + u + '&chapter=lte.' + n + '&order=chapter.desc,pos.desc&limit=60'),
+        sbApi('/rest/v1/redes_unlocks?select=chapter&story_id=eq.' + u).catch(() => ({ ok: false }))]);
+      const unl = d && d.ok && Array.isArray(d.data) ? d.data.map(x => x.chapter) : [];
       if (!a.ok || !b.ok || !c.ok) FD = { at: Date.now(), sid, n, ok: true, chars: [], posts: [], err: /redes_/.test(JSON.stringify([a.data, b.data, c.data])) ? t('Falta correr el SQL 123 en Supabase.') : t('No se pudo cargar. Revisa tu conexión.') };
-      else { FD = { at: Date.now(), sid, n, ok: true, chars: b.data, posts: c.data, err: '', on: !!(a.data[0] && a.data[0].enabled) }; markSeen(sid, n); NEWP[sid + ':' + n] = c.data.some(p => p.chapter === n); }
+      else { FD = { at: Date.now(), sid, n, ok: true, chars: b.data, posts: c.data, err: '', unl, on: !!(a.data[0] && a.data[0].enabled) }; markSeen(sid, n); NEWP[sid + ':' + n] = c.data.some(p => p.chapter === n); }
     } catch (e) { FD = { at: Date.now(), sid, n, ok: true, chars: [], posts: [], err: t('No se pudo cargar. Revisa tu conexión.') }; }
     repaintIf('#/redes/' + sid);
+  }
+  /* ---- fotos borrosas: se desbloquean por capítulo (permanente) ---- */
+  const AD_ON = false;                     // el anuncio sigue apagado hasta tener dominio propio y red de anuncios (ver docs); al prenderlo aparece el botón en la hoja
+  const GEM_COST = 8;                      // cuartos de gema = 2 gemas
+  const isVip = () => { try { return typeof vipOn === 'function' && vipOn(S.user); } catch (e) { return false; } };
+  const locked = p => !!p.image && !isVip() && !isMine(FD.sid) && !(FD.unl || []).includes(p.chapter);
+  function unlockSheet(ch) {
+    const m = sheet(`<h2>${t('Fotos del capítulo {n}', { n: ch })}</h2>
+      <p class="helper">${t('Desbloquea todas las fotos de este capítulo. Es para siempre.')}</p>
+      ${AD_ON ? `<button type="button" class="button secondary" data-ad>${t('Ver un anuncio')}</button>` : ''}
+      <button type="button" class="button" data-gems>${t('Usar 2 gemas')}</button>
+      <p class="helper" data-bal></p><p class="error-line" data-err role="alert"></p>
+      <div class="row-btns"><button type="button" class="button ghost" data-no>${t('Ahora no')}</button></div>`);
+    const err = $1('[data-err]', m), go = $1('[data-gems]', m);
+    const have = () => { const w = (typeof WALLET !== 'undefined' && WALLET) || {}; return (w.cyan || 0) + (w.purple || 0); };
+    const paint = () => { $1('[data-bal]', m).textContent = t('Tienes {n} gemas.', { n: qFmt(have()) }); go.disabled = have() < GEM_COST; };
+    paint(); if (typeof walletLoad === 'function') walletLoad().then(paint).catch(() => {});
+    m.addEventListener('click', async e => {
+      if (e.target === m || e.target.closest('[data-no]')) return m.remove();
+      if (!e.target.closest('[data-gems]') || go.disabled) return;
+      if (typeof isGuest === 'function' && isGuest()) { err.textContent = t('Inicia sesión para desbloquear.'); return; }
+      go.disabled = true; err.textContent = '';
+      const r = await sbApi('/rest/v1/rpc/redes_unlock', { method: 'POST', body: { p_story: uid(FD.sid), p_chapter: ch } });
+      if (!r.ok) { err.textContent = rpcMsg(r); go.disabled = false; return; }
+      if (!(FD.unl || []).includes(ch)) FD.unl = [...(FD.unl || []), ch];
+      document.querySelectorAll('.modal .rs-in').forEach(x => { const mm = x.closest('.modal'); if (mm) mm.remove(); });
+      m.remove(); if (typeof walletLoad === 'function') walletLoad(); toast(t('Fotos desbloqueadas.')); repaintIf('#/redes/' + FD.sid);
+    });
   }
   const likesMap = () => store.get(K_LIKE, {});
   const likeCount = p => (p.likes || 0) + (likesMap()[p.id] ? 1 : 0);
@@ -108,7 +138,7 @@
     return `<article class="rs-post" id="rs-p-${esc(p.id)}">
       <a class="rs-who" href="#/redes/${esc(sid)}/${FD.n}/${esc(c.id)}" data-dir="next">${avHTML(c, 40)}<span><b>${esc(c.name)}</b><small>@${esc(c.handle)}${p.when_txt ? ' · ' + esc(p.when_txt) : ''}</small></span></a>
       ${p.body ? `<p class="rs-text">${nl2(fillText(sid, p.body))}</p>` : ''}
-      ${p.image ? `<div class="rs-photo"><img src="${esc(p.image)}" alt="" loading="lazy" draggable="false"></div>` : ''}
+      ${p.image ? (locked(p) ? `<div class="rs-photo lock"><img src="${esc(p.image)}" alt="" loading="lazy" draggable="false"><button type="button" class="button rs-unl" data-rs-act="unlock" data-ch="${p.chapter}">${t('Ver fotos del capítulo {n}', { n: p.chapter })}</button></div>` : `<div class="rs-photo"><img src="${esc(p.image)}" alt="" loading="lazy" draggable="false"></div>`) : ''}
       <div class="rs-acts"><button type="button" class="rs-like ${liked ? 'on' : ''}" data-rs-like="${esc(p.id)}" aria-pressed="${liked}" aria-label="${esc(t('Me gusta'))}">${IC.heart}<span>${fmtN(likeCount(p))}</span></button></div>
     </article>`;
   }
@@ -132,7 +162,7 @@
     const c = FD.chars.find(x => x.id === charId);
     if (!c) return `<div class="rs">${bar(t('Redes'), '', `#/redes/${sid}/${n}`)}<p class="rs-msg">${t('No se encontró este personaje.')}</p></div>`;
     const mine = FD.posts.filter(p => p.char_id === c.id);
-    const tiles = mine.length ? `<div class="rs-grid">${mine.map(p => `<button type="button" class="rs-tile" data-rs-open="${esc(p.id)}" aria-label="${esc(t('Abrir publicación'))}">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" draggable="false">` : `<span>${esc(fillText(sid, p.body).slice(0, 90))}</span>`}</button>`).join('')}</div>` : `<p class="rs-msg">${t('Todavía no tiene publicaciones hasta este capítulo.')}</p>`;
+    const tiles = mine.length ? `<div class="rs-grid">${mine.map(p => `<button type="button" class="rs-tile" data-rs-open="${esc(p.id)}" aria-label="${esc(t('Abrir publicación'))}">${p.image ? `<img class="${locked(p) ? 'lock' : ''}" src="${esc(p.image)}" alt="" loading="lazy" draggable="false">` : `<span>${esc(fillText(sid, p.body).slice(0, 90))}</span>`}</button>`).join('')}</div>` : `<p class="rs-msg">${t('Todavía no tiene publicaciones hasta este capítulo.')}</p>`;
     return `<div class="rs">${bar('@' + c.handle, '', `#/redes/${sid}/${n}`)}
       <section class="rs-prof"><div class="rs-ph">${avHTML(c, 88)}<div class="rs-stat"><b>${mine.length}</b><small>${t('Publicaciones')}</small></div></div>
       <h2>${esc(c.name)}</h2>${c.bio ? `<p class="rs-bio">${nl2(fillText(sid, c.bio))}</p>` : ''}
@@ -273,6 +303,7 @@
     if (op) { const p = FD.posts.find(x => x.id === op.dataset.rsOpen); if (!p) return; const m = sheet(`<div class="rs rs-in">${postHTML(FD.sid, p)}</div><div class="row-btns"><button type="button" class="button ghost" data-no>${t('Cerrar')}</button></div>`); m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-no]')) m.remove(); else { const a = e.target.closest('[data-rs-like]'); if (a) { const id = a.dataset.rsLike, mm = likesMap(); if (mm[id]) delete mm[id]; else mm[id] = 1; store.set(K_LIKE, mm); a.classList.toggle('on', !!mm[id]); a.querySelector('span').textContent = fmtN(likeCount(p)); } } }); return; }
     const b = ev.target.closest('[data-rs-act]'); if (!b) return;
     const a = b.dataset.rsAct;
+    if (a === 'unlock') return unlockSheet(parseInt(b.dataset.ch, 10) || 1);
     if (a === 'char') return charSheet(b.dataset.id || null);
     if (a === 'post') return postSheet(b.dataset.id || null);
     if (a === 'toggle') {

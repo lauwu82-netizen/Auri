@@ -5884,3 +5884,9 @@ body.dk-lock{overflow:hidden}
 .rs-avrow{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .rs-up{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .rs-drop{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;border-radius:12px;border:1.5px dashed hsl(var(--border));background:transparent;color:inherit;font:600 14px inherit;font-family:inherit;cursor:pointer}
+
+/* Redes · fotos borrosas hasta desbloquear el capítulo */
+.rs-photo.lock{position:relative}
+.rs-photo.lock img,.rs-tile img.lock{filter:blur(26px) saturate(.9);transform:scale(1.15)}
+.rs-photo.lock{min-height:220px}
+.rs-unl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 32px);min-height:44px}
