@@ -8871,6 +8871,37 @@ async function vnrAsk(el, cu, rows, oc) {
 }
 /** Pide al servidor el guion de la IA y los fondos; lo junta con los chats, separadores y CG del guion local. Devuelve {} si no se pudo (se usa el local) o {pay:true} si faltan gemas. */
 /** Corrige quién habla en el guion de la IA mirando el texto original: «—dijo/respondió/replicó NOMBRE» manda, y una línea sin etiqueta es de quien la siguiente respuesta nombra. La IA pequeña a veces pone a todos como un mismo personaje. */
+/** La IA a veces se salta frases del capítulo (diálogos, acciones) o junta frases sin su puntuación. Aquí se compara el guion con el texto original:
+ *  cada tramo vuelve a su texto exacto y lo que faltó se agrega en su lugar con el lector local (nunca se pierde ni se inventa texto). */
+function vnFixText(script, raw, names) {
+  try {
+    const src = String(raw || '').split(/\n\s*\n/).filter(p => !/^\s*::/.test(p)).join('\n\n'), AN = /[\p{L}\p{N}]/u;
+    let N = ''; const pos = [];
+    for (let i = 0; i < src.length; i++) for (const c of src[i].toLowerCase()) if (AN.test(c)) { N += c; pos.push(i); }
+    const norm = x => { let o = ''; for (const ch of String(x)) for (const c of ch.toLowerCase()) if (AN.test(c)) o += c; return o; };
+    const open = /[¿¡«“"'(\[]/, close = /[.!?…»”"')\]]/, nm = (names || []).map(n => String(n || '').trim()).filter(Boolean), out = [];
+    let cur = 0, prevEnd = 0, pend = false;
+    const nameStart = tx => nm.find(n => new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(?![\\p{L}])', 'iu').test(String(tx || '').trim()));
+    const gap = (a, b, nextSeg) => {
+      const g = src.slice(a, b).replace(/[\s—–-]+$/, ''); if (norm(g).length < 2) return;
+      const ref = out.length ? out[out.length - 1] : nextSeg || {}, dlg = /^\s*[—–"“«-]/.test(g);
+      let side = ''; if (dlg) side = nameStart(nextSeg && !nextSeg.who ? nextSeg.t : '') || (out.length && !ref.who && nameStart(ref.t)) || '';
+      vnMock(g, nm, null).forEach(it => { if (!it.text || !norm(it.text)) return; out.push({ t: it.text, who: it.who || (dlg && !nameStart(it.text) ? side : ''), emo: it.emo || 'neutral', stage: (ref.stage || []).slice(), place: ref.place || '' }); });
+    };
+    for (const x of script) {
+      const sn = norm(x.t); if (!sn) { out.push(x); continue; }
+      let i = N.indexOf(sn, cur); if (i >= 0 && sn.length < 8 && i - cur > 300) i = -1;
+      if (i < 0) { out.push(x); pend = true; continue; }                       // el tramo no se parece al original (la IA lo reescribió): se deja como vino
+      let a = pos[i], b = pos[i + sn.length - 1] + 1;
+      while (a > prevEnd && open.test(src[a - 1])) a--;
+      while (b < src.length && close.test(src[b])) b++;
+      if (!pend) gap(prevEnd, a, x);
+      out.push({ ...x, t: src.slice(a, b) }); cur = i + sn.length; prevEnd = b; pend = false;
+    }
+    if (!pend) gap(prevEnd, src.length, null);
+    return out.length >= script.length ? out : script;
+  } catch (e) { return script; }
+}
 function vnFixWho(items, raw, names) {
   try {
     const R = String(raw || '').replace(/\[\s*T\/?N\s*\]|\bT\/N\b/gi, 'TN').replace(/\s+/g, ' '), al = [];
@@ -8905,6 +8936,7 @@ async function vnrServer(cu, local, ocName, useOc, ch, names, rawText) {
   if (r && r.status === 402) return { pay: true };
   if (r && r.ok && !isOwner()) { try { walletLoad(); } catch (e) { /* ignorar */ } }        // ya se cobró: actualiza el saldo que se ve
   const d = r && r.ok && r.data || {}; VN_VAR = Math.max(0, Math.floor(Number(d.variant) || 0)); if (!Array.isArray(d.script) || !d.script.length) return {};
+  d.script = vnFixText(d.script, rawText, names);
   vnFixWho(d.script, rawText, names);
   const nm = n => String(n || '').toUpperCase() === 'TN' ? (useOc ? ocName : '') : n || '';
   let place = '';
