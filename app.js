@@ -8277,9 +8277,8 @@ function passTab() {
   const span = st.next == null ? 1 : st.next - st.floor, got = st.next == null ? 1 : st.xp - st.floor, pct = Math.round(Math.min(1, got / span) * 100), rd = rwReady(st).length;
   const days = Math.max(0, Math.ceil((new Date(st.season.ends + 'T23:59:59Z') - Date.now()) / 864e5));
   return `<div class="pv-bar"><div class="pv-top"><b>${t('Nivel {n}', { n: st.level })}</b><small>${esc(st.season.name)} · ${t('{n} días', { n: days })}</small>${rd ? `<button type="button" class="button sm pv-all" data-act="pass-all">${t('Reclamar {n}', { n: rd })}</button>` : ''}</div><span class="ms-bar big"><i style="width:${pct}%"></i></span><small class="helper">${st.next == null ? t('¡Nivel máximo!') : t('{a} de {b} XP para el nivel {n}', { a: st.xp - st.floor, b: st.next - st.floor, n: st.level + 1 })}</small></div>
-  ${hasPass(st) ? '' : passBuyBanner()}
   ${st.owned ? `<button type="button" class="button ghost sm pv-prev" data-act="pass-prev">${t(PASS_PREVIEW ? 'Volver a ver mi pase' : 'Ver como si no tuviera el pase')}</button>` : ''}
-  <div class="pv-head"><b>${t('Gratis')}</b><span></span><b>${t('Pase')}</b></div>
+  <div class="pv-head"><b>${t('Gratis')}</b><span></span><div class="pv-hp"><b>${t('Pase')}</b>${hasPass(st) ? '' : `<button type="button" class="button sm pv-pill" data-act="pass-buy" aria-label="${esc(t('Comprar {n} por {p} dólares', { n: t(MS.track === 'writer' ? 'Pase de escritor' : 'Pase de lector'), p: PASS_USD }))}">$${PASS_USD}</button>`}</div></div>
   <div class="pv-list" data-pv="${st.level}">${Array.from({ length: 20 }, (_, i) => i + 1).map(n => `<div class="pv-row ${st.level >= n ? 'reached' : ''} ${st.level === n ? 'now' : ''}">${rwTile('free', n, st)}<span class="pv-n">${n}</span><div class="pv-p ${hasPass(st) ? '' : 'nopass'}">${rwTile('paid', n, st)}</div></div>`).join('')}</div>`;
 }
 function rwModal(rows, title, extra) {                  // recompensa reclamada / detalle: dibujo grande + Equipar + X
