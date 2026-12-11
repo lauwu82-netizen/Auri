@@ -99,7 +99,7 @@ function styleHint(text: string): string {
 async function genBgUrl(env: Env, TOKEN: string, scene: string, style = ''): Promise<string> {
   const model = env.VN_BG_MODEL || 'black-forest-labs/flux-schnell', inside = /interior|inside|indoor|dentro|classroom|hallway|library|bedroom|kitchen|living-room|office|hospital|church|cafe|workshop/i.test(scene) && !/exterior|outside|outdoor|courtyard|campus|street/i.test(scene), outside = /exterior|outside|outdoor|courtyard|campus|street|park|garden|beach|forest|rooftop/i.test(scene), where = inside ? 'indoors, the inside of the room with walls, ceiling, windows and furniture, NOT the building exterior' : outside ? 'outdoors, exterior view' : '', prompt = `anime visual novel background, ${scene}, ${style ? style + ', ' : ''}${where ? where + ', ' : ''}no people, detailed, wide scene, no text`;
   const input = /flux/i.test(model) ? { prompt, aspect_ratio: '16:9', num_outputs: 1, output_format: 'jpg' } : { prompt, negative_prompt: 'people, characters, text, watermark', width: 1024, height: 576 };
-  return firstUrl(await replicate(model, input, TOKEN, 2));
+  return firstUrl(await replicate(model, input, TOKEN, 5));      // Replicate con poco saldo deja pocas peticiones por minuto: con solo 2 reintentos el 4.º fondo en ráfaga fallaba
 }
 
 /** Qué significa cada emoción especial: la IA las usa mejor con contexto (solo se mandan las que la autoría subió) */

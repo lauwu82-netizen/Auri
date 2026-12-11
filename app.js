@@ -8786,11 +8786,18 @@ async function vnrBgQueue(cu, prog) {
   const need = places.filter(pl => !v.bgs[pl]).slice(0, 4);
   if (need.length && cu && vnOn()) {
     let done = 0; note(0, need.length);
-    await Promise.all(need.map(async pl => {
-      let r = null; try { r = await sbApi('/functions/v1/vn-generate', { method: 'POST', body: { action: 'bg', chapter_id: cu, place: pl, variant: VN_VAR } }); } catch (e) { r = null; }
-      if (VNR !== v) return; const u = r && r.ok && r.data && r.data.url; if (!u && isOwner() && !v.bgWhy) { v.bgWhy = 1; const w = r && r.data || {}; toast(t('No se pudo crear un fondo.') + ' [' + (r ? r.status : 'sin conexión') + (w.error ? ' ' + w.error : '') + (w.why ? ' · ' + String(w.why).slice(0, 110) : '') + ']'); } if (u) { v.bgs[pl] = u; const pg = v.pages[v.i]; if (pg && pg.place === pl) vnrDraw(); }
+    // Uno por uno (no todos a la vez): Replicate acepta pocas peticiones por minuto y, pedidos en ráfaga, el 4.º fondo siempre se quedaba sin crearse.
+    for (const pl of need) {
+      let r = null;
+      for (let k = 0; k < 2; k++) {
+        if (VNR !== v) return; if (k) await new Promise(res => setTimeout(res, 12000));
+        try { r = await sbApi('/functions/v1/vn-generate', { method: 'POST', body: { action: 'bg', chapter_id: cu, place: pl, variant: VN_VAR } }); } catch (e) { r = null; }
+        if ((r && r.ok && r.data && r.data.url) || (r && (r.status === 402 || r.status === 403 || r.status === 429))) break;       // listo, o falta saldo/permiso: no se insiste
+      }
+      if (VNR !== v) return; const u = r && r.ok && r.data && r.data.url; if (!u && isOwner() && !v.bgWhy) { v.bgWhy = 1; const w = r && r.data || {}; toast(t('No se pudo crear un fondo.') + ' [' + (r ? r.status : 'sin conexión') + (w.error ? ' ' + w.error : '') + (w.why ? ' · ' + String(w.why).slice(0, 110) : '') + ']'); }
+      if (u) { v.bgs[pl] = u; const pg = v.pages[v.i]; if (pg && pg.place === pl) vnrDraw(); }
       note(++done, need.length);
-    }));
+    }
   }
   if (VNR !== v) return;
   const have = Object.values(v.bgs).filter(u => !(v.bgAdj || {})[u]);          // creados con IA (sin ajuste propio)
