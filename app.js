@@ -1100,7 +1100,7 @@ function sbIds(us) {                                        // correo/clave loca
   for (const k in us) { const u = us[k]; if (u && u.uid && u.remote) { fw.set(k, u.uid); if (u.uid !== me) bw.set(u.uid, k); } }   // si hubo otra sesión en este dispositivo, la copia de tu propia cuenta no debe reemplazar tu clave
   return { me, uid: k => fw.get(k) || null, key: u => bw.get(u) || null };
 }
-const SOC_KV = ['cols', 'progress', 'pos', 'cfg', 'chars', 'dmread', 'dmmuted'];
+const SOC_KV = ['cols', 'progress', 'pos', 'cfg', 'chars', 'dmread', 'dmmuted', 'moments'];
 const rowSets = {                                            // tablas de pares (persona, cosa)
   follows: { path: '/rest/v1/follows?select=*&limit=50000', table: 'follows', id: r => r.follower + '>' + r.followee, mine: (r, c) => r.follower === c.me, del: r => `follower=eq.${r.follower}&followee=eq.${r.followee}` },
   likes: { path: '/rest/v1/likes?select=*&limit=50000', table: 'likes', id: r => r.user_id + '|' + r.story_id, mine: (r, c) => r.user_id === c.me, del: r => `user_id=eq.${r.user_id}&story_id=eq.${r.story_id}` },
@@ -1729,7 +1729,7 @@ function startGuest() {
   if (!users[GUEST]) { users[GUEST] = { name: 'Invitado', guest: true, onboarded: true, termsAccepted: today(), created: today(), role: 'USER', strikes: [] }; LS.set('auri.users', users); }
   startSession(GUEST);
 }
-const GUEST_ACTS = { 'dm-why': 'enviar mensajes', 'dm-mute': 'enviar mensajes', 'dm-bg': 'enviar mensajes', 'dm-book': 'enviar mensajes', like: 'dar me gusta', 'c-like': 'dar me gusta', 'pc-like': 'dar me gusta', follow: 'seguir a otras personas', 'c-reply': 'comentar', 'c-edit': 'comentar', 'c-save': 'comentar', 'c-del': 'comentar', 'c-more': 'comentar', 'pc-reply': 'comentar', 'pc-send': 'comentar', 'pc-more': 'comentar', 'pc-del': 'comentar', 'report-story': 'reportar contenido', 'report-comment': 'reportar contenido', 'report-pc': 'reportar contenido', 'report-user': 'reportar contenido', mute: 'silenciar o bloquear', block: 'silenciar o bloquear' };
+const GUEST_ACTS = { 'mm-save': 'guardar momentos', 'dm-why': 'enviar mensajes', 'dm-mute': 'enviar mensajes', 'dm-bg': 'enviar mensajes', 'dm-book': 'enviar mensajes', like: 'dar me gusta', 'c-like': 'dar me gusta', 'pc-like': 'dar me gusta', follow: 'seguir a otras personas', 'c-reply': 'comentar', 'c-edit': 'comentar', 'c-save': 'comentar', 'c-del': 'comentar', 'c-more': 'comentar', 'pc-reply': 'comentar', 'pc-send': 'comentar', 'pc-more': 'comentar', 'pc-del': 'comentar', 'report-story': 'reportar contenido', 'report-comment': 'reportar contenido', 'report-pc': 'reportar contenido', 'report-user': 'reportar contenido', mute: 'silenciar o bloquear', block: 'silenciar o bloquear' };
 function guestGate(why) {                              // pantallazo: primero crear cuenta o iniciar sesión
   const old = $('#guest-gate'); if (old) old.remove();
   const m = document.createElement('div'); m.className = 'modal sheet'; m.id = 'guest-gate';
@@ -6123,7 +6123,7 @@ function profileView() {
   const u = getUsers()[S.user] || {}, works = S.stories.filter(s => storyState(s) !== 'draft').map(s => ({ ...s, owner: S.user, author: u.name }));
   const acts = '', editBtn = `<a class="pf-edit mini" href="#/profile/edit" data-dir="next" aria-label="${esc(t('Editar perfil'))}"><span class="pen-c" aria-hidden="true"><span class="pen"></span></span></a>`, edit = '';
   return `<main class="page pf-page">${profileHero(S.user, true, acts, '', editBtn)}${edit}
-  <div class="pf-tools"><a class="button ghost sm pf-tool" href="#/stats" data-dir="next" aria-label="${esc(t('Estadísticas'))}"><span class="stat-ic" aria-hidden="true"><i></i><i></i><i></i></span></a><a class="button sm pf-tool" href="#/write" aria-label="${esc(t('Nueva historia'))}"><span class="plus-ic" aria-hidden="true"></span></a></div>${worksSection(works, S.user)}
+  <div class="pf-tools"><a class="button ghost sm pf-tool" href="#/stats" data-dir="next" aria-label="${esc(t('Estadísticas'))}"><span class="stat-ic" aria-hidden="true"><i></i><i></i><i></i></span></a><a class="button ghost sm pf-tool" href="#/moments" data-dir="next" aria-label="${esc(t('Mis momentos'))}"><i class="mm-ic big" aria-hidden="true"></i></a><a class="button sm pf-tool" href="#/write" aria-label="${esc(t('Nueva historia'))}"><span class="plus-ic" aria-hidden="true"></span></a></div>${worksSection(works, S.user)}
   ${charsSection()}${profileExtras()}</main>`;
 }
 /** Pantalla "Editar perfil" (estilo redes sociales): portada y foto arriba, y debajo los datos en filas */
@@ -7105,6 +7105,7 @@ function render() {
   else if (a === 'images') app.innerHTML = shell('', imagesMineView());
   else if (a === 'gift') app.innerHTML = shell('', giftView());
   else if (a === 'stats') app.innerHTML = shell('', statsView());
+  else if (a === 'moments') app.innerHTML = shell('', momentsView());
   else if (a === 'aispend') { app.innerHTML = shell('', aiSpendView()); aiSpendLoad(); }
   else if (a === 'desk' && typeof deskView === 'function') { app.innerHTML = shell('', deskView(b)); deskLoad(); }          // Auri Desk (solo la Owner; ver desk.js)
   else if (a === 'messages') app.innerHTML = b ? dmView(b) : shell('', dmView(''));
@@ -7137,18 +7138,41 @@ window.addEventListener('hashchange', render);
 /* --- Comentarios por párrafo: toque, hoja y spoilers --- */
 let PCS = null;
 function pcClear() { document.querySelectorAll('.pc-on').forEach(x => { x.classList.remove('pc-on'); const b = x.querySelector('.pc-pill'); if (b) b.remove(); }); }
-function pcTap(p) {                                      // tocar un párrafo: se resalta suave y aparece «Comentar» (sin cambiar el diseño)
-  if (cfg('pcom') === 'off') return;
+function pcTap(p) {                                      // tocar un párrafo: se resalta suave y aparecen «Guardar» y «Comentar» (sin cambiar el diseño)
   const sel = window.getSelection && window.getSelection(); if (sel && String(sel).trim()) return;   // si estás seleccionando texto, no molesta
   const had = p.classList.contains('pc-on'); pcClear(); if (had) return;
   const m = (location.hash || '').match(/^#\/story\/([^/]+)\/(\d+)/); if (!m) return;
-  const sid = decodeURIComponent(m[1]), ci = +m[2] - 1, pi = +p.dataset.pi, st0 = findStory(sid); if (st0 && st0.paraOff) return;
+  const sid = decodeURIComponent(m[1]), ci = +m[2] - 1, pi = +p.dataset.pi, st0 = findStory(sid), canC = cfg('pcom') !== 'off' && !(st0 && st0.paraOff);
   const n = pcList(sid, ci, pi).length;
   p.classList.add('pc-on');
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-pill'; b.dataset.act = 'pc-open'; b.dataset.pi = pi;
-  b.textContent = n ? '💬 ' + tn(n, '{n} comentario', '{n} comentarios') : '💬 ' + t('Comentar');
-  if (passOn() && rwOn() && st0 && st0.owner !== S.user) { const d = document.createElement('button'); d.type = 'button'; d.className = 'pc-pill pc-don'; d.dataset.act = 'pc-don'; d.dataset.pi = pi; d.textContent = t('Donar'); const row = document.createElement('div'); row.className = 'pc-pills'; row.append(d, b); p.appendChild(row); }
-  else p.appendChild(b);
+  const row = document.createElement('div'); row.className = 'pc-pills';
+  if (canC && passOn() && rwOn() && st0 && st0.owner !== S.user) { const d = document.createElement('button'); d.type = 'button'; d.className = 'pc-pill pc-don'; d.dataset.act = 'pc-don'; d.dataset.pi = pi; d.textContent = t('Donar'); row.append(d); }
+  const sv = document.createElement('button'); sv.type = 'button'; sv.dataset.act = 'mm-save'; sv.dataset.pi = pi; mmPill(sv, !!mmFind(sid, ci, pi)); row.append(sv);
+  if (canC) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-pill'; b.dataset.act = 'pc-open'; b.dataset.pi = pi; b.textContent = n ? '💬 ' + tn(n, '{n} comentario', '{n} comentarios') : '💬 ' + t('Comentar'); row.append(b); }
+  p.appendChild(row);
+}
+/* --- Mis momentos: párrafos que guardas mientras lees (privado, viaja con tu cuenta) --- */
+const MM_MAX = 300;
+const mmList = () => { const l = LS.get(uk('moments'), []); return Array.isArray(l) ? l : []; };
+const mmFind = (sid, ci, pi) => { const raw = pcPara(sid, ci, pi); if (raw === undefined) return null; const q = pQ(raw); return mmList().find(x => x.sid === sid && x.ci === ci && x.pi === pi && x.q === q) || null; };
+function mmPill(b, saved) { b.className = 'pc-pill pc-mm' + (saved ? ' on' : ''); b.setAttribute('aria-pressed', String(saved)); b.innerHTML = '<i class="mm-ic" aria-hidden="true"></i>' + (saved ? t('Guardado') : t('Guardar')); }
+function mmToggle(pi, btn) {
+  const m = (location.hash || '').match(/^#\/story\/([^/]+)\/(\d+)/); if (!m) return;
+  const sid = decodeURIComponent(m[1]), ci = +m[2] - 1, raw = pcPara(sid, ci, pi); if (raw === undefined) return;
+  const l = mmList(), have = mmFind(sid, ci, pi);
+  if (have) { LS.set(uk('moments'), l.filter(x => x.id !== have.id)); mmPill(btn, false); return toast(t('Quitado de Mis momentos.')); }
+  if (l.length >= MM_MAX) return toast(t('Ya tienes {n} momentos guardados. Quita alguno para guardar más.', { n: MM_MAX }));
+  const s = findStory(sid);
+  l.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), sid, ci, pi, q: pQ(raw), text: raw.replace(/\s+/g, ' ').trim().slice(0, 600), bt: s ? s.title : '', at: Date.now() });
+  LS.set(uk('moments'), l); mmPill(btn, true); toast(t('Guardado en Mis momentos.'));
+}
+function momentsView() {
+  const back = '<a class="button ghost sm" href="#/profile" data-dir="prev">' + t('‹ Mi perfil') + '</a>';
+  const l = mmList().slice().sort((a, b) => (b.at || 0) - (a.at || 0)), groups = [];
+  l.forEach(x => { let g = groups.find(y => y.sid === x.sid); if (!g) groups.push(g = { sid: x.sid, bt: x.bt, items: [] }); g.items.push(x); });
+  if (!l.length) return `<main class="page">${back}<h1 class="mm-h">${t('Mis momentos')}</h1>${empty('Aún no tienes momentos', 'Toca un párrafo mientras lees y elige «Guardar». Aquí quedarán tus frases favoritas.')}</main>`;
+  return `<main class="page">${back}<h1 class="mm-h">${t('Mis momentos')}</h1><p class="helper">${t('Solo tú ves esta lista.')}</p>${groups.map(g => { const s = findStory(g.sid), title = (s && s.title) || g.bt || t('Historia');
+    return `<section class="mm-book"><h3>${esc(title)}</h3>${g.items.map(x => `<article class="mm-card"><blockquote class="pc-quote mm-q">“${esc(x.text)}”</blockquote><div class="mm-meta"><span>${t('Capítulo {n}', { n: x.ci + 1 })}</span>${s ? `<a class="mm-go" href="#/story/${esc(encodeURIComponent(x.sid))}/${x.ci + 1}" data-dir="next">${t('Leer este capítulo')}</a>` : ''}<button type="button" class="mm-x" data-act="mm-del" data-id="${esc(x.id)}">${t('Quitar')}</button></div></article>`).join('')}</section>`; }).join('')}</main>`;
 }
 function paraDonate(sid, ci, pi) {                       // donar gemas cian a un párrafo: a la autora le llegan moradas (menos la comisión)
   const CUT = 20, MAX = 50; let n = 5; const m = document.createElement('div'); m.className = 'modal sheet';
@@ -7414,6 +7438,8 @@ document.addEventListener('click', e => {
     'av-clear': () => { const u = getUsers(); u[S.user].avatar = ''; G.set('users', u); render(); },
     settings: () => go('/settings'),
     'pc-open': () => openParaSheet(+el.dataset.pi),
+    'mm-save': () => mmToggle(+el.dataset.pi, el),
+    'mm-del': () => { LS.set(uk('moments'), mmList().filter(x => x.id !== id)); KEEP = true; render(); },
     'pc-don': () => { const mm = (location.hash || '').match(/^#\/story\/([^/]+)\/(\d+)/); if (mm) paraDonate(decodeURIComponent(mm[1]), +mm[2] - 1, +el.dataset.pi); },
     'pc-close': () => { const m = $('#pc-sheet'); if (m) m.remove(); PCS = null; pcClear(); },
     'pc-send': sendParaComment,
