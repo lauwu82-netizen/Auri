@@ -3293,6 +3293,8 @@ window.I18N = { en: {
   "Inicia sesión para desbloquear.": "Log in to unlock.",
   "Fotos desbloqueadas.": "Photos unlocked.",
   "Ver fotos del capítulo {n}": "See chapter {n} photos",
+  "Ver mi XP": "See my XP",
+  "{n} XP": "{n} XP",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",

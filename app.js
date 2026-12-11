@@ -7489,6 +7489,7 @@ document.addEventListener('click', e => {
       if (!open) return;
       if (rows.some(x => !x.claimed && x.kind !== 'sprite_pick')) { el.disabled = true; return passClaimMany([[tier, n]]); }
       if (pk && !pk.claimed) return vnPick(); },
+    'pass-xp': () => { const l = el.closest('.pv-list'); if (!l) return; l.classList.add('tip'); clearTimeout(PV_TIP); PV_TIP = setTimeout(() => l.classList.remove('tip'), 2200); },
     'pass-prev': () => { PASS_PREVIEW = !PASS_PREVIEW; KEEP = true; render(); },
     'pass-buy': () => { if (passOn()) passBuyModal(); },
     'pass-tile': () => { const [tier, lv] = (el.dataset.id || '').split(':'), n = +lv, st = MS[MS.track], rows = rwRows(tier, n); if (!st || !rows.length) return;
@@ -8255,7 +8256,7 @@ function rwTile(tier, n, st) {
 }
 const rwReady = st => { const l = []; for (let n = 1; n <= 20; n++) for (const tier of ['free', 'paid']) { const rows = rwRows(tier, n); if (rows.length && st.level >= n && (tier === 'free' || hasPass(st)) && rows.some(x => !x.claimed && x.kind !== 'sprite_pick')) l.push([tier, n]); } return l; };
 const GIFT_BONUS = 20;                                    // gemas moradas que recibe quien regala (el servidor tiene el mismo número: vn_config gift_bonus_gems)
-const PASS_USD = 4.99; let PASS_PREVIEW = false;           // vista previa: ver el pase como quien no lo tiene
+let PV_TIP = 0; const PASS_USD = 4.99; let PASS_PREVIEW = false;           // vista previa: ver el pase como quien no lo tiene
 const hasPass = st => !!st.owned && !PASS_PREVIEW;
 function passBuyBanner() {
   const nm = MS.track === 'writer' ? 'Pase de escritor' : 'Pase de lector';
@@ -8279,7 +8280,7 @@ function passTab() {
   return `<div class="pv-bar"><div class="pv-top"><b>${t('Nivel {n}', { n: st.level })}</b><small>${esc(st.season.name)} · ${t('{n} días', { n: days })}</small>${rd ? `<button type="button" class="button sm pv-all" data-act="pass-all">${t('Reclamar {n}', { n: rd })}</button>` : ''}</div><span class="ms-bar big"><i style="width:${pct}%"></i></span><small class="helper">${st.next == null ? t('¡Nivel máximo!') : t('{a} de {b} XP para el nivel {n}', { a: st.xp - st.floor, b: st.next - st.floor, n: st.level + 1 })}</small></div>
   ${st.owned ? `<button type="button" class="button ghost sm pv-prev" data-act="pass-prev">${t(PASS_PREVIEW ? 'Volver a ver mi pase' : 'Ver como si no tuviera el pase')}</button>` : ''}
   <div class="pv-head"><b>${t('Gratis')}</b><span></span><div class="pv-hp"><b>${t('Pase')}</b>${hasPass(st) ? '' : `<button type="button" class="button sm pv-pill" data-act="pass-buy" aria-label="${esc(t('Comprar {n} por {p} dólares', { n: t(MS.track === 'writer' ? 'Pase de escritor' : 'Pase de lector'), p: PASS_USD }))}">$${PASS_USD}</button>`}</div></div>
-  <div class="pv-list" data-pv="${st.level}">${Array.from({ length: 20 }, (_, i) => i + 1).map(n => `<div class="pv-row ${st.level >= n ? 'reached' : ''} ${st.level === n ? 'now' : ''}">${rwTile('free', n, st)}<span class="pv-n">${n}</span><div class="pv-p ${hasPass(st) ? '' : 'nopass'}">${rwTile('paid', n, st)}</div></div>`).join('')}</div>`;
+  <div class="pv-list" data-pv="${st.level}">${(() => { const L = Math.max(1, Math.min(20, st.level)), f = st.next == null || L >= 20 ? 0 : Math.max(0, Math.min(1, got / span)); return `<button type="button" class="pv-line" data-act="pass-xp" aria-label="${esc(t('Ver mi XP'))}"></button><i class="pv-fill" style="--a:${(L - .5 + f).toFixed(3)};--b:${(L - 1 + f).toFixed(3)}"></i><span class="pv-tip" style="--a:${(L - .5 + f).toFixed(3)};--b:${(L - 1 + f).toFixed(3)}" role="status">${t('{n} XP', { n: fmtN(st.xp) })}</span>`; })()}${Array.from({ length: 20 }, (_, i) => i + 1).map(n => `<div class="pv-row ${st.level >= n ? 'reached' : ''} ${st.level === n ? 'now' : ''}">${rwTile('free', n, st)}<span class="pv-n">${n}</span><div class="pv-p ${hasPass(st) ? '' : 'nopass'}">${rwTile('paid', n, st)}</div></div>`).join('')}</div>`;
 }
 function rwModal(rows, title, extra) {                  // recompensa reclamada / detalle: dibujo grande + Equipar + X
   const m = document.createElement('div'); m.className = 'modal sheet';
