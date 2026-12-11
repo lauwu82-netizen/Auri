@@ -5893,7 +5893,8 @@ body.dk-lock{overflow:hidden}
 
 /* Pase sin comprar: el precio va en su encabezado, sin tapar premios */
 .pv-hp{display:flex;flex-direction:column;align-items:center;gap:6px}
-.pv-hp .pv-pill{background:linear-gradient(135deg,hsl(var(--primary)) 25%,color-mix(in srgb,hsl(var(--primary)) 35%,#FFC23D));color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);border:0;font-size:15px;font-weight:800;padding:8px 22px;border-radius:999px;min-height:40px;box-shadow:0 8px 18px -10px hsl(var(--primary)/.9)}
+.pv-hp .pv-pill{--pb:#F5A524;background:linear-gradient(135deg,hsl(var(--primary)) 18%,var(--pb));background:linear-gradient(in oklab 135deg,hsl(var(--primary)) 18%,var(--pb));color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);border:0;font-size:15px;font-weight:800;padding:8px 22px;border-radius:999px;min-height:40px;box-shadow:0 8px 18px -10px hsl(var(--primary)/.9)}
+html[data-accent="rosa"] .pv-pill{--pb:#FF9E3D}html[data-accent="azul"] .pv-pill{--pb:#FF8A3D}html[data-accent="naranja"] .pv-pill{--pb:#F2457B}html[data-accent="gotico"] .pv-pill{--pb:#F5A21B}
 
 /* Línea central del pase: progreso con el color del tema; al tocarla se ve el XP un momento */
 .pv-line{position:absolute;left:50%;top:6px;bottom:6px;width:30px;margin-left:-15px;padding:0;border:0;background:none;cursor:pointer;z-index:0;-webkit-tap-highlight-color:transparent}
