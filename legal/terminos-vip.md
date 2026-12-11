@@ -23,9 +23,9 @@ Cómo funciona el VIP semanal, mensual y anual, sin renovación automática.
 
 | Plan | Precio | Días |
 |---|---|---|
-| Semanal | $1.5 | 7 |
-| Mensual | $4 | 30 |
-| Anual | $35 | 365 |
+| Semanal | $1.49 | 7 |
+| Mensual | $3.99 | 30 |
+| Anual | $34.99 | 365 |
 
 (Extracto de «Términos de compra y pagos». La abogada pidió un documento propio para suscripciones: comentario J.)
 ## @obs
@@ -33,6 +33,6 @@ Cómo funciona el VIP semanal, mensual y anual, sin renovación automática.
 ## @gaps
 - Separarlo como documento propio y enviarlo.
 - Si algún día hay cobro automático: términos aparte (cancelación, aviso antes de cobrar).
-- Los precios 1,5 / 4 / 35 USD son borrador.
+- Los precios 1,49 / 3,99 / 34,99 USD son borrador.
 ## @log
 - 2026-12-07 · Claude lo inventarió en Auri Desk a partir del documento de revisión («Auri: textos legales (borrador para revisión)») y de los textos que ya están en la app.

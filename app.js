@@ -7878,8 +7878,8 @@ function shopView(tab, sub) {
 let SHOP_BACK = '';                                      // desde dónde se llegó a comprar (para volver ahí)
 const SHOP_CAP = 0;                                      // tope mensual de compras en USD (0 = aún sin definir: no se muestra la barra)
 const SHOP_PACKS = [                                     // base + extra (gemas y monedas) por cada precio en USD
-  { usd: 2, g: 50, gx: 0, c: 100, cx: 0 }, { usd: 5, g: 125, gx: 15, c: 250, cx: 30 }, { usd: 10, g: 250, gx: 40, c: 500, cx: 80 },
-  { usd: 25, g: 625, gx: 125, c: 1250, cx: 250 }, { usd: 50, g: 1250, gx: 300, c: 2500, cx: 600 }, { usd: 100, g: 2500, gx: 750, c: 5000, cx: 1500 }];
+  { usd: 1.99, g: 50, gx: 0, c: 100, cx: 0 }, { usd: 4.99, g: 125, gx: 15, c: 250, cx: 30 }, { usd: 9.99, g: 250, gx: 40, c: 500, cx: 80 },
+  { usd: 24.99, g: 625, gx: 125, c: 1250, cx: 250 }, { usd: 49.99, g: 1250, gx: 300, c: 2500, cx: 600 }, { usd: 99.99, g: 2500, gx: 750, c: 5000, cx: 1500 }];
 const SHOP_ART = {                                       // dibujo de cada paquete (enlaces tal cual, imágenes PNG con fondo transparente)
   gemas: ['https://i.postimg.cc/vZhssMJs/exec-1b094cc1-f1b2-4045-b261-8f8009bd014b-(1).png', 'https://i.postimg.cc/V6xyRNCW/exec-6dac82aa-d110-4bfc-9b67-14465371ae80.png', 'https://i.postimg.cc/QCQzJJsM/exec-c485e6cd-c242-44bd-b0d1-8eca1597f716.png', 'https://i.postimg.cc/pXkGVTLK/exec-1bf51d32-3e72-4327-be71-9b1e3daada3e.png', 'https://i.postimg.cc/m2djf5mX/exec-7143d43f-d8ef-42fc-b5b9-a6f9b9c4ff5a.png', 'https://i.postimg.cc/L5Q17rmz/exec-3109f2e7-b631-4283-bbf8-1c6b5a50e484.png'],
   monedas: ['https://i.postimg.cc/v82xQwdB/exec-c5db2fb0-8e80-4cce-8908-a6aa8788538e.png', 'https://i.postimg.cc/FKx182Zr/exec-57d8ae4a-3904-4345-9783-f0c961dcacef.png', 'https://i.postimg.cc/7PRhF1gG/exec-bb9f45c9-a1db-48d9-aa26-c0db2e2a619e.png', 'https://i.postimg.cc/3RcrH7Dp/exec-c2ca9b25-988a-4735-bfb1-82dd77f6f349.png', 'https://i.postimg.cc/TPk5hzDw/exec-c40870cb-8b99-4367-94d1-b77440353146.png', 'https://i.postimg.cc/9FG4yR7t/exec-4e319948-3329-48b1-aaf9-6c184d54e9d7.png'] };
@@ -7975,7 +7975,7 @@ function payModal(kind, usd, plan) {
       onError: e => { if (GMSG) { st.textContent = GMSG; GMSG = ''; return; } st.textContent = t('No se pudo completar el pago. No se cobró nada o se revisará; inténtalo de nuevo.') + (PP_ERR ? ' [' + PP_ERR + ']' : e && e.message ? ' [' + e.message + ']' : ''); PP_ERR = ''; } }).render(m.querySelector('[data-pp]'));
   }).catch(() => { st.textContent = t('No se pudo cargar PayPal. Revisa tu conexión e inténtalo de nuevo.'); });
 }
-const VIP_PLANS = [{ id: 'semana', name: 'VIP semanal', usd: 1.5, days: 7, per: 'por 7 días', bonus: 10 }, { id: 'mes', name: 'VIP mensual', usd: 4, days: 30, per: 'por 30 días', bonus: 20 }, { id: 'anio', name: 'VIP anual', usd: 35, days: 365, per: 'por 365 días', bonus: 100 }];   // bonus = gemas cian de regalo al comprar (el servidor tiene los mismos números: _vip_bonus)   // el servidor (paypal-pay) tiene los mismos precios y decide
+const VIP_PLANS = [{ id: 'semana', name: 'VIP semanal', usd: 1.49, days: 7, per: 'por 7 días', bonus: 10 }, { id: 'mes', name: 'VIP mensual', usd: 3.99, days: 30, per: 'por 30 días', bonus: 20 }, { id: 'anio', name: 'VIP anual', usd: 34.99, days: 365, per: 'por 365 días', bonus: 100 }];   // bonus = gemas cian de regalo al comprar (el servidor tiene los mismos números: _vip_bonus)   // el servidor (paypal-pay) tiene los mismos precios y decide
 const vipDate = e => { const v = (getUsers()[e] || {}).vipUntil; return v ? new Date(v).toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 const VIP_ICO = {
   star: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.4 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3z"/></svg>',
@@ -8255,7 +8255,7 @@ function rwTile(tier, n, st) {
 }
 const rwReady = st => { const l = []; for (let n = 1; n <= 20; n++) for (const tier of ['free', 'paid']) { const rows = rwRows(tier, n); if (rows.length && st.level >= n && (tier === 'free' || hasPass(st)) && rows.some(x => !x.claimed && x.kind !== 'sprite_pick')) l.push([tier, n]); } return l; };
 const GIFT_BONUS = 20;                                    // gemas moradas que recibe quien regala (el servidor tiene el mismo número: vn_config gift_bonus_gems)
-const PASS_USD = 5; let PASS_PREVIEW = false;           // vista previa: ver el pase como quien no lo tiene
+const PASS_USD = 4.99; let PASS_PREVIEW = false;           // vista previa: ver el pase como quien no lo tiene
 const hasPass = st => !!st.owned && !PASS_PREVIEW;
 function passBuyBanner() {
   const nm = MS.track === 'writer' ? 'Pase de escritor' : 'Pase de lector';

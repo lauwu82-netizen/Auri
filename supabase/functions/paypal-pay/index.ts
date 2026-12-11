@@ -14,17 +14,17 @@ const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { sta
 
 /** Paquetes: precio en USD → cantidad total (base + extra). Debe coincidir con SHOP_PACKS de la app. */
 export const PACKS: Record<number, { gemas: number; monedas: number }> = {
-  2: { gemas: 50, monedas: 100 }, 5: { gemas: 140, monedas: 280 }, 10: { gemas: 290, monedas: 580 },
-  25: { gemas: 750, monedas: 1500 }, 50: { gemas: 1550, monedas: 3100 }, 100: { gemas: 3250, monedas: 6500 },
+  1.99: { gemas: 50, monedas: 100 }, 4.99: { gemas: 140, monedas: 280 }, 9.99: { gemas: 290, monedas: 580 },
+  24.99: { gemas: 750, monedas: 1500 }, 49.99: { gemas: 1550, monedas: 3100 }, 99.99: { gemas: 3250, monedas: 6500 },
 };
 
 /** Planes VIP: precio en USD y días que dura (pago único por periodo, sin renovación automática). Debe coincidir con VIP_PLANS de la app. */
 export const VIP: Record<string, { usd: number; days: number; name: string }> = {
-  semana: { usd: 1.5, days: 7, name: 'VIP semanal' }, mes: { usd: 4, days: 30, name: 'VIP mensual' }, anio: { usd: 35, days: 365, name: 'VIP anual' },
+  semana: { usd: 1.49, days: 7, name: 'VIP semanal' }, mes: { usd: 3.99, days: 30, name: 'VIP mensual' }, anio: { usd: 34.99, days: 365, name: 'VIP anual' },
 };
 
 /** Precio de cada pase (lector o escritor) en USD. Debe coincidir con PASS_USD de la app. */
-export const PASS_USD = 5;
+export const PASS_USD = 4.99;
 
 /** Comprueba (en la base de datos) a quién se regala: existe, no es la misma cuenta, no hay bloqueo y es del mismo rango de edad. */
 async function giftCheck(url: string, H: Record<string, string>, buyer: string, username: string): Promise<{ ok?: boolean; uid?: string; error?: string }> {

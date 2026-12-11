@@ -54,9 +54,9 @@ Si la persona elimina su cuenta por su cuenta, se borra también su saldo. Los r
 
 | Plan | Precio | Días |
 |---|---|---|
-| Semanal | $1.5 | 7 |
-| Mensual | $4 | 30 |
-| Anual | $35 | 365 |
+| Semanal | $1.49 | 7 |
+| Mensual | $3.99 | 30 |
+| Anual | $34.99 | 365 |
 
 ## 7. Menores de edad y compras
 **Hoy:** la edad mínima para usar Auri es 13 años; quien sea menor según la ley de su país necesita permiso de madre, padre o tutor. **Solo pueden comprar las personas mayores de 18 años**, y lo declaran en una casilla antes de pagar. La edad es solo una declaración, y la abogada pidió algo más fuerte.
