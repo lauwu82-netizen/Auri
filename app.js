@@ -8910,6 +8910,19 @@ function vnFixText(script, raw, names) {
     return out.length >= script.length ? out : script;
   } catch (e) { return script; }
 }
+/** Si la IA juntó en un solo tramo lo que en el texto son líneas distintas (otro párrafo o un guion de diálogo nuevo), se separa: cada intervención es su propio cuadro. */
+function vnSplitLines(script) {
+  try {
+    const out = [];
+    for (const x of script) {
+      const parts = String(x.t || '').split(/\n+|(?<=[.!?…»”"])\s+(?=[—–]\s*[\p{L}¿¡])/u).map(p => p.trim()).filter(p => /[\p{L}\p{N}]/u.test(p));
+      if (parts.length < 2) { out.push(x); continue; }
+      const st = x.stage || [], other = st.length === 2 ? st.find(n => n !== x.who) || '' : '';
+      parts.forEach((p, k) => { const dlg = /^[—–"“«-]/.test(p); out.push({ ...x, t: p, who: k === 0 ? x.who : (dlg && x.who ? other : '') }); });
+    }
+    return out.length >= script.length ? out : script;
+  } catch (e) { return script; }
+}
 function vnFixWho(items, raw, names) {
   try {
     const R = String(raw || '').replace(/\[\s*T\/?N\s*\]|\bT\/N\b/gi, 'TN').replace(/\s+/g, ' '), al = [];
@@ -8945,7 +8958,7 @@ async function vnrServer(cu, local, ocName, useOc, ch, names, rawText) {
   if (r && r.ok && r.data && r.data.busy) return { busy: true };                 // otra persona lo está preparando: se espera sin pagar
   if (r && r.ok && !isOwner()) { try { walletLoad(); } catch (e) { /* ignorar */ } }        // ya se cobró: actualiza el saldo que se ve
   const d = r && r.ok && r.data || {}; VN_VAR = Math.max(0, Math.floor(Number(d.variant) || 0)); if (!Array.isArray(d.script) || !d.script.length) return {};
-  d.script = vnFixText(d.script, rawText, names);
+  d.script = vnSplitLines(vnFixText(d.script, rawText, names));
   vnFixWho(d.script, rawText, names);
   const nm = n => String(n || '').toUpperCase() === 'TN' ? (useOc ? ocName : '') : n || '';
   let place = '';
