@@ -7191,7 +7191,7 @@ function paraDonate(sid, ci, pi) {                       // donar gemas cian a u
     if (ev.target === m || ev.target.closest('[data-no]')) { m.remove(); return; }
     const go = ev.target.closest('[data-go]'); if (!go || go.disabled) return;
     go.disabled = true; const st = m.querySelector('[data-st]'); st.textContent = '';
-    const r = await sbApi('/rest/v1/rpc/para_donate', { method: 'POST', body: { p_story: sid, p_chapter: ci, p_para: pi, p_gems: n } });
+    const r = await sbApi('/rest/v1/rpc/para_donate', { method: 'POST', body: { p_story: sUuid(sid) || sid, p_chapter: ci, p_para: pi, p_gems: n } });
     if (r.ok && r.data && r.data.ok) { m.remove(); toast(t('¡Donación enviada! Gracias por apoyar a la autora.')); walletLoad(); } else { go.disabled = false; st.textContent = rpcMsg(r); }
   });
   document.body.appendChild(m); paint(); walletLoad().then(paint);
