@@ -7137,7 +7137,7 @@ window.addEventListener('hashchange', render);
 
 /* --- Comentarios por párrafo: toque, hoja y spoilers --- */
 let PCS = null;
-function pcClear() { document.querySelectorAll('.pc-on').forEach(x => { x.classList.remove('pc-on'); const b = x.querySelector('.pc-pill'); if (b) b.remove(); }); }
+function pcClear() { document.querySelectorAll('.pc-on').forEach(x => { x.classList.remove('pc-on'); x.querySelectorAll('.pc-pills').forEach(b => b.remove()); }); }
 function pcTap(p) {                                      // tocar un párrafo: se resalta suave y aparecen «Guardar» y «Comentar» (sin cambiar el diseño)
   const sel = window.getSelection && window.getSelection(); if (sel && String(sel).trim()) return;   // si estás seleccionando texto, no molesta
   const had = p.classList.contains('pc-on'); pcClear(); if (had) return;
