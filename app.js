@@ -7109,7 +7109,7 @@ function render() {
   else if (a === 'aispend') { app.innerHTML = shell('', aiSpendView()); aiSpendLoad(); }
   else if (a === 'desk' && typeof deskView === 'function') { app.innerHTML = shell('', deskView(b)); deskLoad(); }          // Auri Desk (solo la Owner; ver desk.js)
   else if (a === 'messages') app.innerHTML = b ? dmView(b) : shell('', dmView(''));
-  else if (a === 'shop') app.innerHTML = shell('/shop', shopView(b, c));
+  else if (a === 'shop') app.innerHTML = shell('/shop', shopView(b, c, d));
   else if (a === 'news') app.innerHTML = shell('/news', newsView(b));
   else if (a === 'settings') app.innerHTML = shell('', settingsView(b));
   else if (a === 'notifications') app.innerHTML = shell('', notifView());
@@ -7887,11 +7887,12 @@ const PASS_PAID = {
 const SHP = { t: 0 };                                   // cuándo se entró a la tienda: los marcapáginas se deslizan solo al entrar
 const SHI = { tienda: '<path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8a3 3 0 016 0"/>', pases: '<path d="M4 8a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2a2 2 0 000-4V8z"/><path d="M14 6v12" stroke-dasharray="2 2.5"/>', misiones: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>', reader: '<path d="M3 5.5C5 4 8 4 12 6c4-2 7-2 9-.5V19c-2-1.5-5-1.5-9 .5-4-2-7-2-9-.5V5.5z"/><path d="M12 6v13.5"/>', writer: '<path d="M4 20l1-4L16 5a2 2 0 013 3L8 19l-4 1z"/><path d="M14 7l3 3"/>' };
 const shIcon = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SHI[k]}</svg>`;
-function shopView(tab, sub) {
+function shopView(tab, sub, ext) {
   if (!passOn()) return `<main class="page">${empty('Aquí pronto habrá algo nuevo', 'La tienda y los pases todavía no están abiertos.')}</main>`;
   if (tab === 'comprar') return buyView(sub);
   if (tab === 'vip') return vipView();
   if (tab === 'cosmeticos') return catView(sub);
+  if (tab === 'lyes') return rwView(sub, ext);
   tab = ['tienda', 'pases', 'misiones'].includes(tab) ? tab : 'misiones'; msAll();
   const tabs = [['tienda', 'Tienda'], ['pases', 'Pases'], ['misiones', 'Misiones']];
   const el = Date.now() - SHP.t, go = el < 1300;                 // si se redibuja durante la animación, continúa donde iba
@@ -7943,12 +7944,13 @@ function shArt(k) {
   return '<span class="sa-gf"><i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i><i class="bx"></i><i class="rb"></i><i class="lid"></i><i class="bw"></i></span>';
 }
 function shopTab() {
-  shopWallet(); shopDb(); const b = shopBal(), offers = shopOffers(), all = shopCatalog();
+  SHP.rwIn = false; shopWallet(); shopDb(); const b = shopBal(), offers = shopOffers(), all = shopCatalog();
   const bal = (kind, ico, lab, val) => `<a class="sh-bal" href="#/shop/comprar/${kind}" aria-label="${esc(t('Comprar') + ' ' + lab)}"><span class="sh-bi">${ico}</span><span class="sh-bt"><small>${esc(lab)}</small><b>${val}</b></span><span class="sh-plus" aria-hidden="true">${SH_IC.plus}</span></a>`;
   const tile = (ic, n) => `<div class="sh-tile"><span class="sh-ti">${shSvg(ic)}</span><span class="sh-tx"><b>${t(n)}</b><small>${t('Próximamente')}</small></span></div>`;
   return `${vipBanner()}<div class="sh-bals">${bal('gemas', gemI(), 'AuriGems', qFmt(b.gems))}${bal('monedas', '<i class="coin sm" aria-hidden="true"></i>', 'AuriCoins', fmtN(b.coins))}</div>
   <div class="section-head sh-sec"><div><h2>${t('Ofertas')}</h2>${offers.length ? `<p class="helper">${shOfferLeft()}</p>` : ''}</div></div>
   ${offers.length ? `<div class="sh-car">${offers.map(shOfferCard).join('')}</div>` : `<div class="panel sh-empty"><span class="sh-ti">${shSvg('tag')}</span><span>${t('Aún no hay ofertas hoy.')}</span></div>`}
+  <a class="rw-hero" href="#/shop/lyes/lectura"><span class="rw-ht"><b>${t('Lectura y escritura')}</b><small>${t('Todo lo que cambia cómo lees y cómo escribes en un solo lugar')}</small></span><span class="rw-hart" aria-hidden="true"><span class="mk-art a-bg">${RW_ART.bg}</span><span class="mk-art a-fb">${RW_ART.fb}</span></span></a>
   <div class="section-head sh-sec"><div><h2>${t('Cosméticos')}</h2></div></div>
   <div class="sh-cats">${SHOP_CATS.map(([k, n]) => `<a class="sh-cc${k === 'sprites' ? ' wide' : ''}" href="#/shop/cosmeticos/${k}"><span class="sh-art" aria-hidden="true">${shArt(k)}</span><span class="sh-ct"><b>${t(n)}</b><small>${k === 'sprites' ? t('Al azar · 100 AuriCoins') : t('{n} cosméticos', { n: all.filter(x => x.cat === k).length })}</small></span></a>`).join('')}</div>`;
 }
@@ -8130,6 +8132,35 @@ function spritesView() {
   <div class="panel sh-gacha"><b>${t('Una emoción al azar por 100 AuriCoins')}</b><p class="helper">${t('Probabilidades: Común 60% · Poco común 25% · Épico 12% · Legendario 3%. Las emociones de temporada no entran en el sorteo.')}</p><button type="button" class="button" data-act="sprite-gacha">${t('Probar suerte')} · 100 <i class="coin sm" aria-hidden="true"></i></button></div>
   <div class="section-head sh-sec"><div><h2>${t('Todas las emociones')}</h2></div></div>
   <div class="sh-cgrid">${em.map(e => { const own = it.includes('sprite:' + e.key); return `<div class="sh-cos${own ? ' own' : ''}"><span class="sh-pv ico">${vnSil(e.key)}</span><span class="sh-cn">${esc(t(e.name))}</span>${vnTag(e)}<span class="sh-pr">${own ? t('Tuyo') : t('Sin desbloquear')}</span></div>`; }).join('')}</div></main>`;
+}
+/* ---- Lectura y escritura: todo lo que cambia cómo lees y cómo escribes (por ahora solo lo gratis; lo exclusivo y de pase vive en sus sitios) ---- */
+const RW_ART = { bg: '<i class="p"></i><i class="l" style="top:22px"></i><i class="l" style="top:34px"></i><i class="l" style="top:46px;width:30px"></i>', sep: '<i class="a"></i><i class="b"></i>', bm: '<i class="a"></i><i class="b"></i>', hl: '<i class="a"></i><i class="b"></i><i class="c"></i>', pb: '<i class="a"></i><i class="b"></i>', fb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ed: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ch: '<i class="a"></i><i class="b"></i><i class="c"></i>', nt: '<i class="a"></i><i class="b"></i>', cv: '<i class="a"></i><i class="b"></i>' };
+const RW_SIDES = { lectura: ['Lectura', 'Cambia cómo lees', [['sep', 'Separadores'], ['bg', 'Fondos de lectura'], ['bm', 'Marcapáginas'], ['hl', 'Resaltadores'], ['pb', 'Barras de progreso']]], escritura: ['Escritura', 'Herramientas y decoración para escribir', [['fb', 'Barras de formato'], ['ed', 'Fondos del editor'], ['ch', 'Skins de capítulos'], ['nt', 'Tarjetas de notas'], ['cv', 'Marcos de portada']]] };
+const rwArt = k => `<span class="mk-art a-${k}" aria-hidden="true">${RW_ART[k] || ''}</span>`;
+const RW_BGS = [['auto', 'Del tema'], ['cream', 'Crema'], ['sepia', 'Sepia'], ['night', 'Noche'], ['paper', 'Papel']];
+function rwItems(k) {                                                     // lo que ya existe y es gratis (sin pase ni exclusivos)
+  const pick = (key, v, on, body, name) => `<button type="button" class="rbg-opt ${on ? 'on' : ''}" data-act="cfg" data-k="${key}" data-v="${v}" aria-pressed="${on}">${body}<span>${t(name)}</span></button>`;
+  if (k === 'sep') return Object.keys(SEPS).filter(x => SEPS[x][1] === 'free').map(x => pick('sepStyle', x, sepKey() === x, sepHTML('sep-mini', x), SEPS[x][0]));
+  if (k === 'bg') return RW_BGS.map(([v, n]) => `<button type="button" class="rbg-opt ${cfg('rbg') === v ? 'on' : ''}" data-act="cfg" data-k="rbg" data-v="${v}" data-rbg="${v}" aria-pressed="${cfg('rbg') === v}"><span class="rbg-sw">${readerLoveDecor(v)}</span><span>${t(n)}</span></button>`);
+  if (k === 'bm') return [pick('ribStyle', 'classic', (cfg('ribStyle') || 'classic') === 'classic', ribPrev('classic'), RIBS.classic)];
+  if (k === 'pb') return [pick('progStyle', 'classic', (cfg('progStyle') || 'classic') === 'classic', progPrev('classic'), PROGS.classic)];
+  return [];
+}
+function rwView(side, cat) {
+  side = RW_SIDES[side] ? side : 'lectura';
+  const sd = RW_SIDES[side];
+  if (!SHP.rwIn) { SHP.rw = Date.now(); SHP.rwIn = true; }                 // los lazitos bajan solo al entrar (no al cambiar de lado)
+  const marks = [['lectura', 'Lectura', 'reader'], ['escritura', 'Escritura', 'writer']];
+  const nav = `<div class="shop-marks" role="navigation" aria-label="${esc(t('Lectura y escritura'))}">${marks.map(([k, n, ic], i) => `<a class="shop-mark ${side === k ? 'on' : ''}${Date.now() - SHP.rw < 1300 ? ' mk-in' : ''}" ${side === k ? 'aria-current="page"' : ''} href="#/shop/lyes/${k}" data-replace style="animation-delay:${i * .12}s">${shIcon(ic)}<span>${t(n)}</span></a>`).join('')}</div>`;
+  const back = `<a class="back rw-back" href="#/shop/tienda">‹ ${t('Volver')}</a>`;
+  if (cat && sd[2].some(x => x[0] === cat)) {
+    const c = sd[2].find(x => x[0] === cat), items = rwItems(cat);
+    return `<main class="page shop">${back}${nav}<div class="section-head shop-head"><div><h1>${t(c[1])}</h1><p>${t(sd[0])}</p></div></div>
+    ${items.length ? `<div class="set-col"><span>${t('Incluido gratis')}</span><div class="rbg-grid rw-grid">${items.join('')}</div></div><p class="helper buy-note">${t('Más cosméticos llegarán pronto.')}</p>` : `<div class="panel sh-empty rw-soon"><span class="rw-sa">${rwArt(cat)}</span><span>${t('Aquí pronto habrá cosméticos nuevos.')}</span></div>`}
+    <a class="button ghost sm rw-set" href="#/settings/${side === 'lectura' ? 'lectura' : 'escritura'}">${t('Abrir ajustes')}</a></main>`;
+  }
+  return `<main class="page shop">${back}${nav}<div class="section-head shop-head"><div><h1>${t(sd[0])}</h1><p>${t(sd[1])}</p></div></div>
+  <div class="sh-cats">${sd[2].map(([k, n]) => { const c = rwItems(k).length; return `<a class="sh-cc" href="#/shop/lyes/${side}/${k}" data-replace><span class="sh-art" aria-hidden="true">${rwArt(k)}</span><span class="sh-ct"><b>${t(n)}</b><small>${c ? t('{n} incluidos', { n: c }) : t('Próximamente')}</small></span></a>`; }).join('')}</div></main>`;
 }
 function catView(cat) {
   if (cat === 'sprites') return spritesView();
