@@ -3308,6 +3308,7 @@ window.I18N = { en: {
   "unos {n} minutos": "about {n} minutes",
   "{a} a {b} minutos": "{a} to {b} minutes",
   "Este capítulo tiene unas {w} palabras. Si nadie lo ha preparado antes, puede tardar {when}.": "This chapter has about {w} words. If no one has prepared it before, it may take {when}.",
+  "Otra persona está preparando este capítulo. En cuanto termine, lo recibes tú también, sin gastar de más.": "Someone else is preparing this chapter. As soon as they finish, you will get it too, without spending extra.",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",

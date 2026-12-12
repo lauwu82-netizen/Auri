@@ -337,21 +337,30 @@ async function run(req: Request, env: Env): Promise<Response> {
     if (vr > 0) { const cr2 = await fetch(`${URL_}/rest/v1/vn_assets?chapter_id=eq.${cid}&hash=eq.${hash}&key=like.n:*&select=key`, { method: 'HEAD', headers: { ...H, Prefer: 'count=exact' } }), t2 = Number((cr2.headers.get('content-range') || '').split('/')[1]); if (!(Number.isFinite(t2) && vr <= Math.floor(t2 / 100))) vr = 0; }   // no se puede pedir una variante que todavía no toca
     const pk = vr > 0 ? `${pl}-v${vr}` : pl;
     const have = (await cachedAssets())[pk]; if (have) return json({ url: have, cached: true });
-    const stop = await budget(); if (stop) return stop;
+    // candado: si otra persona ya está creando este fondo, esta espera y luego recibe el guardado (sin gastar IA dos veces); si el candado no existe aún (SQL sin correr), sigue como antes
+    const lkKey = 'bg:' + pk + ':' + hash.slice(0, 8), lkb = await rpc('vn_lock_take', { p_chapter: cid, p_key: lkKey, p_uid: user.id });
+    if (lkb === false) return json({ busy: true });
+    const unlockB = async () => { if (lkb === true) await rpc('vn_lock_release', { p_chapter: cid, p_key: lkKey, p_uid: user.id }); };
+    const stop = await budget(); if (stop) { await unlockB(); return stop; }
     try {
       const st0 = ch.stories || {}, u = await genBgUrl(env, TOKEN, pl.replace(/-/g, ' '), styleHint([ch.title, st0.title, st0.synopsis, (st0.tags || []).join(' '), String(ch.text || '').slice(0, 6000)].join(' ')));
-      if (!u) return json({ failed: true, why: 'sin imagen' });
+      if (!u) { await unlockB(); return json({ failed: true, why: 'sin imagen' }); }
       await spend('background', num('VN_COST_BG', 0.004), pl);
       const pu = await persist(URL_, H, u, `ai/bg/${String(cid).slice(0, 8)}-${hash.slice(0, 12)}-${pk}`);
       await fetch(`${URL_}/rest/v1/vn_assets`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ chapter_id: cid, hash, key: pk, url: pu }) });
-      return json({ url: pu });
-    } catch (e) { console.error('fondo', pl, e); await spend('retry', 0.002, ('fondo falló ' + pl + ': ' + (e && (e as Error).message || e)).slice(0, 240)); return json({ failed: true, why: String(e && (e as Error).message || e).slice(0, 160) }); }
+      await unlockB(); return json({ url: pu });
+    } catch (e) { console.error('fondo', pl, e); await unlockB(); await spend('retry', 0.002, ('fondo falló ' + pl + ': ' + (e && (e as Error).message || e)).slice(0, 240)); return json({ failed: true, why: String(e && (e as Error).message || e).slice(0, 160) }); }
   }
 
   if (body.action === 'script') {
     if (ch.stories?.mature) return json({ error: 'mature' }, 403);                // nada de capítulos +18 hacia la IA (protege la cuenta de Replicate)
     const cref = 'chapter:' + cid + ':' + hash;
-    { const no = await charge('chapter', cref, false, 24); if (no) return no; }          // todas las personas pagan el capítulo una vez (aunque el guion ya esté preparado)
+    // candado: si el guion ya existe se entrega normal; si otra persona lo está preparando, esta espera SIN pagar todavía; si nadie lo prepara, esta lo toma
+    const lkS = 'script:' + hash.slice(0, 16); let lockedS = false;
+    const unlockS = async () => { if (lockedS) { lockedS = false; await rpc('vn_lock_release', { p_chapter: cid, p_key: lkS, p_uid: user.id }); } };
+    { const g0 = await fetch(`${URL_}/rest/v1/vn_scripts?chapter_id=eq.${cid}&hash=eq.${hash}&select=chapter_id`, { headers: H }), d0 = g0.ok ? await g0.json() : [];
+      if (!d0.length) { const lk = await rpc('vn_lock_take', { p_chapter: cid, p_key: lkS, p_uid: user.id }); if (lk === false) return json({ busy: true }); lockedS = lk === true; } }
+    { const no = await charge('chapter', cref, false, 24); if (no) { await unlockS(); return no; } }          // todas las personas pagan el capítulo una vez (aunque el guion ya esté preparado)
     // Cada 100 lecturas el siguiente lector crea fondos nuevos y las 100 siguientes los reciben guardados.
     // Se cuenta con filas-marca en vn_assets (key "n:<id>"): sin SQL nuevo. Lectura #1..#100 -> variante 0; #101..#200 -> variante 1; etc.
     let variant = 0;
@@ -361,8 +370,8 @@ async function run(req: Request, env: Env): Promise<Response> {
       await fetch(`${URL_}/rest/v1/vn_assets`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ chapter_id: cid, hash, key: 'n:' + crypto.randomUUID(), url: '-' }) });
     } catch (e) { console.error('variante', e); }
     const got = await fetch(`${URL_}/rest/v1/vn_scripts?chapter_id=eq.${cid}&hash=eq.${hash}&select=script`, { headers: H });
-    const have = got.ok ? (await got.json())[0] : null; if (have) return json({ script: have.script, assets: {}, variant, cached: true });     // ya preparado por la primera persona que lo leyó
-    const stop = await budget(); if (stop) { await refund(cref); return stop; }
+    const have = got.ok ? (await got.json())[0] : null; if (have) { await unlockS(); return json({ script: have.script, assets: {}, variant, cached: true }); }     // ya preparado por la primera persona que lo leyó
+    const stop = await budget(); if (stop) { await refund(cref); await unlockS(); return stop; }
     const cs = await fetch(`${URL_}/rest/v1/vn_characters?story_id=eq.${ch.story_id}&select=name`, { headers: H }), cast = (cs.ok ? await cs.json() : []).map((c: { name: string }) => c.name); if (!cast.includes('TN')) cast.push('TN');   // TN = la persona que lee (la app lo cambia por el nombre de su OC)
     const es = await fetch(`${URL_}/rest/v1/vn_emotions?select=key`, { headers: H }), allEmos = (es.ok ? await es.json() : []).map((e: { key: string }) => e.key);
     // solo se usan las emociones que la autoría realmente subió en algún personaje (más neutral); si no hay ninguna, todas
@@ -383,8 +392,9 @@ async function run(req: Request, env: Env): Promise<Response> {
       } catch (e) { console.error('texto', m, e); await spend('retry', 0.002, 'ERROR · ' + m.slice(0, 120)); }
       if (script) break;
     }
-    if (!script) { await refund(cref); return json({ error: 'bad_script' }, 502); }                              // el cliente sigue con su guion de prueba
+    if (!script) { await refund(cref); await unlockS(); return json({ error: 'bad_script' }, 502); }                              // el cliente sigue con su guion de prueba
     await fetch(`${URL_}/rest/v1/vn_scripts`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ chapter_id: cid, hash, script }) });
+    await unlockS();
     return json({ script, assets: {}, variant });                                                                  // los fondos se piden aparte, uno por uno (action 'bg')
   }
 

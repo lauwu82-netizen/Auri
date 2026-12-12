@@ -8789,9 +8789,10 @@ async function vnrBgQueue(cu, prog) {
     // Uno por uno (no todos a la vez): Replicate acepta pocas peticiones por minuto y, pedidos en ráfaga, el 4.º fondo siempre se quedaba sin crearse.
     for (const pl of need) {
       let r = null;
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0, w = 0; k < 2; k++) {
         if (VNR !== v) return; if (k) await new Promise(res => setTimeout(res, 12000));
         try { r = await sbApi('/functions/v1/vn-generate', { method: 'POST', body: { action: 'bg', chapter_id: cu, place: pl, variant: VN_VAR } }); } catch (e) { r = null; }
+        if (r && r.ok && r.data && r.data.busy && w++ < 14) { k--; await new Promise(res => setTimeout(res, 8000)); continue; }      // otra persona está creando este fondo: se espera y se recibe el guardado
         if ((r && r.ok && r.data && r.data.url) || (r && (r.status === 402 || r.status === 403 || r.status === 429))) break;       // listo, o falta saldo/permiso: no se insiste
       }
       if (VNR !== v) return; const u = r && r.ok && r.data && r.data.url; if (!u && isOwner() && !v.bgWhy) { v.bgWhy = 1; const w = r && r.data || {}; toast(t('No se pudo crear un fondo.') + ' [' + (r ? r.status : 'sin conexión') + (w.error ? ' ' + w.error : '') + (w.why ? ' · ' + String(w.why).slice(0, 110) : '') + ']'); }
@@ -8941,6 +8942,7 @@ function vnFixWho(items, raw, names) {
 async function vnrServer(cu, local, ocName, useOc, ch, names, rawText) {
   let r = null; try { r = await sbApi('/functions/v1/vn-generate', { method: 'POST', body: { action: 'script', chapter_id: cu } }); } catch (e) { r = null; }
   if (r && r.status === 402) return { pay: true };
+  if (r && r.ok && r.data && r.data.busy) return { busy: true };                 // otra persona lo está preparando: se espera sin pagar
   if (r && r.ok && !isOwner()) { try { walletLoad(); } catch (e) { /* ignorar */ } }        // ya se cobró: actualiza el saldo que se ve
   const d = r && r.ok && r.data || {}; VN_VAR = Math.max(0, Math.floor(Number(d.variant) || 0)); if (!Array.isArray(d.script) || !d.script.length) return {};
   d.script = vnFixText(d.script, rawText, names);
@@ -8960,7 +8962,7 @@ async function vnrServer(cu, local, ocName, useOc, ch, names, rawText) {
 /** Mientras la IA prepara el capítulo: avisos que cambian según pasa el tiempo y un contador de segundos (solo texto, sin animaciones) */
 /** Palabras del capítulo (sin los bloques :: de chats, separadores o CG) y un cálculo aproximado de cuánto tarda la IA en prepararlo la primera vez */
 const vnWords = txt => String(txt || '').split(/\n\s*\n/).filter(p => !/^\s*::/.test(p)).join(' ').match(/[\p{L}\p{N}]+/gu)?.length || 0;
-let VN_WORDS = 0;
+let VN_WORDS = 0, VN_BUSY = false;
 function vnEst(w) {                                       // la IA solo lee las primeras ~4000 palabras: más allá el tiempo ya no crece
   const e = Math.min(w, 4000); return { lo: Math.round(20 + e * 0.02), hi: Math.round(40 + e * 0.06) };
 }
@@ -8973,7 +8975,7 @@ function vnrWait() {
   const est = vnEst(VN_WORDS), t0 = Date.now(), steps = [[0, 'Preparando tu lectura…'], [6, 'Leyendo el capítulo con la IA…'], [16, 'Eligiendo fondos y emociones…'], [30, 'Ya falta poco…'], [Math.max(45, Math.round(est.hi * 0.6)), 'Falta algún detalle, gracias por esperar…'], [Math.max(75, est.hi + 15), 'Está tardando más de lo normal, sigue en marcha…']];
   const tick = () => {
     const tx = document.querySelector('.vnr-box .vnr-text'); if (!tx) return;
-    const sec = Math.floor((Date.now() - t0) / 1000), msg = steps.filter(x => sec >= x[0]).pop()[1];
+    const sec = Math.floor((Date.now() - t0) / 1000), msg = VN_BUSY ? 'Otra persona está preparando este capítulo. En cuanto termine, lo recibes tú también, sin gastar de más.' : steps.filter(x => sec >= x[0]).pop()[1];
     tx.innerHTML = `${esc(t(msg))}<br><small>${esc(t('{n} s', { n: sec }))}</small>${VN_WORDS ? `<br><small>${esc(vnEstLine(VN_WORDS))}</small>` : ''}`;
   };
   tick(); const iv = setInterval(tick, 1000); return () => clearInterval(iv);
@@ -8993,7 +8995,12 @@ async function vnrBoot(sid, n) {
     if (!(await vnrAsk(el, cu, s.useReaderCharacter ? rows : null, oc))) return;
     el = curEl() || el;
     const stopWait = vnrWait();
-    let sv; try { sv = await vnrServer(cu, script, ocName, !!s.useReaderCharacter, S.character, Object.keys(cast).filter(k => k !== ocName), ch.text); } finally { stopWait(); }
+    let sv; try {
+      const ask = () => vnrServer(cu, script, ocName, !!s.useReaderCharacter, S.character, Object.keys(cast).filter(k => k !== ocName), ch.text);
+      sv = await ask();
+      for (let k = 0; sv && sv.busy && k < 60; k++) { VN_BUSY = true; await new Promise(res => setTimeout(res, 6000)); if (!curEl()) return; sv = await ask(); }      // espera hasta ~6 min a que la otra persona termine
+      if (sv && sv.busy) sv = {};
+    } finally { VN_BUSY = false; stopWait(); }
     el = curEl(); if (!el) return;
     if (sv.pay) { toast(t('No te alcanzan las gemas cian. Puedes conseguirlas en Recompensas.')); return go('/story/' + sid); }
     if (sv.script) { script = sv.script; bgs = sv.assets; }
