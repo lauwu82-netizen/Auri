@@ -115,7 +115,7 @@ function loadFont(k) {                                  // carga la fuente solo 
 }
 /* Formato dentro del texto: **negrita** y *cursiva* (se escribe con los botones A del editor) */
 const fmtText = h => String(h).replace(/\*\*([^\s*](?:[^*\n]*?[^\s*])?)\*\*/g, '<strong>$1</strong>').replace(/\*([^\s*](?:[^*\n]*?[^\s*])?)\*/g, '<em>$1</em>');
-const RIBS = { classic: 'Clásica', seda: 'Cinta de seda', corazon: 'Corazón colgante', lacitocarta: 'Lacito de carta' }, PROGS = { classic: 'Clásica', corazon: 'Corazón', hilorojo: 'Hilo rojo' };
+const RIBS = { classic: 'Clásica', seda: 'Cinta de seda', corazon: 'Corazón colgante', lacitocarta: 'Lacito de carta', hilodorado: 'Hilo dorado', doblecinta: 'Doble cinta', lazo: 'Lazo', pastel: 'Degradado pastel', pinza: 'Pinza' }, PROGS = { classic: 'Clásica', corazon: 'Corazón', hilorojo: 'Hilo rojo' };
 const ribOwn = () => Object.keys(RIBS).filter(k => k === 'classic' || hasItem(S.user, 'rib:' + k)), progOwn = () => Object.keys(PROGS).filter(k => k === 'classic' || hasItem(S.user, 'prog:' + k));
 /* Lazo de seda: un solo dibujo (SVG) para la barra, el marcapáginas, las vistas previas y los premios. Solo decoración. */
 /** Paleta del lazo: sale del color del tema (--primary). Dos variantes: sobre fondo claro y sobre fondo oscuro. Mismas mezclas que en el CSS. */
@@ -8084,6 +8084,7 @@ function shopCatalog() {                                 // lista de lo que se v
   Object.keys(HALOS).forEach(k => add('halo:' + k, 'marcos', t('Borde {c}', { c: t(HALOS[k][1]).toLowerCase() }), 'Un aro de color alrededor de tu foto', 100, ['halo:' + k], ['halo:' + k], 'Borde de la foto'));
   Object.keys(BSHAPES).forEach(k => add('bshape:' + k, 'bordes', BSHAPES[k], 'Cambia el borde de abajo de tu banner', 150, ['bshape:' + k], ['bshape:' + k], 'Forma de banner'));
   ['gato', 'perro', 'conejo'].forEach(k => add('pet:' + k, 'mascotas', PETS[k][0], 'Camina por tu portada en 8-bit', 250, ['pet:' + k], ['pet:' + k], 'Mascota 8-bit'));
+  ['hilodorado', 'doblecinta', 'lazo', 'pastel', 'pinza'].forEach(k => add('rib:' + k, 'lectura', RIBS[k], 'Marcapáginas para la portada de tus libros', 50, ['rib:' + k], ['rib:' + k], 'Marcapáginas'));
   return l.filter(x => !SHOP_DB || SHOP_DB[x.sku]).map(x => { const d = SHOP_DB && SHOP_DB[x.sku]; if (d) { x.price = d.price; x.offer = d.offer_price && d.offer_price < d.price && (!SHOP_MY || SHOP_MY.includes(x.sku)) ? d.offer_price : 0; } else x.offer = 0; x.cost = x.offer || x.price; return x; });
 }
 function shOwned(x) {
@@ -8101,6 +8102,7 @@ function shPrev(x, big) {
     return `<span class="bs-prev"><i class="bs-pb" data-bs="${k.slice(7)}"${img ? ` style="background-image:url('${esc(u.banner)}')"` : ''}></i><span class="bs-pa">${avatarHTML(u.avatar, u.name, 'xl')}</span><b class="bs-pn">${esc(u.name || '')}</b></span><p class="helper">${t('Así se vería en tu perfil.')}</p>`;
   }
   if (k.startsWith('halo:')) return `<span class="sh-pv"><i class="sh-ring" style="border-color:${HALOS[k.slice(5)][0]}"></i></span>`;
+  if (k.startsWith('rib:')) return `<span class="sh-pv">${ribPrev(k.slice(4))}</span>`;
   if (k.startsWith('pet:')) return `<span class="sh-pv"><span class="pet-prev sh-pet" style="--pet:url('pets/${k.slice(4)}.png')"></span></span>`;
   if (k.startsWith('skin:')) { const sk = k.slice(5); csFont({ [sk]: sk }); return `<span class="sh-pv skin${big ? ' big' : ''}"><span class="cr cs-prev" ${CS_PIECES.map(([q]) => `data-sk-${q}="${sk}"`).join(' ')} data-sk-hue="" aria-hidden="true"><header class="cr-top"><span class="cr-who"><span class="cc-av"><em>M</em></span><span><b>Mizuki</b></span></span></header><div class="cr-body"><div class="cr-msgs"><div class="cr-b them tail">${t('¿Sigues despierta?')}</div><div class="cr-b me tail">${t('Sí, ¿qué pasó?')}</div></div></div><footer class="cr-foot pick"><span class="cr-opt">${t('Contarle todo')}</span></footer></span></span>`; }
   return `<span class="sh-pv ico">${shSvg('pet')}</span>`;
@@ -8137,12 +8139,14 @@ function spritesView() {
 const RW_ART = { bg: '<i class="p"></i><i class="l" style="top:22px"></i><i class="l" style="top:34px"></i><i class="l" style="top:46px;width:30px"></i>', sep: '<i class="a"></i><i class="b"></i>', bm: '<i class="a"></i><i class="b"></i>', hl: '<i class="a"></i><i class="b"></i><i class="c"></i>', pb: '<i class="a"></i><i class="b"></i>', fb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ed: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ch: '<i class="a"></i><i class="b"></i><i class="c"></i>', nt: '<i class="a"></i><i class="b"></i>', cv: '<i class="a"></i><i class="b"></i>' };
 const RW_SIDES = { lectura: ['Lectura', 'Cambia cómo lees', [['sep', 'Separadores'], ['bg', 'Fondos de lectura'], ['bm', 'Marcapáginas'], ['hl', 'Resaltadores'], ['pb', 'Barras de progreso']]], escritura: ['Escritura', 'Herramientas y decoración para escribir', [['fb', 'Barras de formato'], ['ed', 'Fondos del editor'], ['ch', 'Skins de capítulos'], ['nt', 'Tarjetas de notas'], ['cv', 'Marcos de portada']]] };
 const rwArt = k => `<span class="mk-art a-${k}" aria-hidden="true">${RW_ART[k] || ''}</span>`;
+const RW_TY = { bm: 'Marcapáginas' };                                  // qué se vende en cada categoría (por tipo del catálogo)
+const rwShop = k => RW_TY[k] ? shopCatalog().filter(x => x.cat === 'lectura' && x.ty === RW_TY[k]) : [];
 const RW_BGS = [['auto', 'Del tema'], ['cream', 'Crema'], ['sepia', 'Sepia'], ['night', 'Noche'], ['paper', 'Papel']];
 function rwItems(k) {                                                     // lo que ya existe y es gratis (sin pase ni exclusivos)
   const pick = (key, v, on, body, name) => `<button type="button" class="rbg-opt ${on ? 'on' : ''}" data-act="cfg" data-k="${key}" data-v="${v}" aria-pressed="${on}">${body}<span>${t(name)}</span></button>`;
   if (k === 'sep') return Object.keys(SEPS).filter(x => SEPS[x][1] === 'free').map(x => pick('sepStyle', x, sepKey() === x, sepHTML('sep-mini', x), SEPS[x][0]));
   if (k === 'bg') return RW_BGS.map(([v, n]) => `<button type="button" class="rbg-opt ${cfg('rbg') === v ? 'on' : ''}" data-act="cfg" data-k="rbg" data-v="${v}" data-rbg="${v}" aria-pressed="${cfg('rbg') === v}"><span class="rbg-sw">${readerLoveDecor(v)}</span><span>${t(n)}</span></button>`);
-  if (k === 'bm') return [pick('ribStyle', 'classic', (cfg('ribStyle') || 'classic') === 'classic', ribPrev('classic'), RIBS.classic)];
+  if (k === 'bm') return ribOwn().map(x => pick('ribStyle', x, ribKey() === x, ribPrev(x), RIBS[x]));
   if (k === 'pb') return [pick('progStyle', 'classic', (cfg('progStyle') || 'classic') === 'classic', progPrev('classic'), PROGS.classic)];
   return [];
 }
@@ -8154,13 +8158,14 @@ function rwView(side, cat) {
   const nav = `<div class="shop-marks" role="navigation" aria-label="${esc(t('Lectura y escritura'))}">${marks.map(([k, n, ic], i) => `<a class="shop-mark ${side === k ? 'on' : ''}${Date.now() - SHP.rw < 1300 ? ' mk-in' : ''}" ${side === k ? 'aria-current="page"' : ''} href="#/shop/lyes/${k}" data-replace style="animation-delay:${i * .12}s">${shIcon(ic)}<span>${t(n)}</span></a>`).join('')}</div>`;
   const back = `<a class="back rw-back" href="#/shop/tienda">‹ ${t('Volver')}</a>`;
   if (cat && sd[2].some(x => x[0] === cat)) {
-    const c = sd[2].find(x => x[0] === cat), items = rwItems(cat);
+    shopWallet(); shopDb(); const c = sd[2].find(x => x[0] === cat), items = rwItems(cat), sale = rwShop(cat), bal = shopBal();
     return `<main class="page shop">${back}${nav}<div class="section-head shop-head"><div><h1>${t(c[1])}</h1><p>${t(sd[0])}</p></div></div>
-    ${items.length ? `<div class="set-col"><span>${t('Incluido gratis')}</span><div class="rbg-grid rw-grid">${items.join('')}</div></div><p class="helper buy-note">${t('Más cosméticos llegarán pronto.')}</p>` : `<div class="panel sh-empty rw-soon"><span class="rw-sa">${rwArt(cat)}</span><span>${t('Aquí pronto habrá cosméticos nuevos.')}</span></div>`}
+    ${sale.length ? `<p class="helper">${t('Tienes')} <b>${fmtN(bal.coins)}</b> <i class="coin sm" aria-hidden="true"></i></p><div class="sh-cgrid rw-sale">${sale.map(shCard).join('')}</div>` : ''}
+    ${items.length ? `<div class="set-col"><span>${t('Tus opciones')}</span><div class="rbg-grid rw-grid">${items.join('')}</div></div><p class="helper buy-note">${t('Más cosméticos llegarán pronto.')}</p>` : `<div class="panel sh-empty rw-soon"><span class="rw-sa">${rwArt(cat)}</span><span>${t('Aquí pronto habrá cosméticos nuevos.')}</span></div>`}
     <a class="button ghost sm rw-set" href="#/settings/${side === 'lectura' ? 'lectura' : 'escritura'}">${t('Abrir ajustes')}</a></main>`;
   }
   return `<main class="page shop">${back}${nav}<div class="section-head shop-head"><div><h1>${t(sd[0])}</h1><p>${t(sd[1])}</p></div></div>
-  <div class="sh-cats">${sd[2].map(([k, n]) => { const c = rwItems(k).length; return `<a class="sh-cc" href="#/shop/lyes/${side}/${k}" data-replace><span class="sh-art" aria-hidden="true">${rwArt(k)}</span><span class="sh-ct"><b>${t(n)}</b><small>${c ? t('{n} incluidos', { n: c }) : t('Próximamente')}</small></span></a>`; }).join('')}</div></main>`;
+  <div class="sh-cats">${sd[2].map(([k, n]) => { const c = rwItems(k).length + rwShop(k).length; return `<a class="sh-cc" href="#/shop/lyes/${side}/${k}" data-replace><span class="sh-art" aria-hidden="true">${rwArt(k)}</span><span class="sh-ct"><b>${t(n)}</b><small>${c ? t('{n} cosméticos', { n: c }) : t('Próximamente')}</small></span></a>`; }).join('')}</div></main>`;
 }
 function catView(cat) {
   if (cat === 'sprites') return spritesView();
