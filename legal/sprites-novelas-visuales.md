@@ -3,15 +3,15 @@ slug: sprites-novelas-visuales
 title: Sprites y novelas visuales: origen, declaración y retirada
 cat: Propiedad intelectual
 grp: edicion
-status: cambios_realizados
+status: aprobado
 version: v2 · 2026-12-06
 order: 3
 jur: Latinoamérica
 jur_pending: Estados Unidos, Canadá, España
 sent_at: 2026-12-03
 reviewer: Abogada
-approved_at: 
-approved_by: 
+approved_at: 2026-12-11
+approved_by: Abogada (audio, 11 dic 2026)
 ---
 ## @summary
 Qué es un sprite, de dónde puede salir, la declaración que se firma al subirlo, las reglas y qué pasa si incumple.
@@ -65,3 +65,4 @@ Los sprites que vende o regala Auri (en pases, tienda o sorpresas al azar) son d
 - Confirmar si hace falta un formato tipo DMCA y qué agente designar.
 ## @log
 - 2026-12-07 · Claude lo inventarió en Auri Desk a partir del documento de revisión («Auri: textos legales (borrador para revisión)») y de los textos que ya están en la app.
+- 2026-12-11 · Aprobada la declaración de tres casillas al subir una novela visual (audio de la abogada).

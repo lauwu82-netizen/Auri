@@ -3,15 +3,15 @@ slug: menores-contenido
 title: Menores y contenido
 cat: Menores
 grp: para_abogada
-status: pendiente_revision
+status: aprobado
 version: v1 · 2026-12-03
 order: 6
 jur: Latinoamérica
 jur_pending: Estados Unidos, Canadá, España
 sent_at: 2026-12-03
 reviewer: Abogada
-approved_at: 
-approved_by: 
+approved_at: 2026-12-11
+approved_by: Abogada (audio, 11 dic 2026)
 ---
 ## @summary
 Qué hace Auri hoy para proteger a las personas menores, vacíos y riesgos que conviene revisar, y qué falta decidir.
@@ -54,3 +54,4 @@ La abogada dijo que la seguridad de los menores es lo más delicado de cualquier
 - 2026-12-07 · Claude lo inventarió en Auri Desk a partir del documento de revisión («Auri: textos legales (borrador para revisión)») y de los textos que ya están en la app.
 - 2026-12-09 · Claude registró el comentario de la abogada sobre los niveles de clasificación. Sin cambios en el texto.
 - 2026-12-10 · Claude registró que la abogada considera suficientes dos tipos de clasificación por ahora.
+- 2026-12-11 · Aprobado por la abogada en audio: por ahora queda solo la propuesta por capas (todo público y +18).

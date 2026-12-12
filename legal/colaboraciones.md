@@ -3,15 +3,15 @@ slug: colaboraciones
 title: Colaboraciones mensuales con novelas visuales
 cat: Colaboraciones
 grp: para_abogada
-status: con_observaciones
+status: aprobado
 version: v2 · 2026-12-09
 order: 10
 jur: Cualquier país del creador
 jur_pending: Estados Unidos, Canadá, España
 sent_at: 2026-12-03
 reviewer: Abogada
-approved_at: 
-approved_by: 
+approved_at: 2026-12-11
+approved_by: Abogada (audio, 11 dic 2026)
 ---
 ## @summary
 Qué es la colaboración mensual con creadores independientes y borrador de cláusulas (licencia, cosméticos, código de creador, pagos, promoción).
@@ -79,3 +79,4 @@ Es un texto de trabajo: la abogada puede reordenarlo, decidir si se firma o se a
 - 2026-12-09 · Claude actualizó el borrador (cláusulas 3 y 6 y la sección 5.2) con lo hablado con la directora y los comentarios de la abogada. Sigue sin aprobar.
 - 2026-12-09 · Aclarado con la directora: el cobro en gemas es solo del modo novela visual y es opcional; leer sigue siendo gratis.
 - 2026-12-10 · Claude registró la respuesta de la abogada sobre el mínimo de $20 y dejó la decisión abierta.
+- 2026-12-11 · Aprobado por la abogada en audio (clasificación en dos tipos, libro del colaborador siempre gratis, solo se cobran cosméticos del creador). Su aclaración: el pago único ~15 días después del mes se le explicó sin mínimo de $20; falta confirmar si le parece bien sin mínimo. Dijo que los impuestos dependen de dónde tribute cada persona y que hay que consultar a un contador.
