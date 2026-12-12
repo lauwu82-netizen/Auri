@@ -1319,7 +1319,7 @@ async function sbSyncMsgs() {
         if (B.has(r.id)) { del.push(r.id); continue; }                       // la borraste en este dispositivo
         if (['chapter', 'like', 'comment', 'follow'].includes(r.type) && cfg[r.type] === false) continue;   // apagaste este tipo de aviso
         keep.push({ id: r.id, type: r.type, from: r.type === 'sys' ? '' : ids.key(r.from_user) || '', storyId: r.story_id ? sBack(r.story_id) : '', extra: r.extra || '', chap: r.chap || '', date: r.created_at, read: !!r.read,
-          ...(r.xv ? { xv: r.xv } : {}), ...(r.href ? { href: r.href } : {}), ...(r.role ? { role: r.role } : {}), ...(r.done ? { done: r.done } : {}) });
+          ...(r.xv ? { xv: r.xv } : {}), ...(r.href ? { href: r.href.replace(/#\/story\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i, (m, u) => '#/story/' + sBack(u)) } : {}), ...(r.role ? { role: r.role } : {}), ...(r.done ? { done: r.done } : {}) });
       }
       keep.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
       const nl = keep.slice(0, 100);
