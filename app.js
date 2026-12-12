@@ -7146,7 +7146,7 @@ function pcTap(p) {                                      // tocar un párrafo: s
   const n = pcList(sid, ci, pi).length;
   p.classList.add('pc-on');
   const row = document.createElement('div'); row.className = 'pc-pills';
-  if (canC && passOn() && rwOn() && st0 && st0.owner !== S.user) { const d = document.createElement('button'); d.type = 'button'; d.className = 'pc-pill pc-don'; d.dataset.act = 'pc-don'; d.dataset.pi = pi; d.textContent = t('Donar'); row.append(d); }
+  if (canC && passOn() && rwOn() && st0 && st0.owner !== S.user) { const d = document.createElement('button'); d.type = 'button'; d.className = 'pc-pill pc-don'; d.dataset.act = 'pc-don'; d.dataset.pi = pi; d.innerHTML = '<i class="dn-ic" aria-hidden="true"></i>' + esc(t('Donar')); row.append(d); }
   const sv = document.createElement('button'); sv.type = 'button'; sv.dataset.act = 'mm-save'; sv.dataset.pi = pi; mmPill(sv, !!mmFind(sid, ci, pi)); row.append(sv);
   if (canC) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-pill'; b.dataset.act = 'pc-open'; b.dataset.pi = pi; b.textContent = n ? '💬 ' + tn(n, '{n} comentario', '{n} comentarios') : '💬 ' + t('Comentar'); row.append(b); }
   p.appendChild(row);
@@ -7182,7 +7182,7 @@ function paraDonate(sid, ci, pi) {                       // donar gemas cian a u
   <div class="pd-chips">${[1, 5, 10, 25, 50].map(v => `<button type="button" class="pill" data-v="${v}">${v}</button>`).join('')}</div>
   <div class="pd-step"><button type="button" class="icon-btn" data-d="-1" aria-label="${esc(t('Menos'))}">−</button><b data-n></b><button type="button" class="icon-btn" data-d="1" aria-label="${esc(t('Más'))}">+</button></div>
   <p class="pd-get" data-get></p><p class="helper" data-bal></p><p class="helper" data-st></p>
-  <button type="button" class="button" data-go>${t('Donar')}</button><button type="button" class="button ghost" data-no>${t('Ahora no')}</button></div>`;
+  <button type="button" class="button dn-go" data-go><i class="dn-ic" aria-hidden="true"></i>${t('Donar')}</button><button type="button" class="button ghost" data-no>${t('Ahora no')}</button></div>`;
   const paint = () => { n = Math.max(1, Math.min(MAX, n)); m.querySelector('[data-n]').innerHTML = gemI() + ' ' + n; m.querySelector('[data-get]').textContent = t('A la autora le llegan {x} gemas moradas.', { x: qFmt(Math.floor(n * 4 * (100 - CUT) / 100)) });
     m.querySelector('[data-bal]').textContent = t('Tienes {n} gemas cian. Máximo {m} por donación y 3 donaciones al día.', { n: qFmt(cy()), m: MAX }); m.querySelector('[data-go]').disabled = n * 4 > cy(); m.querySelectorAll('.pd-chips .pill').forEach(b => b.classList.toggle('on', +b.dataset.v === n)); };
   m.addEventListener('click', async ev => {
