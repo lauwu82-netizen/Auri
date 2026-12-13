@@ -117,7 +117,7 @@ function loadFont(k) {                                  // carga la fuente solo 
 const fmtText = h => String(h).replace(/\*\*([^\s*](?:[^*\n]*?[^\s*])?)\*\*/g, '<strong>$1</strong>').replace(/\*([^\s*](?:[^*\n]*?[^\s*])?)\*/g, '<em>$1</em>');
 const RIBS = { classic: 'Clásica', seda: 'Cinta de seda', corazon: 'Corazón colgante', lacitocarta: 'Lacito de carta', hilodorado: 'Hilo dorado', doblecinta: 'Doble cinta', lazo: 'Lazo', pastel: 'Degradado pastel', pinza: 'Pinza' }, PROGS = { classic: 'Clásica', corazon: 'Corazón', hilorojo: 'Hilo rojo', puntitos: 'Puntitos', luna: 'Luna', estrella: 'Estrella', rayas: 'Rayas', onda: 'Onda', huellitas: 'Huellitas', arcoiris: 'Arcoíris', cometa: 'Cometa' }, HLS = { classic: 'Clásico', nube: 'Nube', punta: 'Punta', arcoiris: 'Arcoíris', estrellas: 'Estrellitas', fluido: 'Color fluido' };
 const PG_SHOP = ['puntitos', 'luna', 'estrella', 'rayas', 'onda', 'huellitas', 'arcoiris', 'cometa'];
-const hlOwn = () => Object.keys(HLS).filter(k => k === 'classic' || hasItem(S.user, 'hl:' + k)), hlPrev = k => `<span class="hl-prev" data-hl="${esc(k)}" aria-hidden="true"><span class="hl-w">Aa</span></span>`;
+const hlOwn = () => Object.keys(HLS).filter(k => k === 'classic' || hasItem(S.user, 'hl:' + k)), hlPrev = k => `<span class="hl-prev" aria-hidden="true"><span class="hl-w" data-k="${esc(k)}">Aa</span></span>`;
 const ribOwn = () => Object.keys(RIBS).filter(k => k === 'classic' || hasItem(S.user, 'rib:' + k)), progOwn = () => Object.keys(PROGS).filter(k => k === 'classic' || hasItem(S.user, 'prog:' + k));
 /* Lazo de seda: un solo dibujo (SVG) para la barra, el marcapáginas, las vistas previas y los premios. Solo decoración. */
 /** Paleta del lazo: sale del color del tema (--primary). Dos variantes: sobre fondo claro y sobre fondo oscuro. Mismas mezclas que en el CSS. */
@@ -4348,7 +4348,7 @@ const AMBS = { off: ['Ninguno', 'free', '🚫'], rain: ['Lluvia', 'free', '🌧�
 const AMB_N = { rain: 34, snow: 14, fog: 4, fireflies: 9, stars: 4, petals: 12, stardust: 11, hearts: 9 };
 /** Dibujos en CSS (sin emojis) de los ambientes, marcapáginas y barras de progreso */
 const ambIco = k => `<span class="amb-ic ai-${esc(k)}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
-const ribPrev = k => k === 'lacitocarta' ? `<span class="auri-ribbon-preview">${auriBookmarkRibbonHTML()}</span>` : `<span class="rw-rib rib-${esc(k)}" aria-hidden="true"></span>`, progPrev = k => PG_SHOP.includes(k) ? `<span class="pg-prev" data-prog="${esc(k)}" aria-hidden="true"><span class="rf-bar"><i style="width:60%"></i></span></span>` : k === 'hilorojo' ? `<span class="rw-prog prog-hilorojo auri-thread-progress auri-ribbon-preview" style="--auri-progress:60%" aria-hidden="true"><i style="width:60%"></i>${auriProgressBowHTML()}</span>` : `<span class="rw-prog prog-${esc(k)}" aria-hidden="true"><i></i></span>`;
+const ribPrev = k => k === 'lacitocarta' ? `<span class="auri-ribbon-preview">${auriBookmarkRibbonHTML()}</span>` : `<span class="rw-rib rib-${esc(k)}" aria-hidden="true"></span>`, progPrev = k => PG_SHOP.includes(k) ? `<span class="pg-prev" aria-hidden="true"><span class="rf-bar pgp" data-k="${esc(k)}"><i style="width:60%"></i></span></span>` : k === 'hilorojo' ? `<span class="rw-prog prog-hilorojo auri-thread-progress auri-ribbon-preview" style="--auri-progress:60%" aria-hidden="true"><i style="width:60%"></i>${auriProgressBowHTML()}</span>` : `<span class="rw-prog prog-${esc(k)}" aria-hidden="true"><i></i></span>`;
 const ambOK = k => !AMBS[k] ? false : AMBS[k][1] === 'free' || (AMBS[k][1] === 'founder' ? isOwner() || !!(getUsers()[S.user] || {}).frameTop : isStaff(S.user) || hasItem(S.user, 'amb:' + k));
 const ambKey = () => ambOK(cfg('amb')) ? cfg('amb') : 'off';
 const STAR_POS = [[12, 17, 1.0], [83, 24, 0.6], [26, 63, 0.3], [78, 79, 0.9]];   // estrellas fijas: x%, y%, tamaño
@@ -8208,19 +8208,37 @@ function cumpleOpen() {
 
 /* ---- Demostración: dónde se usa cada cosmético de lectura (para quien entra por primera vez) ---- */
 const RW_DK = { pb: 'prog', bm: 'rib', sep: 'sep', amb: 'amb' };
-function rwDemo(kind, key) {
-  const ln = '<span class="rd-l"></span><span class="rd-l"></span><span class="rd-l s"></span>', cap = { prog: 'Así se ve la barra de arriba mientras lees', rib: 'Así se ve en la portada de tus libros', sep: 'Así se ve entre escenas, dentro del capítulo', amb: 'Así se ve detrás del texto mientras lees' }[kind];
-  let body = '', attr = '';
-  if (kind === 'prog') { attr = ` data-prog="${esc(key)}"`; body = `<div class="rf-bar"><i></i></div><div class="rd-txt">${ln}${ln}</div>`; }
-  else if (kind === 'rib') { attr = ` data-rib="${esc(key)}"`; body = `<div class="cover c1 rd-cover"><span class="bm-rib"></span></div>`; }
-  else if (kind === 'sep') body = `<div class="rd-txt">${ln}</div>${sepHTML('scene-sep', key)}<div class="rd-txt">${ln}</div>`;
-  else if (kind === 'amb') body = `${ambHTML(null, key)}<div class="rd-txt">${ln}${ln}</div>`;
-  return `<div class="rw-demo rd-${kind}"${attr}><div class="rd-screen" role="img" aria-label="${esc(t(cap))}">${body}</div><p>${esc(t(cap))}</p></div>`;
+const RW_EXP = { prog: 'La línea de arriba que avanza a medida que lees', rib: 'Para marcar a dónde te quedaste en la historia', sep: 'Separa las escenas dentro de un capítulo', amb: 'Una animación suave detrás del texto mientras lees' };
+const RW_KEYS = { prog: () => ['classic', ...PG_SHOP], rib: () => ['classic', 'hilodorado', 'doblecinta', 'lazo', 'pastel', 'pinza'], sep: () => Object.keys(SEPS).filter(k => SEPS[k][1] === 'free' || SEPS[k][1] === 'shop'), amb: () => ['rain', 'snow', 'fog', 'stars', 'fireflies', 'petals'] };
+const rwName = (kind, key) => t(kind === 'prog' ? PROGS[key] : kind === 'rib' ? RIBS[key] : kind === 'sep' ? SEPS[key][0] : AMBS[key][0]);
+function rwScreen(kind, key) {
+  const ln = '<span class="rd-l"></span><span class="rd-l"></span><span class="rd-l s"></span>';
+  if (kind === 'prog') return `<div class="rf-bar pgp" data-k="${esc(key)}"><i></i></div><div class="rd-txt">${ln}${ln}</div>`;
+  if (kind === 'rib') return `<div class="cover c1 rd-cover"><span class="bm-rib pgp" data-k="${esc(key)}"></span></div>`;
+  if (kind === 'sep') return `<div class="rd-txt">${ln}</div>${sepHTML('scene-sep', key)}<div class="rd-txt">${ln}</div>`;
+  return `${ambHTML(null, key)}<div class="rd-txt">${ln}${ln}</div>`;
+}
+function rwDemo(kind, key, rot) {
+  const exp = t(RW_EXP[kind]);
+  return `<div class="rw-demo rd-${kind}"${rot ? ` data-rot="${kind}" data-key="${esc(key)}"` : ''}><div class="rd-screen" role="img" aria-label="${esc(exp)}">${rwScreen(kind, key)}</div><p class="rd-name">${esc(rwName(kind, key))}</p><p class="rd-exp">${esc(exp)}</p></div>`;
+}
+let RW_TIMER = 0;
+function rwRotate() {
+  const el = document.querySelector('.rw-demo[data-rot]');
+  if (!el) { clearInterval(RW_TIMER); RW_TIMER = 0; return; }
+  const kind = el.dataset.rot, ks = RW_KEYS[kind]().filter(k => k !== el.dataset.key), key = ks[Math.floor(Math.random() * ks.length)];
+  el.classList.add('swap');
+  setTimeout(() => {
+    if (!el.isConnected) return;
+    el.dataset.key = key; el.querySelector('.rd-screen').innerHTML = rwScreen(kind, key); el.querySelector('.rd-name').textContent = rwName(kind, key);
+    el.classList.remove('swap');
+  }, 450);
 }
 function rwDemoCat(cat) {
   const kind = RW_DK[cat]; if (!kind) return '';
-  const key = kind === 'prog' ? progKey() : kind === 'rib' ? ribKey() : kind === 'sep' ? sepKey() : (ambKey() === 'off' ? 'rain' : ambKey());
-  return rwDemo(kind, key);
+  const ks = RW_KEYS[kind](), key = ks[Math.floor(Math.random() * ks.length)];
+  if (!RW_TIMER) RW_TIMER = setInterval(rwRotate, 4200);
+  return rwDemo(kind, key, true);
 }
 
 /* ---- Lectura y escritura: todo lo que cambia cómo lees y cómo escribes (por ahora solo lo gratis; lo exclusivo y de pase vive en sus sitios) ---- */
