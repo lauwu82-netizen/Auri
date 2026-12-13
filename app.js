@@ -96,7 +96,7 @@ function perfProbe() {                                   // mide unos 50 fotogra
   requestAnimationFrame(step);
 }
 perfApply(); window.addEventListener('load', () => setTimeout(perfProbe, 3500));
-const CFG_DEFAULTS = { align: 'left', margin: 'md', sepStyle: 'classic', amb: 'off', petStill: false, noGlow: false, rbg: 'auto', ebg: 'auto', chatSkin: null, dropcap: true, ribStyle: 'classic', finCard: true, chapterIndexSkin: 'basic', fmtSkin: 'basic', headStyle: 'classic', finStyle: 'auto', progStyle: 'classic', fontSize: 'md', font: 'serif', lh: 'normal', music: 'ask', musicLast: '', skipReadAs: false, pcom: 'tap', spoilers: 'hide', showMature: null, lang: 'es', otherComm: 'no', hideStrikeBtn: false, hideBugFab: false, avoidTags: [], avoidWarns: [], hideDone: true, accent: 'violeta', showOnline: true, modShuffle: true, notif: { chapter: true, like: true, comment: true, follow: true } };
+const CFG_DEFAULTS = { align: 'left', margin: 'md', sepStyle: 'classic', amb: 'off', petStill: false, noGlow: false, rbg: 'auto', paper: false, ebg: 'auto', chatSkin: null, dropcap: true, ribStyle: 'classic', finCard: true, chapterIndexSkin: 'basic', fmtSkin: 'basic', headStyle: 'classic', finStyle: 'auto', progStyle: 'classic', fontSize: 'md', font: 'serif', lh: 'normal', music: 'ask', musicLast: '', skipReadAs: false, pcom: 'tap', spoilers: 'hide', showMature: null, lang: 'es', otherComm: 'no', hideStrikeBtn: false, hideBugFab: false, avoidTags: [], avoidWarns: [], hideDone: true, accent: 'violeta', showOnline: true, modShuffle: true, notif: { chapter: true, like: true, comment: true, follow: true } };
 const cfg = k => {
   const c = S.cfg || {};
   if (k === 'showMature') { const u = getUsers()[S.user]; if (isMinor(u)) return false; return c.showMature == null ? isAdult(u) : c.showMature; }   // por defecto: visible solo si ya declaraste ser mayor de edad
@@ -145,7 +145,7 @@ const ribKey = () => ribOwn().includes(cfg('ribStyle')) ? cfg('ribStyle') : 'cla
 
 function applyReading() {                               // tamaño, interlineado y tipografía del lector, como variables CSS
   const r = document.documentElement.style; if (!r || !r.setProperty) return;
-  r.setProperty('--read-size', READ.size[cfg('fontSize')]); r.setProperty('--read-lh', READ.lh[cfg('lh')]); r.setProperty('--read-font', READ.font[cfg('font')] || READ.font.serif); loadFont(cfg('font')); r.setProperty('--read-pad', READ.pad[cfg('margin')] || '20px'); r.setProperty('--read-w', READ.wd[cfg('margin')] || '680px'); document.documentElement.dataset.rbg = rbgKey(); document.documentElement.dataset.dropcap = cfg('dropcap') ? '1' : '0'; document.documentElement.dataset.rib = ribKey(); document.documentElement.dataset.hl = hlKey(); document.documentElement.dataset.prog = progKey(); auriSetBookmarkArt(); r.setProperty('--read-align', cfg('align') === 'justify' ? 'justify' : 'left');
+  r.setProperty('--read-size', READ.size[cfg('fontSize')]); r.setProperty('--read-lh', READ.lh[cfg('lh')]); r.setProperty('--read-font', READ.font[cfg('font')] || READ.font.serif); loadFont(cfg('font')); r.setProperty('--read-pad', READ.pad[cfg('margin')] || '20px'); r.setProperty('--read-w', READ.wd[cfg('margin')] || '680px'); document.documentElement.dataset.rbg = rbgKey(); document.documentElement.dataset.paper = cfg('paper') ? 'on' : 'off'; document.documentElement.dataset.dropcap = cfg('dropcap') ? '1' : '0'; document.documentElement.dataset.rib = ribKey(); document.documentElement.dataset.hl = hlKey(); document.documentElement.dataset.prog = progKey(); auriSetBookmarkArt(); r.setProperty('--read-align', cfg('align') === 'justify' ? 'justify' : 'left');
   document.documentElement.lang = uiLang(); document.documentElement.classList.toggle('noglow', !!cfg('noGlow'));
 }
 function setCfg(k, v) { S.cfg = { ...S.cfg, [k]: v }; LS.set(uk('cfg'), S.cfg); applyReading(); if (k === 'fmtSkin' && typeof fmtSkinRefresh === 'function') fmtSkinRefresh(); if (k === 'showOnline') { LAST_ON = null; sbBeat(); } }
@@ -5008,7 +5008,7 @@ function isleBuild() {
   head.addEventListener('click', ev => { if (ev.detail === 0) isleTap(); });          // teclado
   document.addEventListener('pointerdown', ev => { if (ISLE_ST.open && !el.contains(ev.target)) isleToggle(false); }, true);
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ISLE_ST.open) { isleToggle(false); head.focus(); } });
-  el.querySelector('.isle-body').addEventListener('click', ev => { const b = ev.target.closest('[data-isle]'); if (!b) return; isleToggle(false); isleGo(b.dataset.isle); });
+  el.querySelector('.isle-body').addEventListener('click', ev => { const pp = ev.target.closest('[data-isle-paper]'); if (pp) { setCfg('paper', !cfg('paper')); pp.setAttribute('aria-checked', String(!!cfg('paper'))); return; } const b = ev.target.closest('[data-isle]'); if (!b) return; isleToggle(false); isleGo(b.dataset.isle); });
   addEventListener('resize', () => isleLayout());
   return el;
 }
@@ -5054,8 +5054,9 @@ function isleGo(k) {
 function isleFill() {
   const body = ISLE.querySelector('.isle-body');
   const ops = isleOps(); body.classList.toggle('five', ops.length > 4);
-  body.innerHTML = ops.map(o => { const n = o.n(); return `<button type="button" class="isle-op" role="menuitem" data-isle="${o.k}"><span class="isle-ic">${o.ic()}</span><span class="isle-l">${esc(t(o.l))}</span>${n ? `<b class="isle-n">${n > 99 ? '99+' : n}</b>` : '<b class="isle-n" style="visibility:hidden">0</b>'}</button>`; }).join('') + msBlock();
+  body.innerHTML = ops.map(o => { const n = o.n(); return `<button type="button" class="isle-op" role="menuitem" data-isle="${o.k}"><span class="isle-ic">${o.ic()}</span><span class="isle-l">${esc(t(o.l))}</span>${n ? `<b class="isle-n">${n > 99 ? '99+' : n}</b>` : '<b class="isle-n" style="visibility:hidden">0</b>'}</button>`; }).join('') + paperRow() + msBlock();
 }
+const paperRow = () => `<button type="button" class="isle-paper" role="switch" aria-checked="${!!cfg('paper')}" data-isle-paper><span class="isle-pp-t"><b>${t('Modo papel')}</b><small>${t('Lectura mate, para cansar menos la vista')}</small></span><i class="isle-sw" aria-hidden="true"></i></button>`;
 /** En pantallas anchas la isla se pega al borde del contenido (no al borde lejano de la ventana) */
 function isleEdges() {
   if (innerWidth < 900) return { l: 8, r: innerWidth - ISLE_W - 8 };
@@ -5757,6 +5758,7 @@ function settingsView(secId) {
       ${hasItem(S.user, 'fin:carta') || hasItem(S.user, 'fin:concarino') ? sw('finCard', cfg('finCard') !== false, 'Tarjeta de fin de capítulo', 'Una tarjeta decorativa al terminar cada capítulo.') : ''}
       ${hasItem(S.user, 'head:enamorados') ? `<div class="set-col"><span>${t('Encabezado de capítulo')}</span><div class="rbg-grid">${[['classic', 'Clásico'], ['enamorados', 'Capítulos enamorados']].map(([k, n]) => `<button type="button" class="rbg-opt ${headKey() === k ? 'on' : ''}" data-act="cfg" data-k="headStyle" data-v="${k}" aria-pressed="${headKey() === k}">${k === 'enamorados' ? `<span class="auri-love-preview">${auriLoveChapterHeadHTML('03', t('Un título'))}</span>` : `<span class="rw-hd-basic"><small>${t('Capítulo {n}', { n: 3 })}</small><b>${t('Un título')}</b></span>`}<span>${t(n)}</span></button>`).join('')}</div></div>` : ''}
       ${hasItem(S.user, 'fin:carta') && hasItem(S.user, 'fin:concarino') ? `<div class="set-col"><span>${t('Cierre de capítulo')}</span><div class="rbg-grid">${[['carta', 'Carta con sello'], ['concarino', 'Con cariño']].map(([k, n]) => `<button type="button" class="rbg-opt ${finKey() === k ? 'on' : ''}" data-act="cfg" data-k="finStyle" data-v="${k}" aria-pressed="${finKey() === k}">${k === 'concarino' ? `<span class="auri-love-preview">${auriConCarinoHTML()}</span>` : `<span class="rw-hd-basic"><small>${t('Gracias por leer')}</small></span>`}<span>${t(n)}</span></button>`).join('')}</div></div>` : ''}
+      ${sw('paper', cfg('paper'), 'Modo papel', 'Fondo mate de papel y letra suave para cansar menos la vista. Los separadores se ven en gris, como dibujados en la hoja.')}
       ${sw('dropcap', cfg('dropcap'), 'Letra capital', 'La primera letra de cada capítulo se ve grande y decorada.')}
       <div class="set-row"><span>${t('Márgenes del texto')}</span>${seg('margin', [['sm', 'Pequeños'], ['md', 'Normales'], ['lg', 'Amplios']], cfg('margin'))}</div>
       <div class="set-row"><span>${t('Alineación del texto')}</span>${seg('align', [['left', 'Izquierda'], ['justify', 'Justificado']], cfg('align'))}</div>
