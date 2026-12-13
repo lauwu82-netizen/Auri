@@ -6152,3 +6152,6 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .pp-r{display:flex;align-items:center;gap:8px}.pp-r small{flex:none;font-size:11px;opacity:.65;min-width:56px}.pp-r small:last-child{text-align:right}
 .pp-r input[type=range]{flex:1;min-width:0;accent-color:hsl(var(--primary))}
 .pp-adj .button{align-self:flex-start}
+/* Fondos con dibujo dentro de la vista previa de Ajustes: se quedan en el cuadro, no llenan la pantalla */
+.read-prev{position:relative;isolation:isolate;overflow:hidden}
+.read-prev .rbgs{position:absolute;z-index:-1}
