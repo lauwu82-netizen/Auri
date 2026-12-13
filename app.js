@@ -96,7 +96,7 @@ function perfProbe() {                                   // mide unos 50 fotogra
   requestAnimationFrame(step);
 }
 perfApply(); window.addEventListener('load', () => setTimeout(perfProbe, 3500));
-const CFG_DEFAULTS = { align: 'left', margin: 'md', sepStyle: 'classic', amb: 'off', petStill: false, noGlow: false, rbg: 'auto', paper: false, ebg: 'auto', chatSkin: null, dropcap: true, ribStyle: 'classic', finCard: true, chapterIndexSkin: 'basic', fmtSkin: 'basic', headStyle: 'classic', finStyle: 'auto', progStyle: 'classic', fontSize: 'md', font: 'serif', lh: 'normal', music: 'ask', musicLast: '', skipReadAs: false, pcom: 'tap', spoilers: 'hide', showMature: null, lang: 'es', otherComm: 'no', hideStrikeBtn: false, hideBugFab: false, avoidTags: [], avoidWarns: [], hideDone: true, accent: 'violeta', showOnline: true, modShuffle: true, notif: { chapter: true, like: true, comment: true, follow: true } };
+const CFG_DEFAULTS = { align: 'left', margin: 'md', sepStyle: 'classic', amb: 'off', petStill: false, noGlow: false, rbg: 'auto', paper: false, paperLight: 69, paperSat: 48, paperInk: 57, paperGrain: 55, paperTone: 'warm', ebg: 'auto', chatSkin: null, dropcap: true, ribStyle: 'classic', finCard: true, chapterIndexSkin: 'basic', fmtSkin: 'basic', headStyle: 'classic', finStyle: 'auto', progStyle: 'classic', fontSize: 'md', font: 'serif', lh: 'normal', music: 'ask', musicLast: '', skipReadAs: false, pcom: 'tap', spoilers: 'hide', showMature: null, lang: 'es', otherComm: 'no', hideStrikeBtn: false, hideBugFab: false, avoidTags: [], avoidWarns: [], hideDone: true, accent: 'violeta', showOnline: true, modShuffle: true, notif: { chapter: true, like: true, comment: true, follow: true } };
 const cfg = k => {
   const c = S.cfg || {};
   if (k === 'showMature') { const u = getUsers()[S.user]; if (isMinor(u)) return false; return c.showMature == null ? isAdult(u) : c.showMature; }   // por defecto: visible solo si ya declaraste ser mayor de edad
@@ -143,9 +143,20 @@ const auriSetBookmarkArt = () => { try { const pal = auriPalOf(auriPrimaryRGB())
 const hlKey = () => hlOwn().includes(cfg('hlStyle')) ? cfg('hlStyle') : 'classic';
 const ribKey = () => ribOwn().includes(cfg('ribStyle')) ? cfg('ribStyle') : 'classic', progKey = () => progOwn().includes(cfg('progStyle')) ? cfg('progStyle') : 'classic';
 
+/** Modo papel ajustable: iluminación, saturación, tono, contraste de la letra y grano → variables CSS */
+function paperVars(r) {
+  const num = (k, d) => { const v = Number(cfg(k)); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : d; };
+  const tone = { warm: [41, 1], neutral: [45, .14], cool: [210, .6] }[cfg('paperTone')] || [41, 1];
+  const L = 62 + num('paperLight', 69) * .32, S = num('paperSat', 48) * .5 * tone[1], H = tone[0];
+  const TL = 38 - num('paperInk', 57) * .30, set = (k, v) => r.setProperty(k, v), f = x => x.toFixed(1);
+  set('--paper-bg', `${H} ${f(S)}% ${f(L)}%`); set('--paper-card', `${H} ${f(S * .9)}% ${f(Math.min(97, L + 3))}%`); set('--paper-bd', `${H} ${f(S * .65)}% ${f(L - 16)}%`); set('--paper-ac', `${H} ${f(S * .85)}% ${f(L - 6)}%`);
+  set('--paper-fg', `${H} ${f(Math.min(18, S * .7))}% ${f(TL)}%`); set('--paper-mu', `${H} ${f(Math.min(12, S * .5))}% ${f(TL + 14)}%`);
+  set('--paper-title', `hsl(${H} ${f(Math.min(18, S * .7))}% ${f(Math.max(4, TL - 2))}%)`); set('--paper-soft', `hsl(${H} ${f(Math.min(12, S * .5))}% ${f(TL + 18)}%)`);
+  set('--paper-grain', f(num('paperGrain', 55) / 100)); set('--paper-veil', f(Math.max(0, (100 - num('paperLight', 69)) / 100 * .12)));
+}
 function applyReading() {                               // tamaño, interlineado y tipografía del lector, como variables CSS
   const r = document.documentElement.style; if (!r || !r.setProperty) return;
-  r.setProperty('--read-size', READ.size[cfg('fontSize')]); r.setProperty('--read-lh', READ.lh[cfg('lh')]); r.setProperty('--read-font', READ.font[cfg('font')] || READ.font.serif); loadFont(cfg('font')); r.setProperty('--read-pad', READ.pad[cfg('margin')] || '20px'); r.setProperty('--read-w', READ.wd[cfg('margin')] || '680px'); document.documentElement.dataset.rbg = rbgKey(); document.documentElement.dataset.paper = cfg('paper') ? 'on' : 'off'; document.documentElement.dataset.dropcap = cfg('dropcap') ? '1' : '0'; document.documentElement.dataset.rib = ribKey(); document.documentElement.dataset.hl = hlKey(); document.documentElement.dataset.prog = progKey(); auriSetBookmarkArt(); r.setProperty('--read-align', cfg('align') === 'justify' ? 'justify' : 'left');
+  r.setProperty('--read-size', READ.size[cfg('fontSize')]); r.setProperty('--read-lh', READ.lh[cfg('lh')]); r.setProperty('--read-font', READ.font[cfg('font')] || READ.font.serif); loadFont(cfg('font')); r.setProperty('--read-pad', READ.pad[cfg('margin')] || '20px'); r.setProperty('--read-w', READ.wd[cfg('margin')] || '680px'); document.documentElement.dataset.rbg = rbgKey(); document.documentElement.dataset.paper = cfg('paper') ? 'on' : 'off'; paperVars(r); document.documentElement.dataset.dropcap = cfg('dropcap') ? '1' : '0'; document.documentElement.dataset.rib = ribKey(); document.documentElement.dataset.hl = hlKey(); document.documentElement.dataset.prog = progKey(); auriSetBookmarkArt(); r.setProperty('--read-align', cfg('align') === 'justify' ? 'justify' : 'left');
   document.documentElement.lang = uiLang(); document.documentElement.classList.toggle('noglow', !!cfg('noGlow'));
 }
 function setCfg(k, v) { S.cfg = { ...S.cfg, [k]: v }; LS.set(uk('cfg'), S.cfg); applyReading(); if (k === 'fmtSkin' && typeof fmtSkinRefresh === 'function') fmtSkinRefresh(); if (k === 'showOnline') { LAST_ON = null; sbBeat(); } }
@@ -5730,6 +5741,10 @@ async function deleteAccount() {
 
 /* --- Pantalla de Ajustes --- */
 const seg = (k, opts, cur) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<button type="button" class="seg-b ${cur === v ? 'on' : ''}" role="radio" aria-checked="${cur === v}" data-act="cfg" data-k="${k}" data-v="${v}">${t(l)}</button>`).join('')}</div>`;
+const paperAdjust = () => {
+  const rg = (k, l, a, b) => `<label class="pp-row"><span class="pp-l">${t(l)}</span><span class="pp-r"><small>${t(a)}</small><input type="range" min="0" max="100" step="1" value="${Number(cfg(k))}" data-paper-k="${k}" aria-label="${esc(t(l))}"><small>${t(b)}</small></span></label>`;
+  return `<div class="pp-adj">${rg('paperLight', 'Iluminación', 'Más oscuro', 'Más claro')}${rg('paperSat', 'Saturación', 'Más suave', 'Más fuerte')}<div class="set-row"><span>${t('Tono del papel')}</span>${seg('paperTone', [['warm', 'Cálido'], ['neutral', 'Neutro'], ['cool', 'Frío']], cfg('paperTone'))}</div>${rg('paperInk', 'Letra', 'Más suave', 'Más fuerte')}${rg('paperGrain', 'Textura', 'Lisa', 'Con grano')}<button type="button" class="button ghost sm" data-act="paper-reset">${t('Restablecer')}</button></div>`;
+};
 const sw = (k, on, label, help, locked) => `<div class="toggle-line"><div><strong>${t(label)}</strong>${help ? `<div class="helper">${t(help)}</div>` : ''}</div><button type="button" role="switch" class="switch" aria-checked="${on}" data-act="cfg-toggle" data-k="${k}" ${locked ? 'disabled' : ''} aria-label="${esc(t(label))}"></button></div>`;
 /** Ajustes: una lista de botones (menú) y cada sección en su propia pantalla */
 const CHEV = '<svg class="set-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -5759,6 +5774,7 @@ function settingsView(secId) {
       ${hasItem(S.user, 'head:enamorados') ? `<div class="set-col"><span>${t('Encabezado de capítulo')}</span><div class="rbg-grid">${[['classic', 'Clásico'], ['enamorados', 'Capítulos enamorados']].map(([k, n]) => `<button type="button" class="rbg-opt ${headKey() === k ? 'on' : ''}" data-act="cfg" data-k="headStyle" data-v="${k}" aria-pressed="${headKey() === k}">${k === 'enamorados' ? `<span class="auri-love-preview">${auriLoveChapterHeadHTML('03', t('Un título'))}</span>` : `<span class="rw-hd-basic"><small>${t('Capítulo {n}', { n: 3 })}</small><b>${t('Un título')}</b></span>`}<span>${t(n)}</span></button>`).join('')}</div></div>` : ''}
       ${hasItem(S.user, 'fin:carta') && hasItem(S.user, 'fin:concarino') ? `<div class="set-col"><span>${t('Cierre de capítulo')}</span><div class="rbg-grid">${[['carta', 'Carta con sello'], ['concarino', 'Con cariño']].map(([k, n]) => `<button type="button" class="rbg-opt ${finKey() === k ? 'on' : ''}" data-act="cfg" data-k="finStyle" data-v="${k}" aria-pressed="${finKey() === k}">${k === 'concarino' ? `<span class="auri-love-preview">${auriConCarinoHTML()}</span>` : `<span class="rw-hd-basic"><small>${t('Gracias por leer')}</small></span>`}<span>${t(n)}</span></button>`).join('')}</div></div>` : ''}
       ${sw('paper', cfg('paper'), 'Modo papel', 'Fondo mate de papel y letra suave para cansar menos la vista. Los separadores se ven en gris, como dibujados en la hoja.')}
+      ${cfg('paper') ? paperAdjust() : ''}
       ${sw('dropcap', cfg('dropcap'), 'Letra capital', 'La primera letra de cada capítulo se ve grande y decorada.')}
       <div class="set-row"><span>${t('Márgenes del texto')}</span>${seg('margin', [['sm', 'Pequeños'], ['md', 'Normales'], ['lg', 'Amplios']], cfg('margin'))}</div>
       <div class="set-row"><span>${t('Alineación del texto')}</span>${seg('align', [['left', 'Izquierda'], ['justify', 'Justificado']], cfg('align'))}</div>
@@ -7487,6 +7503,7 @@ document.addEventListener('click', e => {
     'set-back': () => { NAVDIR = 'prev'; const h = window.history; if (SETDEEP && h && h.length > 1) h.back(); else goReplace('/settings'); },   // si vienes del menú: retrocede en el historial (no apila otra copia)
     'settings-back': () => { const h = window.history; if (h && h.length > 1) h.back(); else go('/'); },
     cfg: () => { const k = el.dataset.k, v = el.dataset.v; if (k === 'theme') { S.theme = v; LS.set('auri.themeSet', true); applyTheme(); } else setCfg(k, v); KEEP = true; render(); },
+    'paper-reset': () => { ['paperLight', 'paperSat', 'paperInk', 'paperGrain', 'paperTone'].forEach(k => setCfg(k, undefined)); KEEP = true; render(); },
     'cfg-toggle': () => { const k = el.dataset.k;
       if (k === 'hideLists') { const us = getUsers(); if (!us[S.user]) return; us[S.user].hideLists = !us[S.user].hideLists; G.set('users', us); sbPushLists(); el.setAttribute('aria-checked', String(!!us[S.user].hideLists)); return; }
       if (k === 'showReading') { const us = getUsers(); if (!us[S.user]) return; us[S.user].showReading = !us[S.user].showReading; G.set('users', us); sbPushReading(); el.setAttribute('aria-checked', String(!!us[S.user].showReading)); return; }
@@ -9364,6 +9381,7 @@ function vnrAdjust(el) {
 const vnrAll = () => vnLocalAdj();
 
 /* ARRANQUE */
+document.addEventListener('input', ev => { const r = ev.target && ev.target.closest && ev.target.closest('[data-paper-k]'); if (r) setCfg(r.dataset.paperK, Number(r.value)); });
 applyTheme(); applyReading();
 if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (S.theme === 'auto') applyTheme(); }); }
 if (S.user) loadUser();
