@@ -3201,9 +3201,9 @@ html.noglow:not(.dark) .pf-av .fr[data-shape]{filter:none!important}
 
 /* letra capital decorada */
 /* cintas de marcapáginas */
-[data-rib=seda] .bm-p::after,[data-rib=seda] .bm-rib{background:linear-gradient(90deg,hsl(var(--primary)),hsl(var(--primary)/.72) 50%,hsl(var(--primary)))}
+[data-rib=seda] .bm-p::after,[data-rib=seda] .bm-rib:not(.pgp){background:linear-gradient(90deg,hsl(var(--primary)),hsl(var(--primary)/.72) 50%,hsl(var(--primary)))}
 [data-rib=seda] .bm-p::after{width:15px;height:34px;filter:drop-shadow(0 2px 3px hsl(var(--primary)/.4))}
-[data-rib=corazon] .bm-p::after,[data-rib=corazon] .bm-rib{clip-path:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 44'%3E%3Crect x='11.2' y='0' width='1.6' height='20'/%3E%3Cpath d='M12 42C4 36.5 2 31.5 4.2 28.4C6.3 25.6 10.2 26.2 12 29.2C13.8 26.2 17.7 25.6 19.8 28.4C22 31.5 20 36.5 12 42Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 44'%3E%3Crect x='11.2' y='0' width='1.6' height='20'/%3E%3Cpath d='M12 42C4 36.5 2 31.5 4.2 28.4C6.3 25.6 10.2 26.2 12 29.2C13.8 26.2 17.7 25.6 19.8 28.4C22 31.5 20 36.5 12 42Z'/%3E%3C/svg%3E") center/contain no-repeat;filter:none}
+[data-rib=corazon] .bm-p::after,[data-rib=corazon] .bm-rib:not(.pgp){clip-path:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 44'%3E%3Crect x='11.2' y='0' width='1.6' height='20'/%3E%3Cpath d='M12 42C4 36.5 2 31.5 4.2 28.4C6.3 25.6 10.2 26.2 12 29.2C13.8 26.2 17.7 25.6 19.8 28.4C22 31.5 20 36.5 12 42Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 44'%3E%3Crect x='11.2' y='0' width='1.6' height='20'/%3E%3Cpath d='M12 42C4 36.5 2 31.5 4.2 28.4C6.3 25.6 10.2 26.2 12 29.2C13.8 26.2 17.7 25.6 19.8 28.4C22 31.5 20 36.5 12 42Z'/%3E%3C/svg%3E") center/contain no-repeat;filter:none}
 [data-rib=corazon] .bm-p::after{width:18px;height:34px}
 /* tarjeta de fin de capítulo */
 .ch-letter{display:flex;flex-direction:column;align-items:center;gap:6px;margin:14px 0 4px;color:hsl(var(--primary));animation:fadeSoft .8s ease both}
@@ -3217,13 +3217,13 @@ html.noglow:not(.dark) .pf-av .fr[data-shape]{filter:none!important}
 @media (prefers-reduced-motion:reduce){.ch-letter{animation:none}}
 html.lite .ch-letter{animation:none}
 
-[data-rib=corazon] .bm-p::after,[data-rib=corazon] .bm-rib{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 44'%3E%3Crect x='10.8' y='0' width='2.4' height='19'/%3E%3Cpath d='M12 43C3 37 1 31.5 3.4 28.2C5.7 25.2 10 25.8 12 29C14 25.8 18.3 25.2 20.6 28.2C23 31.5 21 37 12 43Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 44'%3E%3Crect x='10.8' y='0' width='2.4' height='19'/%3E%3Cpath d='M12 43C3 37 1 31.5 3.4 28.2C5.7 25.2 10 25.8 12 29C14 25.8 18.3 25.2 20.6 28.2C23 31.5 21 37 12 43Z'/%3E%3C/svg%3E")}
+[data-rib=corazon] .bm-p::after,[data-rib=corazon] .bm-rib:not(.pgp){-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 44'%3E%3Crect x='10.8' y='0' width='2.4' height='19'/%3E%3Cpath d='M12 43C3 37 1 31.5 3.4 28.2C5.7 25.2 10 25.8 12 29C14 25.8 18.3 25.2 20.6 28.2C23 31.5 21 37 12 43Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 44'%3E%3Crect x='10.8' y='0' width='2.4' height='19'/%3E%3Cpath d='M12 43C3 37 1 31.5 3.4 28.2C5.7 25.2 10 25.8 12 29C14 25.8 18.3 25.2 20.6 28.2C23 31.5 21 37 12 43Z'/%3E%3C/svg%3E")}
 [data-rib=corazon] .bm-p::after{width:22px;height:40px}
 
 /* barra de progreso con corazón */
-[data-prog=corazon] .rf-bar{overflow:visible}
-[data-prog=corazon] .rf-bar i{position:relative;overflow:visible}
-[data-prog=corazon] .rf-bar i::after{content:"";position:absolute;right:-8px;top:50%;translate:0 -50%;width:16px;height:16px;background:hsl(var(--primary));-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C4 15.5 2 10.5 4.2 7.4C6.3 4.6 10.2 5.2 12 8.2C13.8 5.2 17.7 4.6 19.8 7.4C22 10.5 20 15.5 12 21Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C4 15.5 2 10.5 4.2 7.4C6.3 4.6 10.2 5.2 12 8.2C13.8 5.2 17.7 4.6 19.8 7.4C22 10.5 20 15.5 12 21Z'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 4px hsl(var(--primary)/.6))}
+[data-prog=corazon] .rf-bar:not(.pgp){overflow:visible}
+[data-prog=corazon] .rf-bar:not(.pgp) i{position:relative;overflow:visible}
+[data-prog=corazon] .rf-bar:not(.pgp) i::after{content:"";position:absolute;right:-8px;top:50%;translate:0 -50%;width:16px;height:16px;background:hsl(var(--primary));-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C4 15.5 2 10.5 4.2 7.4C6.3 4.6 10.2 5.2 12 8.2C13.8 5.2 17.7 4.6 19.8 7.4C22 10.5 20 15.5 12 21Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C4 15.5 2 10.5 4.2 7.4C6.3 4.6 10.2 5.2 12 8.2C13.8 5.2 17.7 4.6 19.8 7.4C22 10.5 20 15.5 12 21Z'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 4px hsl(var(--primary)/.6))}
 
 /* marcos de portada: las imágenes traen fondo negro, con 'screen' solo se ven los adornos */
 .cv-fr{position:absolute;inset:0;z-index:2;background-size:100% 100%;background-repeat:no-repeat;pointer-events:none;border-radius:inherit}
@@ -4673,13 +4673,13 @@ html.lite .nt-card,html.lite .nt-dock,html.lite .nt-big,html.lite .nt-bk{transit
 /* ===== LACITO DE CARTA · marcapáginas ===== */
 /* En el libro: el mismo dibujo como fondo de la marca existente (sin tocar el texto del capítulo ni el marcapáginas guardado). */
 [data-rib="lacitocarta"] .bm-p::after,
-[data-rib="lacitocarta"] .bm-rib {
+[data-rib="lacitocarta"] .bm-rib:not(.pgp) {
   clip-path: none; filter: none; -webkit-mask: none; mask: none;
   background: var(--auri-bm-light) center top / contain no-repeat;
 }
 [data-rib="lacitocarta"] .bm-p::after { width: 24px; height: 40px; top: -3px; }
-[data-rib="lacitocarta"] .bm-rib { aspect-ratio: 34 / 57; width: 16%; max-width: 28px; }
-.dark[data-rbg="auto"][data-rib="lacitocarta"] .bm-p::after, .dark[data-rbg="auto"][data-rib="lacitocarta"] .bm-rib,
+[data-rib="lacitocarta"] .bm-rib:not(.pgp) { aspect-ratio: 34 / 57; width: 16%; max-width: 28px; }
+.dark[data-rbg="auto"][data-rib="lacitocarta"] .bm-p::after, .dark[data-rbg="auto"][data-rib="lacitocarta"] .bm-rib:not(.pgp),
 [data-rbg="night"][data-rib="lacitocarta"] .bm-p::after, [data-rbg="nochealgodon"][data-rib="lacitocarta"] .bm-p::after, [data-rbg="sanvalentindark"][data-rib="lacitocarta"] .bm-p::after {
   background-image: var(--auri-bm-dark);
 }
@@ -6036,7 +6036,7 @@ html[data-hl="estrellas"] .bm-word::before,.hl-w[data-k="estrellas"]::before,htm
 html[data-hl="estrellas"] .bm-word::before,.hl-w[data-k="estrellas"]::before{right:calc(100% + .15em)}[data-hl="estrellas"] :is(.bm-word,.hl-w)::after{left:calc(100% + .15em)}
 html[data-hl="fluido"] .bm-word,.hl-w[data-k="fluido"]{background:linear-gradient(90deg,#ffb3c6,#ffd9a0,#c9f0b5,#a5dcff,#cdb8ff,#ffb3c6,#ffd9a0) 0 0/300% 100%;border-radius:4px;padding:0 .15em;animation:hlFlow 9s linear infinite}
 @keyframes hlFlow{to{background-position:-200% 0}}
-@media (prefers-reduced-motion:reduce){[data-hl="fluido"] :is(.bm-word,.hl-w){animation:none}}
+@media (prefers-reduced-motion:reduce){html[data-hl="fluido"] .bm-word,.hl-w[data-k="fluido"]{animation:none}}
 
 /* ---- Barras de progreso de la tienda ---- */
 
