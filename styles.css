@@ -6121,3 +6121,13 @@ html[data-prog=cometa] .rf-bar:not(.pgp) i::after,.rf-bar.pgp[data-k="cometa"] i
 .rbg-opt[data-rbg=durazno] .rbg-sw{background:#fbe9dd}
 .sh-pv.rbg-multi{display:flex;gap:6px;align-items:center;justify-content:center}.rbg-multi .rw-bgw .rbg-sw{width:30px;height:30px}
 a.st-goal{color:inherit;text-decoration:none}
+
+/* Fueguito de la racha */
+.st-flame{align-self:center;flex:none;overflow:visible;margin-left:-2px}
+.st-flame .fl-o{fill:#f59a2b}.st-flame .fl-i{fill:#ffd45c}
+.st-flame.on{transform-origin:50% 90%;animation:flameSway 3.2s ease-in-out infinite;filter:drop-shadow(0 0 5px #f59a2b55)}
+.st-flame.off .fl-o{fill:#b8b3c2}.st-flame.off .fl-i{fill:#d6d2de}
+.dark .st-flame.off .fl-o{fill:#5d586b}.dark .st-flame.off .fl-i{fill:#79748a}
+@keyframes flameSway{0%,100%{transform:scale(1) rotate(-1.5deg)}50%{transform:scale(1.06,1.1) rotate(1.5deg)}}
+@media (prefers-reduced-motion:reduce){.st-flame.on{animation:none}}
+html.lite .st-flame.on{animation:none;filter:none}

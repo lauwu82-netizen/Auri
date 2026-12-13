@@ -8375,11 +8375,13 @@ const DR_LOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" str
 const XP_I = '<i class="xp-i" aria-hidden="true">XP</i>';
 const drIcon = () => DR && DR.next_kind === 'xp' ? XP_I : gemI('p');
 const drKind = () => DR && DR.next_kind === 'xp' ? t('10 XP para tu pase') : t('¼ de gema morada');   // un día gema y al siguiente XP
+/** Fueguito de la racha: encendido (con un movimiento leve) si ya reclamaste hoy; apagado si todavía no */
+const flameHTML = on => `<svg class="st-flame ${on ? 'on' : 'off'}" viewBox="0 0 24 30" width="28" height="34" role="img" aria-label="${esc(on ? t('Racha encendida') : t('Racha apagada: reclama hoy'))}"><path class="fl-o" d="M12 1c1 5 7 8 7 16a7 7 0 0 1-14 0c0-3 1.500-5 3-6.500C9 12 9.500 13 10.500 13 11 8 9.500 5 12 1z"/><path class="fl-i" d="M12 14c.5 3 3.500 4.500 3.500 8a3.500 3.500 0 0 1-7 0c0-2 1.500-3.200 2-4 .5 1 1 1.500 1.500 1.500.2-2-.5-3.500 0-5.500z"/></svg>`;
 function drCard() {
   if (!DR) return DR_ERR ? `<p class="helper">${t('No se pudieron cargar.')} ${esc(DR_ERR)}</p>` : `<p class="helper">${t('Cargando…')}</p>`;
   const n = DR.streak || 0, a = 10 - (n % 10), b = 15 - (n % 15), c = 25 - (n % 25), v = 3 - (n % 3);
   const bar = (done, tot) => `<span class="st-bar"><i style="width:${Math.round(100 * done / tot)}%"></i></span>`;
-  const hero = `<section class="panel st-hero"><div class="st-num"><b>${n}</b><span>${t(n === 1 ? 'día de racha' : 'días de racha')}</span></div><p class="helper">${t('Si te saltas un día, la racha vuelve a empezar.')}</p>
+  const hero = `<section class="panel st-hero"><div class="st-num"><b>${n}</b>${flameHTML(n > 0 && !DR.free_ready)}<span>${t(n === 1 ? 'día de racha' : 'días de racha')}</span></div><p class="helper">${t('Si te saltas un día, la racha vuelve a empezar.')}</p>
     <div class="st-goal">${gemI('p')}<div><div class="st-row"><strong>${t('A los 10 días: 3 gemas moradas')}</strong><small>${t('faltan {a}', { a })}</small></div>${bar(10 - a, 10)}</div></div>
     <div class="st-goal"><i class="st-spr" aria-hidden="true"></i><div><div class="st-row"><strong>${t('A los 15 días: un sprite al azar')}</strong><small>${t('faltan {b}', { b })}</small></div>${bar(15 - b, 15)}</div></div>
     <div class="st-goal"><i class="st-spr" aria-hidden="true"></i><div><div class="st-row"><strong>${t('A los 25 días: un cosmético de lectura al azar')}</strong><small>${t('faltan {b}', { b: c })}</small></div>${bar(25 - c, 25)}</div></div>

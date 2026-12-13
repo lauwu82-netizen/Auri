@@ -3380,6 +3380,8 @@ window.I18N = { en: {
   "VIP: cada 3 días, 35 AuriCoins": "VIP: every 3 days, 35 AuriCoins",
   "Desbloquea el VIP para recibirlas": "Unlock VIP to receive them",
   "¡Cosmético nuevo: {n}!": "New cosmetic: {n}!",
+  "Racha encendida": "Streak lit",
+  "Racha apagada: reclama hoy": "Streak out: claim today",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
