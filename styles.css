@@ -4642,7 +4642,7 @@ html.lite .nt-card,html.lite .nt-dock,html.lite .nt-big,html.lite .nt-bk{transit
   --auri-silk: var(--auri-dk-silk); --auri-silk-deep: var(--auri-dk-deep); --auri-silk-light: var(--auri-dk-light); --auri-silk-track: var(--auri-dk-track);
 }
 /* Fondos de lectura claros explícitos dentro de la app oscura */
-[data-rbg="cream"] .rf, [data-rbg="sepia"] .rf, [data-rbg="paper"] .rf, [data-rbg="sanvalentin"] .rf, [data-rbg="papelrosa"] .rf, [data-rbg="atardecer"] .rf, [data-rbg="acuarela"] .rf, [data-rbg="jardin"] .rf, [data-rbg="otono"] .rf, [data-rbg="oceano"] .rf {
+[data-rbg="cream"] .rf, [data-rbg="sepia"] .rf, [data-rbg="paper"] .rf, [data-rbg="sanvalentin"] .rf, [data-rbg="papelrosa"] .rf, [data-rbg="atardecer"] .rf, [data-rbg="acuarela"] .rf, [data-rbg="jardin"] .rf, [data-rbg="otono"] .rf, [data-rbg="oceano"] .rf, [data-rbg="lavanda"] .rf, [data-rbg="menta"] .rf, [data-rbg="cielo"] .rf, [data-rbg="durazno"] .rf {
   --auri-silk: var(--auri-lt-silk); --auri-silk-deep: var(--auri-lt-deep); --auri-silk-light: var(--auri-lt-light); --auri-silk-track: var(--auri-lt-track);
 }
 
@@ -4692,7 +4692,7 @@ html.lite .nt-card,html.lite .nt-dock,html.lite .nt-big,html.lite .nt-bk{transit
 /* ===== SWEET LOVE: encabezado, separador y cierre de San Valentín ===== */
 .rf,.auri-love-preview,.sep-grid,.sep-prev{--auri-love:#b5657c;--auri-love-light:#d9a0b0;--auri-love-paper:linear-gradient(160deg,#fffafa,#fbeaee);--auri-love-fold:#f1cfd8;--auri-love-edge:#e4b8c4;--auri-love-ink:#8c4a5f;--auri-love-soft:#96596d}
 .rf.night,[data-rbg=night] .rf,[data-rbg=nochealgodon] .rf,[data-rbg=estrellada] .rf,[data-rbg=sanvalentindark] .rf,.auri-love-preview.is-dark,
-.dark:not([data-rbg=cream]):not([data-rbg=sepia]):not([data-rbg=paper]):not([data-rbg=sanvalentin]):not([data-rbg=papelrosa]):not([data-rbg=atardecer]):not([data-rbg=acuarela]):not([data-rbg=jardin]):not([data-rbg=otono]):not([data-rbg=oceano]) .rf,
+.dark:not([data-rbg=cream]):not([data-rbg=sepia]):not([data-rbg=paper]):not([data-rbg=sanvalentin]):not([data-rbg=papelrosa]):not([data-rbg=atardecer]):not([data-rbg=acuarela]):not([data-rbg=jardin]):not([data-rbg=otono]):not([data-rbg=oceano]):not([data-rbg=lavanda]):not([data-rbg=menta]):not([data-rbg=cielo]):not([data-rbg=durazno]) .rf,
 .dark .auri-love-preview,.dark .sep-grid,.dark .sep-prev{--auri-love:#e4a7b8;--auri-love-light:#c98598;--auri-love-paper:linear-gradient(160deg,#2a2229,#211a20);--auri-love-fold:#3a2c35;--auri-love-edge:#5c4350;--auri-love-ink:#f0c9d5;--auri-love-soft:#cfa0af}
 .auri-love-preview{display:block;width:100%;pointer-events:none;user-select:none}
 .auri-love-heart{display:inline-block;position:relative;width:10px;height:9px;flex:none;vertical-align:middle;margin:0 2px}
@@ -4740,7 +4740,7 @@ html.lite .nt-card,html.lite .nt-dock,html.lite .nt-big,html.lite .nt-bk{transit
 /* ===== AURI · FLECHA Y CORAZÓN (rediseño de sep:flecha) ===== */
 .rf,.ac-preview,.sep-grid,.sep-prev{--ac-red:#b83e60;--ac-light:#f5c0d1;--ac-deep:#832645;--ac-gold:#bd8c68}
 .rf.night,[data-rbg=night] .rf,[data-rbg=nochealgodon] .rf,[data-rbg=estrellada] .rf,[data-rbg=sanvalentindark] .rf,.ac-preview.is-dark,
-.dark:not([data-rbg=cream]):not([data-rbg=sepia]):not([data-rbg=paper]):not([data-rbg=sanvalentin]):not([data-rbg=papelrosa]):not([data-rbg=atardecer]):not([data-rbg=acuarela]):not([data-rbg=jardin]):not([data-rbg=otono]):not([data-rbg=oceano]) .rf,
+.dark:not([data-rbg=cream]):not([data-rbg=sepia]):not([data-rbg=paper]):not([data-rbg=sanvalentin]):not([data-rbg=papelrosa]):not([data-rbg=atardecer]):not([data-rbg=acuarela]):not([data-rbg=jardin]):not([data-rbg=otono]):not([data-rbg=oceano]):not([data-rbg=lavanda]):not([data-rbg=menta]):not([data-rbg=cielo]):not([data-rbg=durazno]) .rf,
 .dark .ac-preview,.dark .sep-grid,.dark .sep-prev{--ac-red:#e5a0be;--ac-light:#ffe1ed;--ac-deep:#aa607f;--ac-gold:#cdb69b}
 .ac-separator{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ac-red)}
 .scene-sep.ac-separator{max-width:300px;min-height:64px;margin:1.8em auto}
@@ -4773,7 +4773,7 @@ html.lite .nt-card,html.lite .nt-dock,html.lite .nt-big,html.lite .nt-bk{transit
 .sep-grid,.sep-prev{--pit-paper:hsl(var(--card))}
 .pit-preview{--pit-paper:#fff2f0}
 .rf.night,[data-rbg=night] .rf,[data-rbg=nochealgodon] .rf,[data-rbg=estrellada] .rf,[data-rbg=sanvalentindark] .rf,.pit-preview.is-dark,
-.dark:not([data-rbg=cream]):not([data-rbg=sepia]):not([data-rbg=paper]):not([data-rbg=sanvalentin]):not([data-rbg=papelrosa]):not([data-rbg=atardecer]):not([data-rbg=acuarela]):not([data-rbg=jardin]):not([data-rbg=otono]):not([data-rbg=oceano]) .rf,
+.dark:not([data-rbg=cream]):not([data-rbg=sepia]):not([data-rbg=paper]):not([data-rbg=sanvalentin]):not([data-rbg=papelrosa]):not([data-rbg=atardecer]):not([data-rbg=acuarela]):not([data-rbg=jardin]):not([data-rbg=otono]):not([data-rbg=oceano]):not([data-rbg=lavanda]):not([data-rbg=menta]):not([data-rbg=cielo]):not([data-rbg=durazno]) .rf,
 .dark .pit-preview,.dark .sep-grid,.dark .sep-prev{--pit-metal:#b69aa9;--pit-shine:#f0dce5;--pit-red:#c85b76;--pit-red-shine:#f1bbca;--pit-line:#ad7e94}
 .pit-preview.is-dark,.dark .pit-preview{--pit-paper:#251f30}
 .pit-separator{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--pit-metal)}
@@ -6109,3 +6109,14 @@ html[data-prog=cometa] .rf-bar:not(.pgp) i::after,.rf-bar.pgp[data-k="cometa"] i
 .rbg-opt .rbg-sw .rbgs{position:absolute;z-index:0}
 .rbg-opt:is([data-rbg=estrellada],[data-rbg=atardecer],[data-rbg=acuarela],[data-rbg=jardin],[data-rbg=otono],[data-rbg=oceano]) .rbg-sw{position:relative;isolation:isolate;overflow:hidden;width:44px;height:54px;border-radius:9px}
 .rw-big .rw-bgw:is([data-rbg=estrellada],[data-rbg=atardecer],[data-rbg=acuarela],[data-rbg=jardin],[data-rbg=otono],[data-rbg=oceano]) .rbg-sw{width:70px;height:84px}
+
+/* Pack de colores pasteles */
+[data-rbg=lavanda] .rf,.read-prev[data-rbg=lavanda]{--background:267 45% 94%;--card:267 45% 97%;--border:267 22% 80%;--accent:267 40% 90%;--foreground:265 22% 26%;--muted-foreground:265 14% 40%;--title:#3d3452;--soft:#6b5f85}
+.rbg-opt[data-rbg=lavanda] .rbg-sw{background:#efe9f7}
+[data-rbg=menta] .rf,.read-prev[data-rbg=menta]{--background:140 28% 93%;--card:140 28% 96%;--border:140 18% 75%;--accent:140 25% 88%;--foreground:150 22% 22%;--muted-foreground:150 14% 36%;--title:#2c4337;--soft:#55715f}
+.rbg-opt[data-rbg=menta] .rbg-sw{background:#e6f1ea}
+[data-rbg=cielo] .rf,.read-prev[data-rbg=cielo]{--background:210 38% 93%;--card:210 38% 96%;--border:210 22% 76%;--accent:210 35% 88%;--foreground:212 30% 25%;--muted-foreground:212 18% 40%;--title:#2b3d52;--soft:#587089}
+.rbg-opt[data-rbg=cielo] .rbg-sw{background:#e4edf5}
+[data-rbg=durazno] .rf,.read-prev[data-rbg=durazno]{--background:24 80% 93%;--card:24 80% 96%;--border:22 35% 78%;--accent:24 65% 88%;--foreground:20 30% 26%;--muted-foreground:20 18% 40%;--title:#573a2b;--soft:#85604d}
+.rbg-opt[data-rbg=durazno] .rbg-sw{background:#fbe9dd}
+.sh-pv.rbg-multi{display:flex;gap:6px;align-items:center;justify-content:center}.rbg-multi .rw-bgw .rbg-sw{width:30px;height:30px}

@@ -4208,7 +4208,9 @@ function editorPaperDecor(key) {
 const RBG_PASS = { papelrosa: 'Papel de rosa', nochealgodon: 'Noche de algodón' };
 /** Fondos de lectura de la tienda con dibujo (100 monedas): solo con el objeto en la cuenta */
 const RBG_SHOP = { estrellada: 'Noche estrellada', atardecer: 'Atardecer', acuarela: 'Acuarela', jardin: 'Jardín', otono: 'Otoño', oceano: 'Océano' };
-const RBG_ALL = { ...RBG_PASS, ...RBG_SHOP };
+/** Pack de colores pasteles (se vende junto por 100 monedas) */
+const RBG_PACK = { lavanda: 'Lavanda', menta: 'Menta', cielo: 'Cielo niebla', durazno: 'Durazno' };
+const RBG_ALL = { ...RBG_PASS, ...RBG_SHOP, ...RBG_PACK };
 const rbgKey = () => { const k = cfg('rbg'); return RBG_ALL[k] && !(S.user && hasItem(S.user, 'rbg:' + k)) ? 'auto' : k; };
 /* Dibujos estáticos: uno fijo a la pantalla (los bordes) y otro abajo; el centro queda limpio para leer */
 const RBG_ART = {
@@ -8116,6 +8118,7 @@ function shopCatalog() {                                 // lista de lo que se v
   ['nube', 'punta', 'arcoiris', 'estrellas'].forEach(k => add('hl:' + k, 'lectura', HLS[k], 'Cambia cómo se ve la palabra que marcas al leer', 50, ['hl:' + k], ['hl:' + k], 'Resaltador'));
   add('hl:fluido', 'lectura', HLS.fluido, 'Cambia cómo se ve la palabra que marcas al leer', 100, ['hl:fluido'], ['hl:fluido'], 'Resaltador');
   ['flor', 'rombos', 'ramita', 'sol', 'sakura', 'libro', 'corona', 'taza'].forEach(k => add('sep:' + k, 'lectura', SEPS[k][0], 'Separador de escenas para tus capítulos', 50, ['sep:' + k], ['sep:' + k], 'Separador'));
+  add('pack:pasteles', 'lectura', t('Pack colores pasteles'), 'Cuatro fondos suaves de color para leer: Lavanda, Menta, Cielo niebla y Durazno', 100, Object.keys(RBG_PACK).map(k => 'rbg:' + k), Object.keys(RBG_PACK).map(k => 'rbg:' + k), 'Fondo de lectura');
   Object.keys(RBG_SHOP).forEach(k => add('rbg:' + k, 'lectura', RBG_SHOP[k], 'Un fondo con dibujo para leer tus historias', 100, ['rbg:' + k], ['rbg:' + k], 'Fondo de lectura'));
   ['stars', 'fireflies', 'petals'].forEach(k => add('amb:' + k, 'lectura', AMBS[k][0], 'Una animación suave mientras lees', 150, ['amb:' + k], ['amb:' + k], 'Ambiente de lectura'));
   return l.filter(x => !SHOP_DB || SHOP_DB[x.sku]).map(x => { const d = SHOP_DB && SHOP_DB[x.sku]; if (d) { x.price = d.price; x.offer = d.offer_price && d.offer_price < d.price && (!SHOP_MY || SHOP_MY.includes(x.sku)) ? d.offer_price : 0; } else x.offer = 0; x.cost = x.offer || x.price; return x; });
@@ -8125,6 +8128,7 @@ function shOwned(x) {
   return x.grants.every(k => it.includes(k) || (k.startsWith('cq:') && (u.cq || []).includes(k)) || (k.startsWith('skin:') && (u.skins || []).includes(k.slice(5))) || (k.startsWith('bow:') && (u.bows || []).includes(k.slice(4))));
 }
 function shPrev(x, big) {
+  if (x.prev.length > 1 && x.prev[0].startsWith('rbg:')) return `<span class="sh-pv rbg-multi">${x.prev.map(k => `<span class="rbg-opt rw-bgw" data-rbg="${k.slice(4)}"><i class="rbg-sw"></i></span>`).join('')}</span>`;
   if (big && /^(prog|rib|sep|amb):/.test(x.prev[0])) { const [dk, dv] = x.prev[0].split(':'); return rwDemo(dk, dv); }
   const k = x.prev[0], im = p => COS_IMG[p] ? `<img src="${esc(COS_IMG[p])}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" fetchpriority="low">` : '';
   if (x.prev.length > 1) return `<span class="sh-pv multi">${x.prev.map(im).join('')}</span>`;
