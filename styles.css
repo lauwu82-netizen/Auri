@@ -6155,3 +6155,16 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 /* Fondos con dibujo dentro de la vista previa de Ajustes: se quedan en el cuadro, no llenan la pantalla */
 .read-prev{position:relative;isolation:isolate;overflow:hidden}
 .read-prev .rbgs{position:absolute;z-index:-1}
+
+/* Fondos de lectura de la tienda, usados también en el editor */
+.wf[data-ebg=estrellada]{--background:228 45% 14%;--card:228 40% 18%;--border:228 30% 30%;--accent:228 35% 24%;--foreground:225 40% 92%;--muted-foreground:225 25% 72%;--title:#eef1fb;--soft:#b3bddb;background-color:hsl(var(--background));color:hsl(var(--foreground));isolation:isolate}
+.wf[data-ebg=atardecer]{--background:20 100% 86%;--card:20 80% 92%;--border:345 30% 70%;--accent:15 70% 85%;--foreground:340 30% 22%;--muted-foreground:340 22% 36%;--title:#4a2a37;--soft:#7d4a5c;background-color:hsl(var(--background));color:hsl(var(--foreground));isolation:isolate}
+.wf[data-ebg=acuarela]{--background:30 45% 96%;--card:30 45% 98%;--border:280 15% 80%;--accent:330 40% 94%;--foreground:275 15% 25%;--muted-foreground:275 12% 40%;--title:#41374a;--soft:#6f6280;background-color:hsl(var(--background));color:hsl(var(--foreground));isolation:isolate}
+.wf[data-ebg=jardin]{--background:27 70% 97%;--card:27 70% 98%;--border:340 25% 82%;--accent:340 50% 94%;--foreground:340 20% 26%;--muted-foreground:340 14% 40%;--title:#4a3340;--soft:#7d6070;background-color:hsl(var(--background));color:hsl(var(--foreground));isolation:isolate}
+.wf[data-ebg=otono]{--background:40 62% 91%;--card:40 60% 95%;--border:30 30% 72%;--accent:32 50% 84%;--foreground:28 40% 18%;--muted-foreground:28 25% 33%;--title:#4a3320;--soft:#7a5e44;background-color:hsl(var(--background));color:hsl(var(--foreground));isolation:isolate}
+.wf[data-ebg=oceano]{--background:190 50% 91%;--card:190 50% 95%;--border:192 30% 68%;--accent:192 45% 82%;--foreground:195 55% 17%;--muted-foreground:195 35% 30%;--title:#173b46;--soft:#3f6a76;background-color:hsl(var(--background));color:hsl(var(--foreground));isolation:isolate}
+.wf[data-ebg=lavanda]{--background:267 45% 94%;--card:267 45% 97%;--border:267 22% 80%;--accent:267 40% 90%;--foreground:265 22% 26%;--muted-foreground:265 14% 40%;--title:#3d3452;--soft:#6b5f85;background-color:hsl(var(--background));color:hsl(var(--foreground));isolation:isolate}
+.wf[data-ebg=menta]{--background:140 28% 93%;--card:140 28% 96%;--border:140 18% 75%;--accent:140 25% 88%;--foreground:150 22% 22%;--muted-foreground:150 14% 36%;--title:#2c4337;--soft:#55715f;background-color:hsl(var(--background));color:hsl(var(--foreground));isolation:isolate}
+.wf[data-ebg=cielo]{--background:210 38% 93%;--card:210 38% 96%;--border:210 22% 76%;--accent:210 35% 88%;--foreground:212 30% 25%;--muted-foreground:212 18% 40%;--title:#2b3d52;--soft:#587089;background-color:hsl(var(--background));color:hsl(var(--foreground));isolation:isolate}
+.wf[data-ebg=durazno]{--background:24 80% 93%;--card:24 80% 96%;--border:22 35% 78%;--accent:24 65% 88%;--foreground:20 30% 26%;--muted-foreground:20 18% 40%;--title:#573a2b;--soft:#85604d;background-color:hsl(var(--background));color:hsl(var(--foreground));isolation:isolate}
+.wf>.rbgs{position:fixed;z-index:-1}
