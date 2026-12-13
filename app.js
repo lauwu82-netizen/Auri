@@ -8159,14 +8159,14 @@ function spritesView() {
   <div class="sh-cgrid">${em.map(e => { const own = it.includes('sprite:' + e.key); return `<div class="sh-cos${own ? ' own' : ''}"><span class="sh-pv ico">${vnSil(e.key)}</span><span class="sh-cn">${esc(t(e.name))}</span>${vnTag(e)}<span class="sh-pr">${own ? t('Tuyo') : t('Sin desbloquear')}</span></div>`; }).join('')}</div></main>`;
 }
 /* ---- Sorpresa de cumpleaños: Auri grande bailando, mensajes, carta que se abre y fotos (a pantalla completa) ---- */
-const CUMPLE_IMGS = [];                       // enlaces de las imágenes del regalo (se llenan cuando Daniela las pase)
-const CUMPLE_USER = null;                     // usuario al que se le muestra solo el día del cumpleaños (se define luego)
+const CUMPLE_IMGS = ['cumple/1.webp', 'cumple/2.webp'];   // imágenes del regalo, en este orden
 const CUMPLE_LINES = ['Hoy es 15 de diciembre', 'Feliz cum, rojinas', 'Gracias por ser una amistad tan importante para mi, att: tu puta', 'Te tengo un regalo, disfrutalo', 'Son varias imagenes'];
 const CUMPLE_END = 'te qiero mucho';
 let CUMPLE_T = [];
-function cumpleClose() { CUMPLE_T.forEach(clearTimeout); CUMPLE_T = []; const o = document.getElementById('cumple'); if (o) o.remove(); document.body.classList.remove('cumple-on'); }
-function cumpleOpen() {
-  cumpleClose();
+let CUMPLE_DONE = null;                       // se llama una vez cuando la animación termina o se cierra (para marcar la sorpresa como vista)
+function cumpleClose() { CUMPLE_T.forEach(clearTimeout); CUMPLE_T = []; const o = document.getElementById('cumple'); if (o) o.remove(); document.body.classList.remove('cumple-on'); const f = CUMPLE_DONE; CUMPLE_DONE = null; if (f) f(); }
+function cumpleOpen(onDone) {
+  cumpleClose(); CUMPLE_DONE = typeof onDone === 'function' ? onDone : null;
   const closed = mascot('cum-auri-svg').replace(/<ellipse cx="91"[^>]*\/><ellipse cx="149"[^>]*\/>\s*<circle cx="93"[^>]*\/><circle cx="151"[^>]*\/>/, '<path d="M82 112q9 9 18 0M140 112q9 9 18 0" fill="none" stroke="#49365b" stroke-width="4" stroke-linecap="round"/>');
   const o = document.createElement('div'); o.id = 'cumple'; o.className = 'cumple'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', t('Sorpresa de cumpleaños'));
   const conf = Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 29) % 100}%;animation-delay:${((i * 7) % 20) / 10}s;animation-duration:${3 + (i % 5) * .5}s;--c:${['#f08aa0', '#ffd27a', '#b79cff', '#8fd3ff', '#ffb3c9'][i % 5]}"></i>`).join('');
@@ -8180,6 +8180,7 @@ function cumpleOpen() {
   const later = (f, ms) => CUMPLE_T.push(setTimeout(f, ms));
   const say = txt => { bub.classList.remove('in'); void bub.offsetWidth; bub.textContent = txt; bub.classList.add('in'); };
   const imgs = CUMPLE_IMGS.length ? CUMPLE_IMGS : [null];
+  imgs.forEach(u => { if (u) new Image().src = u; });                         // se descargan mientras Auri habla
   const showPic = () => {
     const pic = $('.cum-pic'), cap = $('.cum-cap'), k = st.g;
     pic.classList.remove('in'); void pic.offsetWidth;
@@ -9364,3 +9365,16 @@ document.addEventListener('mousedown', e => { if (e.target.closest && e.target.c
 /* altura de la barra superior, para que las vistas previas fijas queden justo debajo */
 (function tbh() { const f = () => { const b = document.querySelector('.topbar'); if (b) document.documentElement.style.setProperty('--tbh', Math.round(b.getBoundingClientRect().height) + 'px'); };
   setInterval(f, 1500); window.addEventListener('resize', f); window.addEventListener('hashchange', () => setTimeout(f, 200)); setTimeout(f, 300); })();
+
+/* ---- Sorpresas pendientes (cumpleaños): el servidor dice si hay una para esta cuenta y hoy ---- */
+let SURP_UID = '';
+async function surpriseCheck() {
+  const ses = sbSes(); if (!ses || isGuest() || SURP_UID === ses.uid || document.getElementById('cumple')) return;
+  SURP_UID = ses.uid;
+  try {
+    const r = await sbApi('/rest/v1/rpc/surprise_peek', { method: 'POST', body: {} });
+    const k = r.ok && r.data && r.data.kind;
+    if (k === 'cumple') cumpleOpen(() => sbApi('/rest/v1/rpc/surprise_done', { method: 'POST', body: { p_kind: 'cumple' } }).catch(() => {}));
+  } catch (e) { SURP_UID = ''; }
+}
+setTimeout(surpriseCheck, 3500); window.addEventListener('hashchange', () => setTimeout(surpriseCheck, 600));
