@@ -4352,8 +4352,8 @@ const ribPrev = k => k === 'lacitocarta' ? `<span class="auri-ribbon-preview">${
 const ambOK = k => !AMBS[k] ? false : AMBS[k][1] === 'free' || (AMBS[k][1] === 'founder' ? isOwner() || !!(getUsers()[S.user] || {}).frameTop : isStaff(S.user) || hasItem(S.user, 'amb:' + k));
 const ambKey = () => ambOK(cfg('amb')) ? cfg('amb') : 'off';
 const STAR_POS = [[12, 17, 1.0], [83, 24, 0.6], [26, 63, 0.3], [78, 79, 0.9]];   // estrellas fijas: x%, y%, tamaño
-function ambHTML(s) {
-  const k = ambKey(); if (k === 'off' || !s || s.mode === 'chat') return '';
+function ambHTML(s, force) {
+  const k = force || ambKey(); if (k === 'off' || (!force && (!s || s.mode === 'chat'))) return '';
   const D = { rain: [2.6, 2.4], snow: [90, 60], fog: [60, 40], fireflies: [6, 5], petals: [55, 35], stardust: [55, 35], hearts: [42, 26] }[k] || [0, 0];   // [mínimo, variación] en segundos: todo va lento y calmado para no distraer
   const r = (i, m) => { const x = Math.sin(i * 12.9898 + m * 78.233) * 43758.5453; return x - Math.floor(x); };
   let h = '';
@@ -8110,6 +8110,7 @@ function shOwned(x) {
   return x.grants.every(k => it.includes(k) || (k.startsWith('cq:') && (u.cq || []).includes(k)) || (k.startsWith('skin:') && (u.skins || []).includes(k.slice(5))) || (k.startsWith('bow:') && (u.bows || []).includes(k.slice(4))));
 }
 function shPrev(x, big) {
+  if (big && /^(prog|rib|sep|amb):/.test(x.prev[0])) { const [dk, dv] = x.prev[0].split(':'); return rwDemo(dk, dv); }
   const k = x.prev[0], im = p => COS_IMG[p] ? `<img src="${esc(COS_IMG[p])}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" fetchpriority="low">` : '';
   if (x.prev.length > 1) return `<span class="sh-pv multi">${x.prev.map(im).join('')}</span>`;
   if (COS_IMG[k]) return `<span class="sh-pv">${im(k)}</span>`;
@@ -8205,6 +8206,23 @@ function cumpleOpen() {
   later(next, 1800);                                                           // la primera frase sale sola
 }
 
+/* ---- Demostración: dónde se usa cada cosmético de lectura (para quien entra por primera vez) ---- */
+const RW_DK = { pb: 'prog', bm: 'rib', sep: 'sep', amb: 'amb' };
+function rwDemo(kind, key) {
+  const ln = '<span class="rd-l"></span><span class="rd-l"></span><span class="rd-l s"></span>', cap = { prog: 'Así se ve la barra de arriba mientras lees', rib: 'Así se ve en la portada de tus libros', sep: 'Así se ve entre escenas, dentro del capítulo', amb: 'Así se ve detrás del texto mientras lees' }[kind];
+  let body = '', attr = '';
+  if (kind === 'prog') { attr = ` data-prog="${esc(key)}"`; body = `<div class="rf-bar"><i></i></div><div class="rd-txt">${ln}${ln}</div>`; }
+  else if (kind === 'rib') { attr = ` data-rib="${esc(key)}"`; body = `<div class="cover c1 rd-cover"><span class="bm-rib"></span></div>`; }
+  else if (kind === 'sep') body = `<div class="rd-txt">${ln}</div>${sepHTML('scene-sep', key)}<div class="rd-txt">${ln}</div>`;
+  else if (kind === 'amb') body = `${ambHTML(null, key)}<div class="rd-txt">${ln}${ln}</div>`;
+  return `<div class="rw-demo rd-${kind}"${attr}><div class="rd-screen" role="img" aria-label="${esc(t(cap))}">${body}</div><p>${esc(t(cap))}</p></div>`;
+}
+function rwDemoCat(cat) {
+  const kind = RW_DK[cat]; if (!kind) return '';
+  const key = kind === 'prog' ? progKey() : kind === 'rib' ? ribKey() : kind === 'sep' ? sepKey() : (ambKey() === 'off' ? 'rain' : ambKey());
+  return rwDemo(kind, key);
+}
+
 /* ---- Lectura y escritura: todo lo que cambia cómo lees y cómo escribes (por ahora solo lo gratis; lo exclusivo y de pase vive en sus sitios) ---- */
 const RW_ART = { bg: '<i class="p"></i><i class="l" style="top:22px"></i><i class="l" style="top:34px"></i><i class="l" style="top:46px;width:30px"></i>', sep: '<i class="a"></i><i class="b"></i>', bm: '<i class="a"></i><i class="b"></i>', hl: '<i class="a"></i><i class="b"></i><i class="c"></i>', pb: '<i class="a"></i><i class="b"></i>', amb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', fb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ed: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ch: '<i class="a"></i><i class="b"></i><i class="c"></i>', nt: '<i class="a"></i><i class="b"></i>', cv: '<i class="a"></i><i class="b"></i>' };
 const RW_SIDES = { lectura: ['Lectura', 'Cambia cómo lees', [['sep', 'Separadores'], ['bg', 'Fondos de lectura'], ['amb', 'Ambientes'], ['bm', 'Marcapáginas'], ['hl', 'Resaltadores'], ['pb', 'Barras de progreso']]], escritura: ['Escritura', 'Herramientas y decoración para escribir', [['fb', 'Barras de formato'], ['ed', 'Fondos del editor'], ['ch', 'Skins de capítulos'], ['nt', 'Tarjetas de notas'], ['cv', 'Marcos de portada']]] };
@@ -8233,6 +8251,7 @@ function rwView(side, cat) {
   if (cat && sd[2].some(x => x[0] === cat)) {
     shopWallet(); shopDb(); const c = sd[2].find(x => x[0] === cat), items = rwItems(cat), sale = rwShop(cat), bal = shopBal();
     return `<main class="page shop">${back}${nav}<div class="section-head shop-head"><div><h1>${t(c[1])}</h1><p>${t(sd[0])}</p></div></div>
+    ${rwDemoCat(cat)}
     ${sale.length ? `<p class="helper">${t('Tienes')} <b>${fmtN(bal.coins)}</b> <i class="coin sm" aria-hidden="true"></i></p><div class="sh-cgrid rw-sale">${sale.map(shCard).join('')}</div>` : ''}
     ${items.length ? `<div class="set-col"><span>${t('Tus opciones')}</span><div class="rbg-grid rw-grid">${items.join('')}</div></div><p class="helper buy-note">${t('Más cosméticos llegarán pronto.')}</p>` : `<div class="panel sh-empty rw-soon"><span class="rw-sa">${rwArt(cat)}</span><span>${t('Aquí pronto habrá cosméticos nuevos.')}</span></div>`}
     <a class="button ghost sm rw-set" href="#/settings/${side === 'lectura' ? 'lectura' : 'escritura'}">${t('Abrir ajustes')}</a></main>`;

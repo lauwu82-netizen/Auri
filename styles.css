@@ -6061,3 +6061,20 @@ html[data-accent="rosa"] .pv-pill{--pb:#FF9E3D}html[data-accent="azul"] .pv-pill
 .pg-prev .rf-bar{position:relative!important;left:auto!important;top:auto!important;right:auto!important;width:100%;display:block}
 .pg-prev .rf-bar i{display:block;height:100%}
 .rbg-opt .pg-prev{width:76px;margin:10px 0}
+
+/* ---- Demostración de cosméticos de lectura ---- */
+.rw-demo{margin:4px 0 16px}
+.rw-demo p{margin:8px 2px 0;font-size:13px;color:hsl(var(--muted-foreground));text-align:center}
+.rd-screen{position:relative;height:150px;border-radius:16px;background:#fbf4ea;border:1px solid hsl(var(--border));overflow:hidden;padding:20px 22px;display:flex;flex-direction:column;justify-content:center;isolation:isolate}
+.rd-txt{position:relative;z-index:1}
+.rd-l{display:block;height:7px;border-radius:4px;background:rgba(80,55,60,.17);margin:9px 0}.rd-l.s{width:55%}
+.rd-prog .rf-bar{position:absolute!important;left:0!important;right:0!important;top:0!important;width:auto}
+.rd-prog .rf-bar i{width:4%;animation:rdBar 6s ease-in-out infinite}
+@keyframes rdBar{0%{width:4%}80%{width:96%}100%{width:96%}}
+.rd-rib .rd-screen{align-items:center}
+.rd-cover{width:92px;height:128px;position:relative;margin:0}
+.rd-sep .scene-sep{margin:2px auto;width:100%;color:hsl(var(--primary))}
+.rd-amb .amb{position:absolute;inset:0;z-index:0}
+.rd-amb .amb i{animation-duration:calc(var(--d)/6)}
+.sh-sheet .rw-demo{margin:0}
+@media (prefers-reduced-motion:reduce){.rd-prog .rf-bar i{animation:none;width:60%}.rd-amb .amb i{animation:none}}
