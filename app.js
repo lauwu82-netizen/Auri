@@ -8377,24 +8377,27 @@ const drIcon = () => DR && DR.next_kind === 'xp' ? XP_I : gemI('p');
 const drKind = () => DR && DR.next_kind === 'xp' ? t('10 XP para tu pase') : t('¼ de gema morada');   // un día gema y al siguiente XP
 function drCard() {
   if (!DR) return DR_ERR ? `<p class="helper">${t('No se pudieron cargar.')} ${esc(DR_ERR)}</p>` : `<p class="helper">${t('Cargando…')}</p>`;
-  const n = DR.streak || 0, a = 10 - (n % 10), b = 15 - (n % 15);
+  const n = DR.streak || 0, a = 10 - (n % 10), b = 15 - (n % 15), c = 25 - (n % 25), v = 3 - (n % 3);
   const bar = (done, tot) => `<span class="st-bar"><i style="width:${Math.round(100 * done / tot)}%"></i></span>`;
   const hero = `<section class="panel st-hero"><div class="st-num"><b>${n}</b><span>${t(n === 1 ? 'día de racha' : 'días de racha')}</span></div><p class="helper">${t('Si te saltas un día, la racha vuelve a empezar.')}</p>
     <div class="st-goal">${gemI('p')}<div><div class="st-row"><strong>${t('A los 10 días: 3 gemas moradas')}</strong><small>${t('faltan {a}', { a })}</small></div>${bar(10 - a, 10)}</div></div>
-    <div class="st-goal"><i class="st-spr" aria-hidden="true"></i><div><div class="st-row"><strong>${t('A los 15 días: un sprite al azar')}</strong><small>${t('faltan {b}', { b })}</small></div>${bar(15 - b, 15)}</div></div></section>`;
+    <div class="st-goal"><i class="st-spr" aria-hidden="true"></i><div><div class="st-row"><strong>${t('A los 15 días: un sprite al azar')}</strong><small>${t('faltan {b}', { b })}</small></div>${bar(15 - b, 15)}</div></div>
+    <div class="st-goal"><i class="st-spr" aria-hidden="true"></i><div><div class="st-row"><strong>${t('A los 25 días: un cosmético de lectura al azar')}</strong><small>${t('faltan {b}', { b: c })}</small></div>${bar(25 - c, 25)}</div></div>
+    ${DR.vip ? `<div class="st-goal"><i class="coin sm" aria-hidden="true"></i><div><div class="st-row"><strong>${t('VIP: cada 3 días, 35 AuriCoins')}</strong><small>${t('faltan {b}', { b: v })}</small></div>${bar(3 - v, 3)}</div></div>` : `<a class="st-goal" href="#/shop/vip"><i class="coin sm" aria-hidden="true"></i><div><div class="st-row"><strong>${t('VIP: cada 3 días, 35 AuriCoins')}</strong></div><small class="helper">${t('Desbloquea el VIP para recibirlas')}</small></div></a>`}</section>`;
   const claimed = `<small class="helper">${t('Ya la reclamaste. Vuelve mañana.')}</small>`;
   const free = `<div class="dr-box"><b>${t('Recompensa diaria')}</b><div class="dr-ic">${drIcon()}</div><span class="dr-rw">${DR.free_ready ? drKind() : t('Mañana: {x}', { x: drKind() })}</span>${DR.free_ready ? `<button type="button" class="button sm dr-btn" data-act="dr-claim" data-id="free">${drIcon()}${t('Reclamar')}</button>` : claimed}</div>`;
   const prem = DR.vip ? `<div class="dr-box prem"><b>${t('Recompensa diaria premium')}</b><div class="dr-ic">${gemI()}${gemI()}</div><span class="dr-rw">${t('2 AuriGems cian')}</span>${DR.prem_ready ? `<button type="button" class="button sm dr-btn" data-act="dr-claim" data-id="prem">${gemI()}${t('Reclamar')}</button>` : claimed}</div>`
     : `<a class="dr-box prem lock" href="#/shop/vip"><b>${DR_LOCK} ${t('Recompensa diaria premium')}</b><div class="dr-ic">${gemI()}${gemI()}</div><span class="dr-rw">${t('2 AuriGems cian al día')}</span><small class="helper">${t('Desbloquea el VIP para recibir esta recompensa')}</small></a>`;
   return `${hero}<div class="dr-grid">${free}${prem}</div>`;
 }
+const skinName = k => { const [p, v] = String(k).split(':'); return t(p === 'rbg' ? RBG_ALL[v] : p === 'rib' ? RIBS[v] : p === 'prog' ? PROGS[v] : p === 'hl' ? HLS[v] : p === 'sep' ? (SEPS[v] || [v])[0] : p === 'amb' ? (AMBS[v] || [v])[0] : v) || k; };
 async function drClaim(prem) {
   const r = await sbApi('/rest/v1/rpc/daily_claim', { method: 'POST', body: { p_premium: !!prem } });
   if (!r.ok || !r.data || !r.data.ok) { toast((r.data && (r.data.message || r.data.error)) || t('No se pudo reclamar. Inténtalo de nuevo.')); return; }
   const d = r.data, bits = [];
   if (d.premium) bits.push(t('+2 AuriGems cian'));
-  else { if (d.purple_q) bits.push('+' + qFmt(d.purple_q) + ' ' + t('gemas moradas')); if (d.xp) bits.push('+' + d.xp + ' XP'); if (d.sprite) bits.push(t('¡Y un sprite nuevo!')); }
-  toast(bits.join(' · ')); try { await msAll(true); await walletLoad(); } catch (e) { /* se actualiza luego */ } KEEP = true; render();
+  else { if (d.skin) bits.push(t('¡Cosmético nuevo: {n}!', { n: skinName(d.skin) })); if (d.coins) bits.push('+' + d.coins + ' AuriCoins'); if (d.purple_q) bits.push('+' + qFmt(d.purple_q) + ' ' + t('gemas moradas')); if (d.xp) bits.push('+' + d.xp + ' XP'); if (d.sprite) bits.push(t('¡Y un sprite nuevo!')); }
+  toast(bits.join(' · ')); try { await msAll(true); await walletLoad(); if (d.skin) await passRefresh(); } catch (e) { /* se actualiza luego */ } KEEP = true; render();
 }
 function missionsTab() {
   const st = MS[MS.track], dr = drCard(); if (!st) return `${dr}<p class="helper">${t('Cargando tus misiones…')}</p>`;

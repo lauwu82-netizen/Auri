@@ -6120,3 +6120,4 @@ html[data-prog=cometa] .rf-bar:not(.pgp) i::after,.rf-bar.pgp[data-k="cometa"] i
 [data-rbg=durazno] .rf,.read-prev[data-rbg=durazno]{--background:24 80% 93%;--card:24 80% 96%;--border:22 35% 78%;--accent:24 65% 88%;--foreground:20 30% 26%;--muted-foreground:20 18% 40%;--title:#573a2b;--soft:#85604d}
 .rbg-opt[data-rbg=durazno] .rbg-sw{background:#fbe9dd}
 .sh-pv.rbg-multi{display:flex;gap:6px;align-items:center;justify-content:center}.rbg-multi .rw-bgw .rbg-sw{width:30px;height:30px}
+a.st-goal{color:inherit;text-decoration:none}
