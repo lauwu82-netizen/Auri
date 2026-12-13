@@ -5984,3 +5984,40 @@ html[data-accent="rosa"] .pv-pill{--pb:#FF9E3D}html[data-accent="azul"] .pv-pill
 .a-amb i.a{left:50%;top:14px;width:58px;height:24px;margin-left:-29px;border-radius:14px;background:hsl(var(--foreground)/.2)}
 .a-amb i.b,.a-amb i.c,.a-amb i.d{width:3px;height:14px;border-radius:2px;background:hsl(var(--primary)/.7);transform:rotate(14deg)}
 .a-amb i.b{left:36%;top:48px}.a-amb i.c{left:49%;top:56px}.a-amb i.d{left:62%;top:46px}
+
+/* ---- Sorpresa de cumpleaños ---- */
+.cumple{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#ffe4ef,#e6d6ff 60%,#cdbbf5);animation:cumIn .6s ease both;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+@keyframes cumIn{from{opacity:0}to{opacity:1}}
+.cum-x{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.7);color:#5b3c86;font-size:26px;line-height:1;z-index:3}
+.cum-stage{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;padding:0 22px;position:relative;z-index:2}
+.cum-auri{width:min(62vw,260px);transform-origin:50% 90%;animation:cumPop .9s cubic-bezier(.2,1.4,.4,1) both,cumSway 2.6s ease-in-out .9s infinite;transition:width .6s,margin .6s}
+.cum-auri svg{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 18px rgba(80,40,130,.25))}
+@keyframes cumPop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes cumSway{0%,100%{transform:translateX(-14px) rotate(-7deg)}50%{transform:translateX(14px) rotate(7deg)}}
+.cumple.cum-small .cum-auri{width:min(30vw,120px);margin-bottom:6px}
+.cum-bubble{min-height:3.4em;max-width:320px;margin:0;padding:14px 18px;border-radius:22px;background:#fff;color:#4a3466;font:600 18px/1.35 var(--sans,system-ui);text-align:center;box-shadow:0 8px 22px rgba(90,50,140,.18);opacity:0;position:relative}
+.cum-bubble:empty{visibility:hidden}
+.cum-bubble::before{content:"";position:absolute;left:50%;top:-8px;width:16px;height:16px;margin-left:-8px;background:#fff;transform:rotate(45deg);border-radius:3px}
+.cum-bubble.in{animation:cumBub .5s ease both}
+@keyframes cumBub{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+.cum-bubble.big{font-size:28px;max-width:340px}
+.cum-tap{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#7b5ea8;font-size:13px;opacity:0;transition:opacity .4s;margin:0}
+.cum-tap.on{opacity:.8}
+.cum-conf{position:absolute;inset:0;pointer-events:none;z-index:1}
+.cum-conf i{position:absolute;top:-16px;width:8px;height:14px;border-radius:2px;background:var(--c);animation:cumFall linear forwards}
+@keyframes cumFall{to{transform:translateY(110vh) rotate(540deg)}}
+.cum-env{position:relative;width:230px;height:150px;opacity:0;transform:translateY(30px) scale(.9);transition:all .7s}
+.cum-env.in{opacity:1;transform:none}
+.cum-back,.cum-front,.cum-flap{position:absolute;left:0;right:0;bottom:0}
+.cum-back{height:150px;background:#e9a9c0;border-radius:10px}
+.cum-front{height:150px;background:linear-gradient(135deg,#f6c3d4 50%,transparent 50%) left/50% 100% no-repeat,linear-gradient(225deg,#f6c3d4 50%,transparent 50%) right/50% 100% no-repeat,linear-gradient(0deg,#f9d0de 55%,transparent 55%);border-radius:10px;z-index:3}
+.cum-flap{top:0;bottom:auto;height:80px;background:#f1b1c8;transform-origin:50% 0;clip-path:polygon(0 0,100% 0,50% 100%);z-index:4;transition:transform .8s ease .1s,z-index 0s .4s}
+.cum-env.open .cum-flap{transform:rotateX(180deg);z-index:1}
+.cum-card{position:absolute;left:14px;right:14px;bottom:10px;height:120px;background:#fffaf2;border-radius:8px;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform 1s ease,height 1s}
+.cum-env.out .cum-card{transform:translateY(-120px) scale(1.12);z-index:5}
+.cum-gal{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.cum-pic{width:min(86vw,360px);max-height:60vh;min-height:220px;background:#fffaf2;border-radius:14px;padding:10px;box-shadow:0 12px 28px rgba(90,50,140,.25);display:flex;align-items:center;justify-content:center;color:#7b5ea8;opacity:0}
+.cum-pic.in{animation:cumBub .6s ease both}
+.cum-pic img{max-width:100%;max-height:56vh;border-radius:8px;display:block}
+.cum-cap{margin:0;color:#7b5ea8;font-size:13px}
+@media (prefers-reduced-motion:reduce){.cum-auri{animation:cumPop .01s both}.cum-conf{display:none}}

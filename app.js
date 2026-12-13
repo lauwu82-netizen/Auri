@@ -7079,6 +7079,7 @@ function render() {
   else if (a === 'login' || a === 'register') app.innerHTML = authView(a);
   else if (isGuest() && ['write', 'stats', 'moderation', 'strike', 'messages', 'gift'].includes(a)) app.innerHTML = shell(a === 'write' ? '/write' : '', guestWall(a === 'write' ? 'escribir historias' : a === 'stats' ? 'ver estadísticas' : a === 'messages' ? 'enviar mensajes' : 'entrar aquí'));
   else if (a === 'signup') app.innerHTML = signupView();
+  else if (a === 'cumple') { app.innerHTML = shell('', `<main class="page"><p class="helper">${t('Sorpresa de cumpleaños')}</p><button type="button" class="button" id="cum-go">${t('Ver de nuevo')}</button></main>`); if (isOwner()) { setTimeout(cumpleOpen, 200); document.getElementById('cum-go').onclick = cumpleOpen; } }
   else if (a === 'vnr') app.innerHTML = vnrView(b, c);
   else if (a === 'vnmap') app.innerHTML = vnMapView(b);
   else if (a === 'vngal') app.innerHTML = vnGalView();
@@ -8137,6 +8138,54 @@ function spritesView() {
   <div class="section-head sh-sec"><div><h2>${t('Todas las emociones')}</h2></div></div>
   <div class="sh-cgrid">${em.map(e => { const own = it.includes('sprite:' + e.key); return `<div class="sh-cos${own ? ' own' : ''}"><span class="sh-pv ico">${vnSil(e.key)}</span><span class="sh-cn">${esc(t(e.name))}</span>${vnTag(e)}<span class="sh-pr">${own ? t('Tuyo') : t('Sin desbloquear')}</span></div>`; }).join('')}</div></main>`;
 }
+/* ---- Sorpresa de cumpleaños: Auri grande bailando, mensajes, carta que se abre y fotos (a pantalla completa) ---- */
+const CUMPLE_IMGS = [];                       // enlaces de las imágenes del regalo (se llenan cuando Daniela las pase)
+const CUMPLE_USER = null;                     // usuario al que se le muestra solo el día del cumpleaños (se define luego)
+const CUMPLE_LINES = ['Hoy es 15 de diciembre', 'Feliz cum, rojinas', 'Gracias por ser una amistad tan importante para mi, att: tu puta', 'Te tengo un regalo, disfrutalo', 'Son varias imagenes'];
+const CUMPLE_END = 'te qiero mucho';
+let CUMPLE_T = [];
+function cumpleClose() { CUMPLE_T.forEach(clearTimeout); CUMPLE_T = []; const o = document.getElementById('cumple'); if (o) o.remove(); document.body.classList.remove('cumple-on'); }
+function cumpleOpen() {
+  cumpleClose();
+  const closed = mascot('cum-auri-svg').replace(/<ellipse cx="91"[^>]*\/><ellipse cx="149"[^>]*\/>\s*<circle cx="93"[^>]*\/><circle cx="151"[^>]*\/>/, '<path d="M82 112q9 9 18 0M140 112q9 9 18 0" fill="none" stroke="#49365b" stroke-width="4" stroke-linecap="round"/>');
+  const o = document.createElement('div'); o.id = 'cumple'; o.className = 'cumple'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', t('Sorpresa de cumpleaños'));
+  const conf = Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 29) % 100}%;animation-delay:${((i * 7) % 20) / 10}s;animation-duration:${3 + (i % 5) * .5}s;--c:${['#f08aa0', '#ffd27a', '#b79cff', '#8fd3ff', '#ffb3c9'][i % 5]}"></i>`).join('');
+  o.innerHTML = `<button type="button" class="cum-x" aria-label="${esc(t('Cerrar'))}">&times;</button><div class="cum-conf" aria-hidden="true"></div>
+  <div class="cum-stage"><div class="cum-auri">${closed}</div><p class="cum-bubble" aria-live="polite"></p>
+  <div class="cum-env" hidden><div class="cum-card"></div><div class="cum-back"></div><div class="cum-flap"></div><div class="cum-front"></div></div>
+  <div class="cum-gal" hidden><div class="cum-pic"></div><p class="cum-cap"></p></div></div><p class="cum-tap">${esc(t('Toca para seguir'))}</p>`;
+  document.body.appendChild(o); document.body.classList.add('cumple-on');
+  const $ = q => o.querySelector(q), bub = $('.cum-bubble'), st = { i: 0, phase: 'lines', g: 0 }, confEl = $('.cum-conf');
+  const confetti = () => { confEl.innerHTML = conf; CUMPLE_T.push(setTimeout(() => { confEl.innerHTML = ''; }, 7000)); };
+  const later = (f, ms) => CUMPLE_T.push(setTimeout(f, ms));
+  const say = txt => { bub.classList.remove('in'); void bub.offsetWidth; bub.textContent = txt; bub.classList.add('in'); };
+  const imgs = CUMPLE_IMGS.length ? CUMPLE_IMGS : [null];
+  const showPic = () => {
+    const pic = $('.cum-pic'), cap = $('.cum-cap'), k = st.g;
+    pic.classList.remove('in'); void pic.offsetWidth;
+    pic.innerHTML = imgs[k] ? `<img src="${esc(imgs[k])}" alt="">` : `<span>${esc(t('Aquí irán las imágenes del regalo'))}</span>`;
+    pic.classList.add('in'); cap.textContent = imgs.length > 1 ? `${k + 1} / ${imgs.length}` : '';
+  };
+  const letter = () => {
+    st.phase = 'letter'; bub.textContent = ''; bub.classList.remove('in'); o.classList.add('cum-small');
+    const env = $('.cum-env'); env.hidden = false; void env.offsetWidth; env.classList.add('in');
+    later(() => env.classList.add('open'), 900);
+    later(() => { env.classList.add('out'); }, 2000);
+    later(() => { st.phase = 'gal'; env.hidden = true; $('.cum-gal').hidden = false; showPic(); confetti(); }, 3300);
+  };
+  const next = () => {
+    if (st.phase === 'lines') {
+      if (st.i < CUMPLE_LINES.length) { say(CUMPLE_LINES[st.i++]); $('.cum-tap').classList.add('on'); if (st.i === 1) confetti(); }
+      else letter();
+    } else if (st.phase === 'gal') {
+      if (st.g < imgs.length - 1) { st.g++; showPic(); }
+      else { st.phase = 'end'; $('.cum-gal').hidden = true; o.classList.remove('cum-small'); say(CUMPLE_END); bub.classList.add('big'); confetti(); }
+    } else if (st.phase === 'end') cumpleClose();
+  };
+  o.addEventListener('click', e => { if (e.target.closest('.cum-x')) return cumpleClose(); next(); });
+  later(next, 1800);                                                           // la primera frase sale sola
+}
+
 /* ---- Lectura y escritura: todo lo que cambia cómo lees y cómo escribes (por ahora solo lo gratis; lo exclusivo y de pase vive en sus sitios) ---- */
 const RW_ART = { bg: '<i class="p"></i><i class="l" style="top:22px"></i><i class="l" style="top:34px"></i><i class="l" style="top:46px;width:30px"></i>', sep: '<i class="a"></i><i class="b"></i>', bm: '<i class="a"></i><i class="b"></i>', hl: '<i class="a"></i><i class="b"></i><i class="c"></i>', pb: '<i class="a"></i><i class="b"></i>', amb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', fb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ed: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ch: '<i class="a"></i><i class="b"></i><i class="c"></i>', nt: '<i class="a"></i><i class="b"></i>', cv: '<i class="a"></i><i class="b"></i>' };
 const RW_SIDES = { lectura: ['Lectura', 'Cambia cómo lees', [['sep', 'Separadores'], ['bg', 'Fondos de lectura'], ['amb', 'Ambientes'], ['bm', 'Marcapáginas'], ['hl', 'Resaltadores'], ['pb', 'Barras de progreso']]], escritura: ['Escritura', 'Herramientas y decoración para escribir', [['fb', 'Barras de formato'], ['ed', 'Fondos del editor'], ['ch', 'Skins de capítulos'], ['nt', 'Tarjetas de notas'], ['cv', 'Marcos de portada']]] };
