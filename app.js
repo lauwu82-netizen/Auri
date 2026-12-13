@@ -115,7 +115,8 @@ function loadFont(k) {                                  // carga la fuente solo 
 }
 /* Formato dentro del texto: **negrita** y *cursiva* (se escribe con los botones A del editor) */
 const fmtText = h => String(h).replace(/\*\*([^\s*](?:[^*\n]*?[^\s*])?)\*\*/g, '<strong>$1</strong>').replace(/\*([^\s*](?:[^*\n]*?[^\s*])?)\*/g, '<em>$1</em>');
-const RIBS = { classic: 'Clásica', seda: 'Cinta de seda', corazon: 'Corazón colgante', lacitocarta: 'Lacito de carta', hilodorado: 'Hilo dorado', doblecinta: 'Doble cinta', lazo: 'Lazo', pastel: 'Degradado pastel', pinza: 'Pinza' }, PROGS = { classic: 'Clásica', corazon: 'Corazón', hilorojo: 'Hilo rojo' };
+const RIBS = { classic: 'Clásica', seda: 'Cinta de seda', corazon: 'Corazón colgante', lacitocarta: 'Lacito de carta', hilodorado: 'Hilo dorado', doblecinta: 'Doble cinta', lazo: 'Lazo', pastel: 'Degradado pastel', pinza: 'Pinza' }, PROGS = { classic: 'Clásica', corazon: 'Corazón', hilorojo: 'Hilo rojo' }, HLS = { classic: 'Clásico', nube: 'Nube', punta: 'Punta', arcoiris: 'Arcoíris', estrellas: 'Estrellitas', fluido: 'Color fluido' };
+const hlOwn = () => Object.keys(HLS).filter(k => k === 'classic' || hasItem(S.user, 'hl:' + k)), hlPrev = k => `<span class="hl-prev" data-hl="${esc(k)}" aria-hidden="true"><span class="hl-w">Aa</span></span>`;
 const ribOwn = () => Object.keys(RIBS).filter(k => k === 'classic' || hasItem(S.user, 'rib:' + k)), progOwn = () => Object.keys(PROGS).filter(k => k === 'classic' || hasItem(S.user, 'prog:' + k));
 /* Lazo de seda: un solo dibujo (SVG) para la barra, el marcapáginas, las vistas previas y los premios. Solo decoración. */
 /** Paleta del lazo: sale del color del tema (--primary). Dos variantes: sobre fondo claro y sobre fondo oscuro. Mismas mezclas que en el CSS. */
@@ -138,11 +139,12 @@ function auriProgressBowHTML() { return `<span class="auri-progress-bow" aria-hi
 /** Cinta del marcapáginas (vistas previas y premios). En el libro se dibuja con el mismo SVG como fondo (variables --auri-bm-*). */
 function auriBookmarkRibbonHTML() { return `<span class="auri-bookmark-art" aria-hidden="true"><svg viewBox="0 0 34 57" focusable="false">${auriRibbonBody(auriBowCSS)}</svg></span>`; }
 const auriSetBookmarkArt = () => { try { const pal = auriPalOf(auriPrimaryRGB()), r = document.documentElement.style; r.setProperty('--auri-bm-light', auriUri(34, 57, auriRibbonBody(pal.light))); r.setProperty('--auri-bm-dark', auriUri(34, 57, auriRibbonBody(pal.dark))); } catch (e) { } };
+const hlKey = () => hlOwn().includes(cfg('hlStyle')) ? cfg('hlStyle') : 'classic';
 const ribKey = () => ribOwn().includes(cfg('ribStyle')) ? cfg('ribStyle') : 'classic', progKey = () => progOwn().includes(cfg('progStyle')) ? cfg('progStyle') : 'classic';
 
 function applyReading() {                               // tamaño, interlineado y tipografía del lector, como variables CSS
   const r = document.documentElement.style; if (!r || !r.setProperty) return;
-  r.setProperty('--read-size', READ.size[cfg('fontSize')]); r.setProperty('--read-lh', READ.lh[cfg('lh')]); r.setProperty('--read-font', READ.font[cfg('font')] || READ.font.serif); loadFont(cfg('font')); r.setProperty('--read-pad', READ.pad[cfg('margin')] || '20px'); r.setProperty('--read-w', READ.wd[cfg('margin')] || '680px'); document.documentElement.dataset.rbg = rbgKey(); document.documentElement.dataset.dropcap = cfg('dropcap') ? '1' : '0'; document.documentElement.dataset.rib = ribKey(); document.documentElement.dataset.prog = progKey(); auriSetBookmarkArt(); r.setProperty('--read-align', cfg('align') === 'justify' ? 'justify' : 'left');
+  r.setProperty('--read-size', READ.size[cfg('fontSize')]); r.setProperty('--read-lh', READ.lh[cfg('lh')]); r.setProperty('--read-font', READ.font[cfg('font')] || READ.font.serif); loadFont(cfg('font')); r.setProperty('--read-pad', READ.pad[cfg('margin')] || '20px'); r.setProperty('--read-w', READ.wd[cfg('margin')] || '680px'); document.documentElement.dataset.rbg = rbgKey(); document.documentElement.dataset.dropcap = cfg('dropcap') ? '1' : '0'; document.documentElement.dataset.rib = ribKey(); document.documentElement.dataset.hl = hlKey(); document.documentElement.dataset.prog = progKey(); auriSetBookmarkArt(); r.setProperty('--read-align', cfg('align') === 'justify' ? 'justify' : 'left');
   document.documentElement.lang = uiLang(); document.documentElement.classList.toggle('noglow', !!cfg('noGlow'));
 }
 function setCfg(k, v) { S.cfg = { ...S.cfg, [k]: v }; LS.set(uk('cfg'), S.cfg); applyReading(); if (k === 'fmtSkin' && typeof fmtSkinRefresh === 'function') fmtSkinRefresh(); if (k === 'showOnline') { LAST_ON = null; sbBeat(); } }
@@ -5732,6 +5734,7 @@ function settingsView(secId) {
       <div class="set-col"><span>${t('Ambiente de lectura')}</span><p class="helper" style="margin:0">${t('Pequeñas animaciones suaves mientras lees libros tradicionales. Se quitan solas en modo Ahorro.')}</p><div class="sep-grid">${Object.entries(AMBS).filter(([k]) => AMBS[k][1] !== 'founder' || ambOK(k)).map(([k, v]) => `<button type="button" class="sep-opt amb-opt ${ambKey() === k ? 'on' : ''} ${ambOK(k) ? '' : 'lock'}" ${ambOK(k) ? `data-act="cfg" data-k="amb" data-v="${k}"` : 'data-act="amb-lock"'} aria-pressed="${ambKey() === k}"><span class="amb-ico">${ambIco(k)}</span><span>${t(v[0])}</span>${k === 'off' ? '' : `<em>${t(v[1] === 'free' ? 'Gratis' : v[1] === 'founder' ? 'Fundador' : 'Pase')}</em>`}</button>`).join('')}</div></div>
       ${sw('noGlow', !!cfg('noGlow'), 'Quitar el brillo del avatar', 'Quita el resplandor de color alrededor del avatar y de los cosméticos que llevas puestos.')}
       ${sw('petStill', !!cfg('petStill'), 'Mascota quieta', 'La mascota de los perfiles se queda quieta, sin caminar ni dormirse.')}
+      ${hlOwn().length > 1 ? `<div class="set-col"><span>${t('Resaltadores')}</span><div class="rbg-grid">${hlOwn().map(k => `<button type="button" class="rbg-opt ${hlKey() === k ? 'on' : ''}" data-act="cfg" data-k="hlStyle" data-v="${k}" aria-pressed="${hlKey() === k}">${hlPrev(k)}<span>${t(HLS[k])}</span></button>`).join('')}</div></div>` : ''}
       ${ribOwn().length > 1 ? `<div class="set-col"><span>${t('Marcapáginas')}</span><div class="rbg-grid">${ribOwn().map(k => `<button type="button" class="rbg-opt ${cfg('ribStyle') === k ? 'on' : ''}" data-act="cfg" data-k="ribStyle" data-v="${k}" aria-pressed="${cfg('ribStyle') === k}">${ribPrev(k)}<span>${t(RIBS[k])}</span></button>`).join('')}</div></div>` : ''}
       ${progOwn().length > 1 ? `<div class="set-col"><span>${t('Barra de progreso')}</span><div class="rbg-grid">${progOwn().map(k => `<button type="button" class="rbg-opt ${cfg('progStyle') === k ? 'on' : ''}" data-act="cfg" data-k="progStyle" data-v="${k}" aria-pressed="${cfg('progStyle') === k}">${progPrev(k)}<span>${t(PROGS[k])}</span></button>`).join('')}</div></div>` : ''}
       ${hasItem(S.user, 'fin:carta') || hasItem(S.user, 'fin:concarino') ? sw('finCard', cfg('finCard') !== false, 'Tarjeta de fin de capítulo', 'Una tarjeta decorativa al terminar cada capítulo.') : ''}
@@ -8094,6 +8097,8 @@ function shopCatalog() {                                 // lista de lo que se v
   Object.keys(BSHAPES).forEach(k => add('bshape:' + k, 'bordes', BSHAPES[k], 'Cambia el borde de abajo de tu banner', 150, ['bshape:' + k], ['bshape:' + k], 'Forma de banner'));
   ['gato', 'perro', 'conejo'].forEach(k => add('pet:' + k, 'mascotas', PETS[k][0], 'Camina por tu portada en 8-bit', 250, ['pet:' + k], ['pet:' + k], 'Mascota 8-bit'));
   ['hilodorado', 'doblecinta', 'lazo', 'pastel', 'pinza'].forEach(k => add('rib:' + k, 'lectura', RIBS[k], 'Marcapáginas para la portada de tus libros', 50, ['rib:' + k], ['rib:' + k], 'Marcapáginas'));
+  ['nube', 'punta', 'arcoiris', 'estrellas'].forEach(k => add('hl:' + k, 'lectura', HLS[k], 'Cambia cómo se ve la palabra que marcas al leer', 50, ['hl:' + k], ['hl:' + k], 'Resaltador'));
+  add('hl:fluido', 'lectura', HLS.fluido, 'Cambia cómo se ve la palabra que marcas al leer', 100, ['hl:fluido'], ['hl:fluido'], 'Resaltador');
   ['flor', 'rombos', 'ramita', 'sol', 'sakura', 'libro', 'corona', 'taza'].forEach(k => add('sep:' + k, 'lectura', SEPS[k][0], 'Separador de escenas para tus capítulos', 50, ['sep:' + k], ['sep:' + k], 'Separador'));
   ['stars', 'fireflies', 'petals'].forEach(k => add('amb:' + k, 'lectura', AMBS[k][0], 'Una animación suave mientras lees', 150, ['amb:' + k], ['amb:' + k], 'Ambiente de lectura'));
   return l.filter(x => !SHOP_DB || SHOP_DB[x.sku]).map(x => { const d = SHOP_DB && SHOP_DB[x.sku]; if (d) { x.price = d.price; x.offer = d.offer_price && d.offer_price < d.price && (!SHOP_MY || SHOP_MY.includes(x.sku)) ? d.offer_price : 0; } else x.offer = 0; x.cost = x.offer || x.price; return x; });
@@ -8113,6 +8118,7 @@ function shPrev(x, big) {
     return `<span class="bs-prev"><i class="bs-pb" data-bs="${k.slice(7)}"${img ? ` style="background-image:url('${esc(u.banner)}')"` : ''}></i><span class="bs-pa">${avatarHTML(u.avatar, u.name, 'xl')}</span><b class="bs-pn">${esc(u.name || '')}</b></span><p class="helper">${t('Así se vería en tu perfil.')}</p>`;
   }
   if (k.startsWith('halo:')) return `<span class="sh-pv"><i class="sh-ring" style="border-color:${HALOS[k.slice(5)][0]}"></i></span>`;
+  if (k.startsWith('hl:')) return `<span class="sh-pv">${hlPrev(k.slice(3))}</span>`;
   if (k.startsWith('sep:')) return `<span class="sh-pv">${sepHTML('sep-mini', k.slice(4))}</span>`;
   if (k.startsWith('amb:')) return `<span class="sh-pv"><span class="amb-ico">${ambIco(k.slice(4))}</span></span>`;
   if (k.startsWith('rib:')) return `<span class="sh-pv">${ribPrev(k.slice(4))}</span>`;
@@ -8200,7 +8206,7 @@ function cumpleOpen() {
 const RW_ART = { bg: '<i class="p"></i><i class="l" style="top:22px"></i><i class="l" style="top:34px"></i><i class="l" style="top:46px;width:30px"></i>', sep: '<i class="a"></i><i class="b"></i>', bm: '<i class="a"></i><i class="b"></i>', hl: '<i class="a"></i><i class="b"></i><i class="c"></i>', pb: '<i class="a"></i><i class="b"></i>', amb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', fb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ed: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ch: '<i class="a"></i><i class="b"></i><i class="c"></i>', nt: '<i class="a"></i><i class="b"></i>', cv: '<i class="a"></i><i class="b"></i>' };
 const RW_SIDES = { lectura: ['Lectura', 'Cambia cómo lees', [['sep', 'Separadores'], ['bg', 'Fondos de lectura'], ['amb', 'Ambientes'], ['bm', 'Marcapáginas'], ['hl', 'Resaltadores'], ['pb', 'Barras de progreso']]], escritura: ['Escritura', 'Herramientas y decoración para escribir', [['fb', 'Barras de formato'], ['ed', 'Fondos del editor'], ['ch', 'Skins de capítulos'], ['nt', 'Tarjetas de notas'], ['cv', 'Marcos de portada']]] };
 const rwArt = k => `<span class="mk-art a-${k}" aria-hidden="true">${RW_ART[k] || ''}</span>`;
-const RW_TY = { sep: 'Separador', bm: 'Marcapáginas', amb: 'Ambiente de lectura' };                                  // qué se vende en cada categoría (por tipo del catálogo)
+const RW_TY = { hl: 'Resaltador', sep: 'Separador', bm: 'Marcapáginas', amb: 'Ambiente de lectura' };                                  // qué se vende en cada categoría (por tipo del catálogo)
 const rwShop = k => RW_TY[k] ? shopCatalog().filter(x => x.cat === 'lectura' && x.ty === RW_TY[k]) : [];
 const RW_BGS = [['auto', 'Del tema'], ['cream', 'Crema'], ['sepia', 'Sepia'], ['night', 'Noche'], ['paper', 'Papel']];
 function rwItems(k) {                                                     // lo que ya existe y es gratis (sin pase ni exclusivos)
@@ -8208,6 +8214,7 @@ function rwItems(k) {                                                     // lo 
   if (k === 'sep') return Object.keys(SEPS).filter(x => SEPS[x][1] === 'free' || (SEPS[x][1] === 'shop' && hasItem(S.user, 'sep:' + x))).map(x => pick('sepStyle', x, sepKey() === x, sepHTML('sep-mini', x), SEPS[x][0]));
   if (k === 'bg') return RW_BGS.map(([v, n]) => `<button type="button" class="rbg-opt ${cfg('rbg') === v ? 'on' : ''}" data-act="cfg" data-k="rbg" data-v="${v}" data-rbg="${v}" aria-pressed="${cfg('rbg') === v}"><span class="rbg-sw">${readerLoveDecor(v)}</span><span>${t(n)}</span></button>`);
   if (k === 'amb') return Object.keys(AMBS).filter(x => AMBS[x][1] === 'free' || (ambOK(x) && AMBS[x][1] !== 'founder')).map(x => pick('amb', x, ambKey() === x, `<span class="amb-ico">${ambIco(x)}</span>`, AMBS[x][0]));
+  if (k === 'hl') return hlOwn().map(x => pick('hlStyle', x, hlKey() === x, hlPrev(x), HLS[x]));
   if (k === 'bm') return ribOwn().map(x => pick('ribStyle', x, ribKey() === x, ribPrev(x), RIBS[x]));
   if (k === 'pb') return [pick('progStyle', 'classic', (cfg('progStyle') || 'classic') === 'classic', progPrev('classic'), PROGS.classic)];
   return [];
