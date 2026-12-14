@@ -45,6 +45,7 @@ Estas son las normas que debe cumplir cualquier persona que use Auri. Un *strike
 - No aprovechar errores de la app para conseguir gemas, monedas o recompensas que no corresponden, ni manipular likes, misiones o rachas con cuentas falsas o programas automáticos (propuesta).
 - No crear otra cuenta para evadir una suspensión.
 - Se prohíbe expresamente la venta, el alquiler o la transferencia de una cuenta a otra persona.
+- Se prohíbe expresamente el uso de bots (programas automáticos) en la app.
 - Se prohíbe usar más de una cuenta por persona. (Propuesta de la abogada, 14 dic; falta confirmar el texto exacto.)
 #### N5. Compras y créditos
 - Los créditos (AuriGems, AuriCoins) y los cosméticos no se venden, cambian por dinero ni transfieren fuera de Auri. Solo pueden regalarse dentro de la app por los medios que ella ofrece.
