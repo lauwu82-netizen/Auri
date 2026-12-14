@@ -6238,3 +6238,87 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 [data-note-skin="espiral"] .nt-grip{background:radial-gradient(circle at 7px 9px,#8f8aa0 0 3px,transparent 3.5px) 0 0/14px 20px repeat-x #fffdfa}
 [data-note-skin="espiral"] .nt-grip i{opacity:0}
 [data-note-skin="pastel"][data-note-skin]{--note-paper:linear-gradient(135deg,#fdeaf1,#f3e4fa);--note-ink:#4a2d4f;--note-soft:#7d5a85;--note-bd:#e6cdee;--note-bar:#f0d6ea;--note-sh:0 3px 8px #8f55d133}
+
+/* ===== Listas de capítulos del escritor (tienda) ===== */
+:is([data-chapter-index=indice],[data-chapter-index=fichas],[data-chapter-index=hilo],[data-chapter-index=pergamino],[data-chapter-index=corcho],[data-chapter-index=cuaderno],[data-chapter-index=minimal],[data-chapter-index=pastel],[data-chapter-index=nocturno]){--ci-ink:#2b2420;--ci-soft:#6d6258;--ci-accent:#8f6bff}
+:is([data-chapter-index=indice],[data-chapter-index=fichas],[data-chapter-index=hilo],[data-chapter-index=pergamino],[data-chapter-index=corcho],[data-chapter-index=cuaderno],[data-chapter-index=minimal],[data-chapter-index=pastel],[data-chapter-index=nocturno]) .ch-list{display:flex;flex-direction:column;gap:22px;padding:10px 0 18px}
+:is([data-chapter-index=indice],[data-chapter-index=fichas],[data-chapter-index=hilo],[data-chapter-index=pergamino],[data-chapter-index=corcho],[data-chapter-index=cuaderno],[data-chapter-index=minimal],[data-chapter-index=pastel],[data-chapter-index=nocturno]) .ch-list .ch-item{position:relative;display:flex;align-items:center;min-width:0;color:var(--ci-ink);background:transparent;border:0;box-shadow:none;border-radius:0;padding:0;margin:0}
+:is([data-chapter-index=indice],[data-chapter-index=fichas],[data-chapter-index=hilo],[data-chapter-index=pergamino],[data-chapter-index=corcho],[data-chapter-index=cuaderno],[data-chapter-index=minimal],[data-chapter-index=pastel],[data-chapter-index=nocturno]) .ch-item .ch-open{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"number title arrow" "number state arrow";align-items:center;column-gap:12px;row-gap:3px;flex:1;min-width:0;min-height:68px;padding:12px;border:0;border-radius:inherit;background:transparent;color:inherit;text-align:left}
+:is([data-chapter-index=indice],[data-chapter-index=fichas],[data-chapter-index=hilo],[data-chapter-index=pergamino],[data-chapter-index=corcho],[data-chapter-index=cuaderno],[data-chapter-index=minimal],[data-chapter-index=pastel],[data-chapter-index=nocturno]) .ic-number{grid-area:number;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:36px}
+:is([data-chapter-index=indice],[data-chapter-index=fichas],[data-chapter-index=hilo],[data-chapter-index=pergamino],[data-chapter-index=corcho],[data-chapter-index=cuaderno],[data-chapter-index=minimal],[data-chapter-index=pastel],[data-chapter-index=nocturno]) .ic-number small{display:none}
+:is([data-chapter-index=indice],[data-chapter-index=fichas],[data-chapter-index=hilo],[data-chapter-index=pergamino],[data-chapter-index=corcho],[data-chapter-index=cuaderno],[data-chapter-index=minimal],[data-chapter-index=pastel],[data-chapter-index=nocturno]) .ic-number strong{font:600 16px/1 var(--serif,Georgia,serif)}
+:is([data-chapter-index=indice],[data-chapter-index=fichas],[data-chapter-index=hilo],[data-chapter-index=pergamino],[data-chapter-index=corcho],[data-chapter-index=cuaderno],[data-chapter-index=minimal],[data-chapter-index=pastel],[data-chapter-index=nocturno]) .ch-open .ic-title{grid-area:title;display:block;min-width:0;margin:0;font:italic 600 17px/1.3 var(--serif,Georgia,serif);color:var(--ci-ink);overflow-wrap:anywhere}
+:is([data-chapter-index=indice],[data-chapter-index=fichas],[data-chapter-index=hilo],[data-chapter-index=pergamino],[data-chapter-index=corcho],[data-chapter-index=cuaderno],[data-chapter-index=minimal],[data-chapter-index=pastel],[data-chapter-index=nocturno]) .ch-open .ic-state{grid-area:state;font:500 10px/1.2 var(--sans,system-ui,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:var(--ci-soft)}
+:is([data-chapter-index=indice],[data-chapter-index=fichas],[data-chapter-index=hilo],[data-chapter-index=pergamino],[data-chapter-index=corcho],[data-chapter-index=cuaderno],[data-chapter-index=minimal],[data-chapter-index=pastel],[data-chapter-index=nocturno]) .ic-arrow{grid-area:arrow;font:22px/1 Georgia,serif;color:var(--ci-soft);opacity:.7}
+:is([data-chapter-index=indice],[data-chapter-index=fichas],[data-chapter-index=hilo],[data-chapter-index=pergamino],[data-chapter-index=corcho],[data-chapter-index=cuaderno],[data-chapter-index=minimal],[data-chapter-index=pastel],[data-chapter-index=nocturno]) .ch-item .ch-trash{position:relative;flex:none;width:auto;height:auto;min-width:44px;min-height:44px;margin:0 4px 0 0;border-color:transparent;background:transparent;color:var(--ci-soft)}
+/* indice */
+[data-chapter-index=indice]{--ci-ink:#2b2420;--ci-soft:#7a6c58}
+[data-chapter-index=indice] .ch-list{gap:0;background:#faf6ee;border-radius:12px;padding:8px 14px}
+[data-chapter-index=indice] .ch-list .ch-item{border-bottom:1px dotted #b8aa94}
+[data-chapter-index=indice] .ch-list .ch-item:last-child{border-bottom:0}
+[data-chapter-index=indice] .ch-item .ch-open{min-height:54px;padding:8px 0}
+[data-chapter-index=indice] .ic-number strong{font:400 14px Georgia,serif;color:var(--ci-soft)}
+[data-chapter-index=indice] .ch-open .ic-title{font-style:normal;font-weight:600;font-size:16px}
+[data-chapter-index=indice] .ic-arrow{display:none}
+/* fichas */
+[data-chapter-index=fichas]{--ci-ink:#3a3226;--ci-soft:#7a6c52}
+[data-chapter-index=fichas] .ch-list{gap:26px;background:#e9e1d0;border-radius:12px;padding:20px 12px 14px}
+[data-chapter-index=fichas] .ch-list .ch-item{background:#fffaf0;border:1px solid #cdbf9f;border-radius:4px 10px 6px 6px;box-shadow:0 2px 0 #cdbf9f}
+[data-chapter-index=fichas] .ch-list .ch-item::before{content:"";position:absolute;top:-12px;left:12px;width:46px;height:12px;background:#fffaf0;border:1px solid #cdbf9f;border-bottom:0;border-radius:7px 7px 0 0}
+[data-chapter-index=fichas] .ic-number strong{font:600 14px sans-serif}
+/* hilo */
+[data-chapter-index=hilo]{--ci-ink:#5b3a3a;--ci-soft:#a06f6a}
+[data-chapter-index=hilo] .ch-list{gap:26px;background:#f5e3df;border-radius:12px;padding:16px 14px}
+[data-chapter-index=hilo] .ch-list .ch-item{background:#fbeeea;border:2px dashed #d9a6a0;border-radius:12px;outline:5px solid #fbeeea}
+[data-chapter-index=hilo] .ch-list .ch-item+.ch-item::before{content:"";position:absolute;left:36px;top:-27px;height:22px;border-left:2px dotted #c98f89}
+[data-chapter-index=hilo] .ic-number{width:38px;height:38px;border-radius:50%;background:#e9a8a0;box-shadow:inset 0 0 0 3px #f5cfc9;color:#fff}
+[data-chapter-index=hilo] .ic-number strong{font:700 13px sans-serif;color:#fff}
+/* pergamino */
+[data-chapter-index=pergamino]{--ci-ink:#3b2a14;--ci-soft:#7a5a2c}
+[data-chapter-index=pergamino] .ch-list{gap:22px;background:#d8c49a;border-radius:12px;padding:16px 14px}
+[data-chapter-index=pergamino] .ch-list .ch-item{background:linear-gradient(#ecdcb4,#e2cf9f);border:1px solid #b79a5c;border-radius:3px;box-shadow:0 1px 3px #0005}
+[data-chapter-index=pergamino] .ch-list .ch-item+.ch-item::before{content:"";position:absolute;left:50%;top:-22px;height:22px;border-left:1px solid #7a4a1a}
+[data-chapter-index=pergamino] .ic-number strong{font:600 20px Georgia,serif;color:#7a4a1a}
+/* corcho */
+[data-chapter-index=corcho]{--ci-ink:#2d2316;--ci-soft:#6a5a3a}
+[data-chapter-index=corcho] .ch-list{gap:26px;background:#b98a5a radial-gradient(#a57747 1px,transparent 1.5px) 0 0/8px 8px;border-radius:12px;padding:20px 14px}
+[data-chapter-index=corcho] .ch-list .ch-item{background:#fff9c4;box-shadow:0 3px 5px #0004;transform:rotate(-.8deg)}
+[data-chapter-index=corcho] .ch-list .ch-item:nth-child(even){background:#ffd9e2;transform:rotate(.9deg)}
+[data-chapter-index=corcho] .ch-list .ch-item::before{content:"";position:absolute;top:-6px;left:50%;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7a7a,#b21f1f);z-index:1}
+[data-chapter-index=corcho] .ic-number strong{font:700 18px "Comic Sans MS",cursive}
+/* cuaderno */
+[data-chapter-index=cuaderno]{--ci-ink:#27324d;--ci-soft:#6a7690}
+[data-chapter-index=cuaderno] .ch-list{gap:0;background:#fff repeating-linear-gradient(transparent 0 25px,#bcd0ee 25px 26px);border-radius:8px;padding:6px 10px 6px 0;position:relative}
+[data-chapter-index=cuaderno] .ch-list::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:1px;background:#e58a8a}
+[data-chapter-index=cuaderno] .ch-item .ch-open{min-height:78px;padding:10px 6px 10px 6px}
+[data-chapter-index=cuaderno] .ic-number{min-width:38px}
+[data-chapter-index=cuaderno] .ic-number strong{font:700 18px "Comic Sans MS",cursive;color:#c0504d}
+[data-chapter-index=cuaderno] .ch-open .ic-title{font-family:"Comic Sans MS",cursive;font-style:normal;font-size:15px;padding-left:10px}
+[data-chapter-index=cuaderno] .ic-state{padding-left:10px}
+/* minimal */
+[data-chapter-index=minimal]{--ci-ink:#eee;--ci-soft:#a6a1b8}
+[data-chapter-index=minimal] .ch-list{gap:14px;background:#14141a;border-radius:12px;padding:14px}
+[data-chapter-index=minimal] .ch-list .ch-item{border-left:4px solid #8f6bff}
+[data-chapter-index=minimal] .ic-number{min-width:54px}
+[data-chapter-index=minimal] .ic-number strong{font:300 32px Helvetica,Arial,sans-serif;color:#8f6bff}
+[data-chapter-index=minimal] .ch-open .ic-title{font:500 16px Helvetica,Arial,sans-serif}
+/* pastel */
+[data-chapter-index=pastel]{--ci-ink:#4a3560;--ci-soft:#8a70a6}
+[data-chapter-index=pastel] .ch-list{gap:16px;background:linear-gradient(160deg,#fde8f1,#e9e0fb);border-radius:16px;padding:14px}
+[data-chapter-index=pastel] .ch-list .ch-item{border-radius:22px;background:linear-gradient(120deg,#fff,#f6ebfb);box-shadow:0 4px 10px #b48ae033}
+[data-chapter-index=pastel] .ch-list .ch-item+.ch-item::before{content:"";position:absolute;left:32px;top:-12px;width:8px;height:8px;border-radius:50%;background:#d7b8f5}
+[data-chapter-index=pastel] .ic-number{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ffb3d1,#c9a7ff)}
+[data-chapter-index=pastel] .ic-number strong{font:700 14px sans-serif;color:#fff}
+[data-chapter-index=pastel] .ch-open .ic-title{font:600 16px sans-serif}
+/* nocturno */
+[data-chapter-index=nocturno]{--ci-ink:#dfe6f5;--ci-soft:#8d9bbd}
+[data-chapter-index=nocturno] .ch-list{gap:22px;background:#0b0e17;border-radius:12px;padding:14px}
+[data-chapter-index=nocturno] .ch-list .ch-item{border:1px solid #2b3a63;border-radius:10px;background:#101626;transition:border-color .2s,box-shadow .2s}
+[data-chapter-index=nocturno] .ch-list .ch-item:focus-within,[data-chapter-index=nocturno] .ch-list .ch-item:hover{border-color:#6f8cff;box-shadow:0 0 14px #6f8cff40}
+[data-chapter-index=nocturno] .ch-list .ch-item+.ch-item::before{content:"";position:absolute;left:30px;top:-23px;height:22px;border-left:1px solid #2b3a63}
+[data-chapter-index=nocturno] .ic-number{width:36px;height:36px;border:1px solid #6f8cff;border-radius:8px}
+[data-chapter-index=nocturno] .ic-number strong{font:600 13px monospace;color:#9db2ff}
+[data-chapter-index=nocturno] .ch-open .ic-title{font:500 16px sans-serif}
+/* vista previa en la tienda */
+.ic-sample[data-chapter-index] .ch-list{padding:6px;gap:0;min-width:210px}
+.ic-sample[data-chapter-index] .ch-item .ch-open{min-height:54px}
