@@ -6344,3 +6344,7 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .dark .rd-l{background:rgba(255,235,240,.16)}
 .dark .rd-bg .rd-l,.dark .rd-ed .rd-l{background:rgba(128,128,128,.4)}
 .sh-note{margin:0 0 14px;font-size:13px;line-height:1.45}
+/* comentar mensajes del chat */
+.cr-b{position:relative;-webkit-touch-callout:none}.cr-b[data-mi]{-webkit-user-select:none;user-select:none}
+.cr-b>.pc-n{position:absolute;right:-6px;top:-8px;margin:0;pointer-events:none}
+.cr-ctip{display:block;margin-top:2px;font-size:11px;font-weight:400;color:hsl(var(--muted-foreground))}

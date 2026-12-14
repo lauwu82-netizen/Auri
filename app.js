@@ -3016,7 +3016,12 @@ const PC_MAX = 400, paraSplit = t => String(t || '').split(/\n\s*\n/);
 const pQ = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 30);            // huella: si el autor reescribe el párrafo, esos comentarios dejan de mostrarse
 const pcKey = (sid, ci, pi) => sid + '|' + ci + '|' + pi;
 const pcAll = () => G.get('pcom', {});
-const pcPara = (sid, ci, pi) => { const s = findStory(sid), ch = s && s.chapters.find(c => c.idx === ci); return ch ? paraSplit(ch.text)[pi] : undefined; };
+const PC_CHAT = 100000;                                                    // comentarios de mensajes de chat: PC_CHAT + párrafo del chat × 1000 + posición del mensaje
+const pcPara = (sid, ci, pi) => {
+  const s = findStory(sid), ch = s && s.chapters.find(c => c.idx === ci); if (!ch) return undefined;
+  if (pi >= PC_CHAT) { const n = pi - PC_CHAT, raw = paraSplit(ch.text)[Math.floor(n / 1000)], c = raw && /^\s*::chat /.test(raw) ? chatParse(raw) : null, x = c && c.m[n % 1000]; return x && !x.ch && x.t ? x.t : undefined; }
+  return paraSplit(ch.text)[pi];
+};
 const pcList = (sid, ci, pi, all = pcAll()) => { const t = pcPara(sid, ci, pi); return t === undefined ? [] : (all[pcKey(sid, ci, pi)] || []).filter(c => c.q === pQ(t)); };
 /** Marca un momento de CG (ilustración especial) con su descripción: ::cg descripción. Máximo 3 por capítulo */
 function insertCg() {
@@ -3354,7 +3359,14 @@ function chatOpen(k) {
   m.innerHTML = `<header class="cr-top"><button type="button" class="icon-btn" data-act="cr-close" aria-label="${esc(t('Cerrar chat'))}">✕</button><span class="cr-who"><span class="cc-av">${chatAv(chatHead(c))}</span><span><b>${esc(chatTitle(c))}</b><small${c.k === 'g' ? ' class="g"' : ''}>${c.k === 'g' ? esc([...c.p.map(x => x.n), t('Yo')].join(', ')) : t('en línea')}</small></span></span><button type="button" class="icon-btn cr-snd" data-act="cr-snd" aria-label="${esc(t('Sonido'))}" aria-pressed="${sndOn()}">${sndIcon()}</button><button type="button" class="button ghost sm" data-act="cr-all">${t('Ver todo')}</button></header>
   <div class="cr-body"><div class="cr-msgs" id="cr-msgs"></div></div><footer class="cr-foot" id="cr-foot"></footer>`;
   csApply(m); crPetals(m);
-  m.addEventListener('click', e => { const h = $('#cr-hint'); if (h) { h.remove(); LS.set('auri.crhint', true); } if (e.target.closest('button')) return; crNext(); });
+  let lp = 0, lpT = 0; const lpClear = () => { clearTimeout(lpT); lpT = 0; };
+  m.addEventListener('pointerdown', e => { const b = e.target.closest('.cr-b[data-mi]'); lpClear(); if (b) lpT = setTimeout(() => { lpT = 0; lp = Date.now(); crComment(b); }, 520); });
+  ['pointerup', 'pointercancel', 'pointermove', 'scroll'].forEach(ev => m.addEventListener(ev, lpClear, true));
+  m.addEventListener('click', e => {
+    const h = $('#cr-hint'); if (h) { h.remove(); LS.set('auri.crhint', true); } if (e.target.closest('button')) return; if (Date.now() - lp < 800) return;
+    const b = e.target.closest('.cr-b[data-mi]'); if (b && CR && CR.n >= CR.m.length) return crComment(b);
+    crNext();
+  });
   document.body.appendChild(m);
   CR = { k, c, m: chatExpand(c, k), n: 0, busy: false, dead: false, side: null };
   const dh = [c.d, chatTime(c.h)].filter(Boolean).join(' · '); if (dh) { const dd = document.createElement('div'); dd.className = 'cr-day'; dd.textContent = dh; $('#cr-msgs').appendChild(dd); }
@@ -3363,6 +3375,25 @@ function chatOpen(k) {
   if (n0 === 0 && !LS.get('auri.crhint', false)) { const h = document.createElement('div'); h.id = 'cr-hint'; h.className = 'cr-hint'; h.innerHTML = `<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 3-2 5.5-5.5 5.5-2.6 0-4.1-1.2-5.2-3L5 14.3a1.4 1.4 0 0 1 2.2-1.7L9 14"/></svg><b>${t('Toca la pantalla para continuar')}</b>`; m.appendChild(h); }
 }
 /* Los adornos del fondo (encaje, estrellas, niebla…) miden lo mismo que todo el chat, no solo lo que se ve de primeras */
+/* Comentar mensajes del chat: al terminar el chat se toca un mensaje; mientras lees, se deja presionado */
+function crComCtx() {
+  if (!CR) return null; const [sid, ci, cid] = CR.k.split('|'); if (sid === 'w') return null;
+  const m = (location.hash || '').match(/^#\/story\/([^/]+)\/(\d+)/); if (!m || decodeURIComponent(m[1]) !== sid || +m[2] - 1 !== +ci) return null;
+  const s = findStory(sid), ch = s && s.chapters.find(c => c.idx === +ci); if (!s || !ch) return null;
+  const p = paraSplit(ch.text).findIndex(r => { const c = /^\s*::chat /.test(r) ? chatParse(r) : null; return c && String(c.id) === cid; }); if (p < 0) return null;
+  return { s, sid, ci: +ci, p, on: cfg('pcom') !== 'off' && !s.paraOff && !s.commentsOff };
+}
+function crBadges() {
+  const x = crComCtx(); if (!x) return;
+  document.querySelectorAll('#cr-msgs .cr-b[data-mi]').forEach(b => {
+    const n = x.on && cfg('pcom') === 'dots' ? pcList(x.sid, x.ci, PC_CHAT + x.p * 1000 + +b.dataset.mi).length : 0; let e = b.querySelector(':scope > .pc-n');
+    if (!n) { if (e) e.remove(); return; } if (!e) { e = document.createElement('span'); e.className = 'pc-n'; b.appendChild(e); } e.textContent = n;
+  });
+}
+function crComment(b) {
+  const x = crComCtx(); if (!x) return; if (!x.on) return toast(t(x.s.commentsOff ? 'La autoría desactivó los comentarios de este libro.' : 'La autoría desactivó los comentarios por párrafo de este libro.'));
+  openParaSheet(PC_CHAT + x.p * 1000 + +b.dataset.mi);
+}
 function crSh(root) {
   const b = root.querySelector('.cr-body'), ms = root.querySelector('#cr-msgs,#dm-msgs'); if (!b || !ms) return;
   if (root._ro) { root._ro.disconnect(); root._ro = null; }
@@ -3406,10 +3437,10 @@ const crHue = i => (i * 67 + 265) % 360;
 function crBub(x, typing, joined) {                      // una burbuja (en grupo, la de otra persona lleva su foto y su nombre en color; si sigue a otra de la misma persona va pegadita y sin nombre)
   if (x.n && !typing) { const d = document.createElement('div'); d.className = 'cr-b narl'; d.textContent = x.t; return d; }     // narración ya leída: queda como línea tenue en el chat
   const c = CR.c, me = !x.s && x.w < 0, grp = c.k === 'g' && !x.s && !me, cls = 'cr-b ' + (x.s ? 'sys' : me ? 'me tail' : 'them tail') + (typing ? ' typing' : '') + (x.i && !x.sk && !typing ? ' img' : '') + (x.sk && !typing ? ' stk' : '') + (x.call && !typing ? ' call' : '') + (x.fx && !typing ? ' fx-' + x.fx : '') + (x.star && !typing ? ' star' : '') + (joined ? ' joined' : '');
-  const tm = x.h && !typing ? `<span class="cr-time">${esc(chatTime(x.h))}</span>` : '';
+  const tm = x.h && !typing ? `<span class="cr-time">${esc(chatTime(x.h))}</span>` : '', mi = !typing && !x.s && !x.call && x.t && !x.ch ? c.m.indexOf(x) : -1, mia = mi >= 0 ? ` data-mi="${mi}"` : '';
   const inner = typing ? '<i></i><i></i><i></i>' : x.s ? esc(x.t) : x.call ? CALL_SVG + `<span><b>${t('Llamada perdida')}</b>${tm}</span>` : (grp && !joined ? `<small style="color:hsl(${crHue(x.w)} 62% 50%)">${esc((c.p[x.w] || {}).n || '')}</small>` : '') + (x.i ? chatImgHTML(x.i) : '') + (x.t ? `<span class="${x.i ? 'cr-cap' : ''}">${esc(x.t).replace(/\n/g, '<br>')}</span>` : '') + tm;
-  if (!grp) { const d = document.createElement('div'); d.className = cls; d.innerHTML = inner; if (x.r) d.dataset.r = x.r; return d; }
-  const r = document.createElement('div'); r.className = 'cr-r' + (joined ? ' joined' : ''); r.innerHTML = `<span class="cc-av sm">${chatAv(c.p[x.w])}</span><div class="${cls}"${x.r ? ' data-r="' + esc(x.r) + '"' : ''}>${inner}</div>`; return r;
+  if (!grp) { const d = document.createElement('div'); d.className = cls; d.innerHTML = inner; if (x.r) d.dataset.r = x.r; if (mi >= 0) d.dataset.mi = mi; return d; }
+  const r = document.createElement('div'); r.className = 'cr-r' + (joined ? ' joined' : ''); r.innerHTML = `<span class="cc-av sm">${chatAv(c.p[x.w])}</span><div class="${cls}"${x.r ? ' data-r="' + esc(x.r) + '"' : ''}${mia}>${inner}</div>`; return r;
 }
 const crSide = x => x.s || x.n || x.st ? null : x.w;       // de quién es el mensaje (null: avisos y narración)
 function crStatus(txt) { const sm = $('#chat-rd .cr-who small'); if (sm) { sm.textContent = txt; sm.classList.remove('g'); } }
@@ -3479,7 +3510,7 @@ function crFoot() {
   f.classList.remove('pick'); const end = CR.n >= CR.m.length; if (end) chatDoneSet(CR.k);
   const af = end ? crAfter() : null, bt = !af ? ['cr-close', 'Seguir leyendo'] : af.kind === 'chat' ? ['cr-nextchat', 'Siguiente chat'] : af.kind === 'chap' ? ['cr-nextchap', 'Siguiente capítulo'] : ['cr-nextchap', 'Terminar el libro'];
   f.classList.toggle('end', end);
-  f.innerHTML = end ? `<span>${t('Fin del chat')}</span><button type="button" class="button ghost sm" data-act="cr-replay">${IC_REP}${t('Ver otra vez')}</button><button type="button" class="button sm" data-act="${bt[0]}">${t(bt[1])}</button>`
+  crBadges(); f.innerHTML = end ? `<span>${t('Fin del chat')}${crComCtx() && crComCtx().on ? `<small class="cr-ctip">${t('Toca un mensaje para comentarlo')}</small>` : ''}</span><button type="button" class="button ghost sm" data-act="cr-replay">${IC_REP}${t('Ver otra vez')}</button><button type="button" class="button sm" data-act="${bt[0]}">${t(bt[1])}</button>`
     : CR.rp ? `<span>${t('Repetición: toca la pantalla para continuar')}</span><button type="button" class="button ghost sm" data-act="cr-skip">${t('Ir a la siguiente decisión')}${IC_FWD}</button>`
     : CR.n < 4 ? `<span>${CR.n ? t('Toca la pantalla para continuar') : t('Toca la pantalla para empezar')}</span>` : '';
   f.insertAdjacentHTML('beforeend', crFake());       // el recordatorio chiquito solo sale al principio
@@ -7315,7 +7346,7 @@ function sendParaComment() {
   if (!s) return; if (s.paraOff) return toast(t('La autoría desactivó los comentarios por párrafo de este libro.')); if (!text) return toast(t('Escribe tu comentario.')); if (pcPara(PCS.sid, PCS.ci, PCS.pi) === undefined) return toast(t('Este párrafo ya no existe.'));
   const all = pcAll(), k = pcKey(PCS.sid, PCS.ci, PCS.pi); (all[k] = all[k] || []).push({ id: Date.now() + Math.random().toString(36).slice(2, 5), by: S.user, text, date: today(), spoiler, q: PCS.q });
   G.set('pcom', all); notify(s.owner, 'comment', s.id, spoiler ? '(comentario con spoiler en un párrafo)' : 'en un párrafo: ' + text.slice(0, 70));
-  ta.value = ''; const sp = $('#pc-spoil'); if (sp) sp.checked = false; paintPcList(); if (cfg('pcom') === 'dots') { KEEP = true; render(); }
+  ta.value = ''; const sp = $('#pc-spoil'); if (sp) sp.checked = false; paintPcList(); if (CR) crBadges(); if (cfg('pcom') === 'dots') { KEEP = true; render(); }
 }
 
 /* 7. EVENTOS (delegación) ----------------------------------------- */
