@@ -8374,6 +8374,7 @@ function catView(cat) {
   const c = SHOP_CATS.find(x => x[0] === cat) || SHOP_CATS[0], items = shopCatalog().filter(x => x.cat === c[0]), b = shopBal();
   return `<main class="page shop"><a class="back" href="#/shop/tienda">‹ ${t('Volver')}</a>
   <div class="section-head shop-head"><div><h1>${t(c[1])}</h1><p>${t('Tienes')} <b>${fmtN(b.coins)}</b> <i class="coin sm" aria-hidden="true"></i></p></div></div>
+  ${c[0] === 'skins' ? `<p class="notice sh-note">${t('Las skins de chat sirven para chatear con otras personas y en los libros de chat. Las burbujas también se ven en las novelas visuales.')}</p>` : ''}
   ${items.length ? (c[0] === 'marcos' ? [['Pack de adornos', 'Packs Coquette'], ['Adorno Coquette', 'Adornos Coquette'], ['Lazo para el perfil', 'Lazos'], ['Borde de la foto', 'Bordes de color']].map(([ty, h]) => { const l = items.filter(x => x.ty === ty); return l.length ? `<div class="section-head sh-sec"><div><h2>${t(h)}</h2></div></div><div class="sh-cgrid">${l.map(shCard).join('')}</div>` : ''; }).join('') : `<div class="sh-cgrid">${items.map(shCard).join('')}</div>`) : `<div class="panel sh-empty"><span>${t('Aún no hay nada aquí.')}</span></div>`}
   <p class="helper buy-note">${t('Lo que compras es tuyo para siempre.')}</p></main>`;
 }

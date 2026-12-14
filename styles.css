@@ -6343,3 +6343,4 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .dark .rd-screen{background:#1c1519;border-color:rgba(255,255,255,.12)}
 .dark .rd-l{background:rgba(255,235,240,.16)}
 .dark .rd-bg .rd-l,.dark .rd-ed .rd-l{background:rgba(128,128,128,.4)}
+.sh-note{margin:0 0 14px;font-size:13px;line-height:1.45}

@@ -3446,6 +3446,7 @@ window.I18N = { en: {
   "La barra con la que das formato al texto mientras escribes": "The bar you use to format text while you write",
   "Tus notas privadas junto al capítulo que escribes": "Your private notes next to the chapter you write",
   "La lista de capítulos de tu historia": "Your story's chapter list",
+  "Las skins de chat sirven para chatear con otras personas y en los libros de chat. Las burbujas también se ven en las novelas visuales.": "Chat skins work for chatting with other people and in chat books. The bubbles also show up in visual novels.",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
