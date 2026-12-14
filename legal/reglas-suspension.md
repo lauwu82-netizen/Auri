@@ -20,6 +20,8 @@ Cómo funcionan hoy los strikes, la suspensión y la apelación, la escala de sa
 La abogada preguntó cuáles son las reglas y las faltas que pueden causar la suspensión de la app, y pidió que haya "un buen procedimiento, de acuerdo con la normativa actual". La lista de faltas ya está en la Parte 1 (sección 9); aquí va cómo funciona hoy el sistema y la escala de sanciones propuesta.
 ### 4.1 Qué existe hoy en la app
 
+**En palabras simples:** esta tabla describe las herramientas que el equipo de Auri tiene hoy para cuidar a la comunidad y qué puede hacer cada una. Un *strike* es un aviso formal por haber incumplido una regla. La *suspensión* bloquea la cuenta por unos días o para siempre. La *apelación* es el derecho de la persona a pedir que se revise la decisión. Todo se hace con un motivo escrito y queda registrado.
+
 | Herramienta | Cómo funciona |
 |---|---|
 | Strikes (avisos) | Los da moderación, administración o la dueña, siempre con un motivo escrito. La persona recibe una notificación. Se pueden anular con un motivo; los anulados no cuentan. |
@@ -59,4 +61,5 @@ El texto vigente en la app ya dice algo parecido (términos generales, punto 6);
 - S1 a S6 (ver «Preguntas para la abogada»): escala, debido proceso, saldo de cuentas cerradas, avisar a autoridades, plazo de registros y acuerdo del equipo.
 - Decidir cuántos strikes llevan a suspensión.
 ## @log
+- 2026-12-14 · La abogada (audios) pidió explicar mejor la sección 4.1 (agregado un párrafo en palabras simples), prohibir expresamente venta/transferencia de cuentas y dos cuentas por persona, y revisar si «moderación» debe decir «revisión». Ver pendientes.
 - 2026-12-07 · Claude lo inventarió en Auri Desk a partir del documento de revisión («Auri: textos legales (borrador para revisión)») y de los textos que ya están en la app.
