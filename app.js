@@ -402,9 +402,10 @@ const adjNum = (v, a, b, d) => { v = +v; return Number.isFinite(v) ? Math.round(
 const CQ_ADJ = { 'cq:flores': { x: 50, y: -12, r: 0, s: 2.15 }, 'cq:mariposas': { x: 50, y: 16, r: 0, s: 2.4 }, 'cq:corazones': { x: 50, y: -8, r: 0, s: 2.2 }, 'cq:vichy': { x: 8, y: 6, r: -12, s: 1 }, 'cq:bombones': { x: 88, y: 16, r: 8, s: .95 }, 'cq:enamorado': { x: 50, y: -14, r: 0, s: 2.1 }, 'cq:rosas': { x: 50, y: -12, r: 0, s: 2.1 }, 'cq:corazondark': { x: 84, y: 12, r: 8, s: 1.5 }, 'cq:orquidea': { x: 28, y: 2, r: 0, s: 1.7 }, 'cq:luna': { x: 90, y: 8, r: 0, s: .8 } };
 const adjDefault = k => CQ_ADJ[k] ? { k, ...CQ_ADJ[k] } : k === 'crown' ? { k, x: 27, y: -5, r: -27, s: 1 } : { k, x: 91, y: 4, r: 0, s: 1 };
 const adjOk = (e, k) => typeof k === 'string' && !!COS_IMG[k] && (CQ[k] ? CQ[k][1] === 'top' && cqOf(e).includes(k) : k === 'crown' ? roleOf(e) === 'OWNER' : /^bow:/.test(k) && bowsOf(e).includes(k.slice(4)));
-const adjClean = (e, l) => (Array.isArray(l) ? l : []).filter(o => o && adjOk(e, o.k)).slice(0, ADJ_MAX).map(o => { const d = adjDefault(o.k); return { k: o.k, x: adjNum(o.x, -40, 140, d.x), y: adjNum(o.y, -40, 140, d.y), r: adjNum(o.r, -180, 180, d.r), s: adjNum(o.s, .4, 3, d.s) }; });
+const adjClean = (e, l) => (Array.isArray(l) ? l : []).filter(o => o && adjOk(e, o.k)).slice(0, ADJ_MAX).map(o => { const d = adjDefault(o.k); return { k: o.k, x: adjNum(o.x, -40, 140, d.x), y: adjNum(o.y, -40, 140, d.y), r: adjNum(o.r, -180, 180, d.r), s: adjNum(o.s, .4, 3, d.s), ...(o.f ? { f: 1 } : {}), ...(o.b ? { b: 1 } : {}) }; });
 const topItems = e => { const u = getUsers()[e] || {}; if (Array.isArray(u.cosAdj)) return adjClean(e, u.cosAdj); const k = topKey(e); return k && COS_IMG[k] ? [adjDefault(k)] : []; };   // sin ajustes guardados = el adorno de siempre en su sitio de siempre
-const adjHTML = (o, extra = '') => cosImg(o.k) ? `<span class="orn orn-top adj${extra}" style="left:${o.x}%;top:${o.y}%;width:${Math.round(ADJ_W * o.s * 10) / 10}%;transform:translate(-50%,-50%) rotate(${o.r}deg)">${cosImg(o.k)}</span>` : '';
+const adjTf = o => `translate(-50%,-50%) rotate(${o.r}deg)${o.f ? ' scaleX(-1)' : ''}`;     // f = espejo (mira hacia el otro lado); b = va detrás de la foto
+const adjHTML = (o, extra = '') => cosImg(o.k) ? `<span class="orn orn-top adj${o.b ? ' behind' : ''}${extra}" style="left:${o.x}%;top:${o.y}%;width:${Math.round(ADJ_W * o.s * 10) / 10}%;transform:${adjTf(o)}">${cosImg(o.k)}</span>` : '';
 const botAdjOf = e => { const b = (getUsers()[e] || {}).cosBot; return b && typeof b === 'object' ? { y: adjNum(b.y, -40, 40, 0), s: adjNum(b.s, .5, 1.8, 1) } : null; };   // adorno de abajo: solo sube/baja y cambia de tamaño
 const botSty = ba => ba && (ba.y || ba.s !== 1) ? ` style="margin-bottom:${-ba.y}%;transform:scale(${ba.s});transform-origin:50% 30%"` : '';
 const ornHTMLk = (bot, top, ba) => { const items = Array.isArray(top) ? top : top && cosImg(top) ? [adjDefault(top)] : []; return items.map(o => adjHTML(o)).join('') + (bot && cosImg(bot) ? `<span class="orn orn-bot ${bot === 'top' || bot === 'top:dark' ? 'b50' : CQ[bot] ? 'bq ' + bot.slice(3) : 'bA'}"${botSty(ba)}>${cosImg(bot)}</span>` : ''); };
@@ -6349,12 +6350,13 @@ function adjEditor(m, box, me, avail) {
     ${list.length ? `<div class="adj-tabs">${list.map((o, i) => `<button type="button" class="adj-tab ${i === sel ? 'on' : ''}" data-adj="pick" data-i="${i}">${t('Adorno {n}', { n: i + 1 })}</button>`).join('')}</div>
     <label class="adj-row"><span>${t('Tamaño')}</span><input type="range" id="adj-s" min="40" max="300" step="4" value="${Math.round(cur.s * 100)}"></label>
     <label class="adj-row"><span>${t('Giro')}</span><input type="range" id="adj-r" min="-180" max="180" step="2" value="${Math.round(cur.r)}"></label>
+    <div class="adj-btns"><button type="button" class="button ghost sm ${cur.f ? 'on' : ''}" data-adj="flip" aria-pressed="${!!cur.f}">${t('Voltear (espejo)')}</button><button type="button" class="button ghost sm ${cur.b ? 'on' : ''}" data-adj="behind" aria-pressed="${!!cur.b}">${t(cur.b ? 'Poner delante de la foto' : 'Poner detrás de la foto')}</button></div>
     <div class="adj-btns"><button type="button" class="button ghost sm" data-adj="reset">${t('Restablecer')}</button><button type="button" class="button ghost sm" data-adj="del">${t('Quitar')}</button></div>` : ''}
     <p class="helper" style="margin:12px 0 6px">${list.length >= ADJ_MAX ? t('Ya tienes 2 adornos. Quita uno para cambiarlo.') : t('Añadir un adorno')}</p>
     <div class="cos-sw">${avail.map(k => `<button type="button" class="cos-b" data-adj="add" data-k="${esc(k)}" ${list.length >= ADJ_MAX ? 'disabled' : ''} aria-label="${esc(k === 'crown' ? t('Corona de Owner') : CQ[k] ? t(CQ[k][0]) : t(BOWS[k.slice(4)] ? BOWS[k.slice(4)][3] : 'Adorno'))}">${cosImg(k)}</button>`).join('')}</div>
     <div class="ep-actions" style="margin-top:14px"><button type="button" class="button" data-adj="save">${t('Guardar')}</button></div>`;
   };
-  const place = o => { const el = box.querySelector('.adj.sel'); if (el) { el.style.left = o.x + '%'; el.style.top = o.y + '%'; el.style.width = Math.round(ADJ_W * o.s * 10) / 10 + '%'; el.style.transform = `translate(-50%,-50%) rotate(${o.r}deg)`; } };
+  const place = o => { const el = box.querySelector('.adj.sel'); if (el) { el.style.left = o.x + '%'; el.style.top = o.y + '%'; el.style.width = Math.round(ADJ_W * o.s * 10) / 10 + '%'; el.style.transform = adjTf(o); } };
   box.addEventListener('pointerdown', ev => {
     const el = ev.target.closest('.adj.ed'); if (!el) return; const i = +el.dataset.i, r = box.querySelector('.fr').getBoundingClientRect();
     if (i !== sel) { sel = i; box.querySelectorAll('.adj.ed').forEach(x => x.classList.toggle('sel', x === el)); box.querySelectorAll('.adj-tab').forEach((x, n) => x.classList.toggle('on', n === i)); const s0 = box.querySelector('#adj-s'), r0 = box.querySelector('#adj-r'); if (s0) s0.value = Math.round(list[i].s * 100); if (r0) r0.value = Math.round(list[i].r); }
@@ -6368,6 +6370,8 @@ function adjEditor(m, box, me, avail) {
     const b = ev.target.closest('[data-adj]'); if (!b) return; const a = b.dataset.adj;
     if (a === 'pick') { sel = +b.dataset.i; draw(); }
     else if (a === 'add') { if (list.length >= ADJ_MAX) return toast(t('Máximo 2 adornos arriba.')); list.push(adjDefault(b.dataset.k)); sel = list.length - 1; draw(); }
+    else if (a === 'flip') { if (list[sel]) { if (list[sel].f) delete list[sel].f; else list[sel].f = 1; draw(); } }
+    else if (a === 'behind') { if (list[sel]) { if (list[sel].b) delete list[sel].b; else list[sel].b = 1; draw(); } }
     else if (a === 'del') { list.splice(sel, 1); sel = 0; draw(); }
     else if (a === 'reset') { if (list[sel]) { list[sel] = adjDefault(list[sel].k); draw(); } }
     else if (a === 'save') { const us = getUsers(), cl = adjClean(me, list); us[me].cosAdj = cl; us[me].cosTop = cl.length ? cl[0].k : ''; G.set('users', us); sbPushCos(); m.remove(); KEEP = true; render(); toast(t('Adornos guardados')); }
@@ -8450,7 +8454,7 @@ function shopTry(sku) {
       : cur ? `<label class="adj-row"><span>${t('Posición')}</span><input type="range" id="tr-y" min="-40" max="40" step="1" value="${Math.round(ba.y)}"></label><label class="adj-row"><span>${t('Tamaño')}</span><input type="range" id="tr-bs" min="50" max="180" step="2" value="${Math.round(ba.s * 100)}"></label>` : ''}
     ${shOwned(x) ? '' : `<button type="button" class="button" data-buy>${t('Comprar')} · ${fmtN(x.cost)} <i class="coin sm" aria-hidden="true"></i></button>`}<button type="button" class="button ghost" data-no>${t('Cerrar')}</button></div>`;
   };
-  const place = o => { const el = m.querySelector('.adj.sel'); if (el) { el.style.left = o.x + '%'; el.style.top = o.y + '%'; el.style.width = Math.round(ADJ_W * o.s * 10) / 10 + '%'; el.style.transform = `translate(-50%,-50%) rotate(${o.r}deg)`; } };
+  const place = o => { const el = m.querySelector('.adj.sel'); if (el) { el.style.left = o.x + '%'; el.style.top = o.y + '%'; el.style.width = Math.round(ADJ_W * o.s * 10) / 10 + '%'; el.style.transform = adjTf(o); } };
   m.addEventListener('pointerdown', ev => {
     const el = ev.target.closest('.adj.ed'); if (!el) return; const i = +el.dataset.i, r = m.querySelector('.fr').getBoundingClientRect(), ps = pieces();
     if (!(ps[sel] && ps[sel].t === 'top' && ps[sel].i === i)) { sel = ps.findIndex(p => p.t === 'top' && p.i === i); draw(); return; }
