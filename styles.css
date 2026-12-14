@@ -6353,3 +6353,4 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 /* adornos del perfil: detrás de la foto y en espejo */
 .fr{isolation:isolate}.orn.behind{z-index:-1}
 .adj-btns .button.on{outline:2px solid hsl(var(--primary));outline-offset:1px}
+.cp-prev{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:46dvh;overflow-y:auto}.cp-prev[hidden]{display:none}

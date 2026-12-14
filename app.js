@@ -3097,7 +3097,7 @@ function chatClean(c) {                                 // lo que llega del text
   { const ids = new Set(m.filter(x => x.r && !x.rx).map(x => x.r)); for (let i = m.length - 1; i >= 0; i--) if (m[i].rx && !ids.has(m[i].r)) m.splice(i, 1);           // una reacción sin su mensaje se descarta; y el mensaje sin reacciones no guarda su marca
     const used = new Set(m.filter(x => x.rx).map(x => x.r)); m.forEach(x => { if (!x.rx && x.r && !used.has(x.r)) delete x.r; }); }
   for (let i = m.length - 1; i >= 0; i--) if (!m[i].ch && !m[i].rx && !m[i].call && !m[i].i && !m[i].t.trim()) m.splice(i, 1);
-  return { id: String(c.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8) || chatId(), k, n: String(c.n || p[0].n || '').slice(0, 40), av: k === 'g' ? img(c.av) : img(c.av) || p[0].av, bg: isStoreUrl(c.bg) ? c.bg : '', d: String(c.d || '').slice(0, 24), h: hm(c.h), ...(c.a && hm(c.h) ? { a: 1 } : {}), p, m };
+  return { id: String(c.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8) || chatId(), k, n: String(c.n || p[0].n || '').slice(0, 40), av: k === 'g' ? img(c.av) : img(c.av) || p[0].av, bg: isStoreUrl(c.bg) ? c.bg : '', d: String(c.d || '').slice(0, 24), h: hm(c.h), ...(c.a && hm(c.h) ? { a: 1 } : {}), ...(c.cont ? { cont: String(c.cont).replace(/[^a-z0-9]/gi, '').slice(0, 8) } : {}), p, m };
 }
 const chatLine = c => '::chat ' + JSON.stringify(chatClean(c));
 const chatTitle = c => (c.k === 'g' ? c.n : (c.p[0] && c.p[0].n) || c.n) || t('Chat');
@@ -3269,13 +3269,20 @@ function chmOpen(idx) {                                  // idx = posición de l
     }
   });
 }
+const chatPrevs = () => { collect(); const out = [], seen = new Set(); ((W && W.chapters) || []).forEach(ch => chatsIn(ch.text).forEach(c => { if (!seen.has(c.id)) { seen.add(c.id); out.push(c); } })); return out; };   // los chats ya escritos en este libro, para poder continuarlos
+function ceOpenCont(prev) {                              // un chat nuevo que sigue a otro: mismas personas; el lector ve lo anterior guardado arriba
+  ceOpen('', prev.k === 'g' ? 'g' : 'i');
+  if (!CE) return; CE.c = chatClean({ id: CE.c.id, k: prev.k, n: prev.n, av: prev.av, bg: prev.bg, p: prev.p.map(x => ({ n: x.n, av: x.av })), m: [], cont: prev.id }); ceRender();
+}
 function chatPick() {                                    // «¿Qué tipo de chat quieres crear?»
-  const m = document.createElement('div'); m.className = 'modal';
+  const prevs = chatPrevs(), m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><h2>${t('¿Qué tipo de chat quieres crear?')}</h2>
-  <div class="cp-opts"><button type="button" class="cp-opt" data-pick="i"><b>💬 ${t('Chat individual')}</b><small>${t('Una conversación con un personaje.')}</small></button><button type="button" class="cp-opt" data-pick="g"><b>👥 ${t('Chat grupal')}</b><small>${t('Varias personas hablando en un grupo.')}</small></button></div>
+  <div class="cp-opts"><button type="button" class="cp-opt" data-pick="i"><b>💬 ${t('Chat individual')}</b><small>${t('Una conversación con un personaje.')}</small></button><button type="button" class="cp-opt" data-pick="g"><b>👥 ${t('Chat grupal')}</b><small>${t('Varias personas hablando en un grupo.')}</small></button>${prevs.length ? `<button type="button" class="cp-opt" data-pick="c"><b>↪ ${t('Continuar un chat')}</b><small>${t('Sigue una conversación anterior: el lector la ve guardada arriba.')}</small></button>` : ''}</div>
+  <div class="cp-prev" hidden>${prevs.map(p => `<button type="button" class="cp-opt" data-cont="${esc(p.id)}"><b>${esc(chatName(p) || t('Chat'))}</b><small>${esc(clip((p.m.find(x => x.t) || {}).t || '', 60))}</small></button>`).join('')}</div>
   <button type="button" class="button ghost" data-no style="width:100%;margin-top:12px">${t('Cancelar')}</button></div>`;
   m.querySelector('[data-no]').onclick = () => m.remove();
-  m.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => { m.remove(); ceOpen('', b.dataset.pick); }; });
+  m.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => { if (b.dataset.pick === 'c') { m.querySelector('.cp-opts').hidden = true; m.querySelector('.cp-prev').hidden = false; m.querySelector('h2').textContent = t('¿Qué chat quieres continuar?'); return; } m.remove(); ceOpen('', b.dataset.pick); }; });
+  m.querySelectorAll('[data-cont]').forEach(b => { b.onclick = () => { const p = prevs.find(x => x.id === b.dataset.cont); m.remove(); if (p) ceOpenCont(p); }; });
   document.body.appendChild(m);
 }
 /* --- lector de chat --- */
@@ -3372,6 +3379,7 @@ function chatOpen(k) {
   });
   document.body.appendChild(m);
   CR = { k, c, m: chatExpand(c, k), n: 0, busy: false, dead: false, side: null };
+  crHist();
   const dh = [c.d, chatTime(c.h)].filter(Boolean).join(' · '); if (dh) { const dd = document.createElement('div'); dd.className = 'cr-day'; dd.textContent = dh; $('#cr-msgs').appendChild(dd); }
   let n0 = Math.min(chatPos(k), CR.m.length); for (let i = 0; i < n0; i++) { if (CR.m[i].ch) { n0 = i; break; } crAdd(CR.m[i], false); } CR.n = n0;
   crFoot(); crSh(m); const b = $('.cr-body'); if (b) b.scrollTop = b.scrollHeight; chatImgSync(0);
@@ -3396,6 +3404,25 @@ function crBadges() {
 function crComment(b) {
   const x = crComCtx(); if (!x) return; if (!x.on) return toast(t(x.s.commentsOff ? 'La autoría desactivó los comentarios de este libro.' : 'La autoría desactivó los comentarios por párrafo de este libro.'));
   openParaSheet(PC_CHAT + x.p * 1000 + +b.dataset.mi);
+}
+/* Chat que continúa a otro: lo anterior sale ya guardado arriba (con las respuestas que ya elegiste), y luego sigue la conversación nueva */
+function chatChain(k) {
+  const [sid, ci] = k.split('|'), st = sid === 'w' ? null : findStory(sid); let cur = CHC.get(k), n = 0; const out = [];
+  const chs = sid === 'w' ? ((W && W.chapters) || []).map((c, i) => ({ text: c.text, idx: 0 })) : ((st && st.chapters) || []), on = !!(st && st.useReaderCharacter);
+  while (cur && cur.cont && n++ < 6) {
+    let hit = null;
+    for (const ch of chs) { if (sid !== 'w' && ch.idx > +ci) break; const c = chatsIn(ch.text || '').find(x => x.id === cur.cont); if (c) { hit = { c, idx: ch.idx }; break; } }
+    if (!hit) break; const pc = sid === 'w' ? null : { sid, ci: hit.idx }; chatCard(hit.c, on, pc, 0);
+    const pk = (sid === 'w' ? 'w' : sid) + '|' + hit.idx + '|' + hit.c.id, pv = CHC.get(pk); if (!pv) break; out.unshift({ k: pk, c: pv }); cur = pv;
+  }
+  return out;
+}
+function crHist() {
+  if (!CR || !CR.c.cont) return; const box = $('#cr-msgs'); if (!box) return;
+  chatChain(CR.k).forEach(h => {
+    const dh = [h.c.d, chatTime(h.c.h)].filter(Boolean).join(' · '); if (dh) { const dd = document.createElement('div'); dd.className = 'cr-day'; dd.textContent = dh; box.appendChild(dd); }
+    CR.side = null; chatExpand(h.c, h.k).filter(x => !x.ch).forEach(x => crAdd(x, false)); CR.side = null;
+  });
 }
 function crSh(root) {
   const b = root.querySelector('.cr-body'), ms = root.querySelector('#cr-msgs,#dm-msgs'); if (!b || !ms) return;
@@ -3579,7 +3606,7 @@ function crReplay() {                                     // volver a ver un cha
   const o = $('#cr-nar'); if (o) o.remove(); const tp = $('#cr-typing'); if (tp) tp.remove();
   me0.rp = true; me0.m = me0.c.m.slice(); me0.n = 0; me0.busy = false; me0.nar = null; me0.pick = 0; me0.side = null; me0.rxb = false; me0.dead = false;
   const box = $('#cr-msgs'); if (box) box.innerHTML = '';
-  const dh = [me0.c.d, chatTime(me0.c.h)].filter(Boolean).join(' · '); if (dh && box) { const dd = document.createElement('div'); dd.className = 'cr-day'; dd.textContent = dh; box.appendChild(dd); }
+  crHist(); const dh = [me0.c.d, chatTime(me0.c.h)].filter(Boolean).join(' · '); if (dh && box) { const dd = document.createElement('div'); dd.className = 'cr-day'; dd.textContent = dh; box.appendChild(dd); }
   const b = $('#chat-rd .cr-body'); if (b) b.scrollTop = 0; crFoot();
 }
 function crClose() {
