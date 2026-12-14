@@ -3362,6 +3362,7 @@ function chatOpen(k) {
   let lp = 0, lpT = 0; const lpClear = () => { clearTimeout(lpT); lpT = 0; };
   m.addEventListener('pointerdown', e => { const b = e.target.closest('.cr-b[data-mi]'); lpClear(); if (b) lpT = setTimeout(() => { lpT = 0; lp = Date.now(); crComment(b); }, 520); });
   ['pointerup', 'pointercancel', 'pointermove', 'scroll'].forEach(ev => m.addEventListener(ev, lpClear, true));
+  m.addEventListener('load', e => { if (e.target && e.target.classList && e.target.classList.contains('cr-img')) crStick(e.target); }, true);
   m.addEventListener('click', e => {
     const h = $('#cr-hint'); if (h) { h.remove(); LS.set('auri.crhint', true); } if (e.target.closest('button')) return; if (Date.now() - lp < 800) return;
     const b = e.target.closest('.cr-b[data-mi]'); if (b && CR && CR.n >= CR.m.length) return crComment(b);
@@ -3414,9 +3415,15 @@ async function figSync(n) {
   document.querySelectorAll('.ch-fig[data-u]:not(.ok)').forEach(el => { const u = el.dataset.u, st = figSt(u); if (st === 'wait' || el.classList.contains(st)) return; const cap = (el.querySelector('figcaption') || {}).textContent || '', d = document.createElement('div'); d.innerHTML = figHTML(u, cap); el.replaceWith(d.firstChild); });
   if (urls.some(u => !CIMG.has(u)) && n < 6) setTimeout(() => figSync(n + 1), 6000 + n * 2000);
 }
-const chatImgHTML = u => { const st = chatImgSt(u); return st === 'ok' ? `<button type="button" class="cr-imgb" data-act="cr-img" data-u="${esc(u)}" aria-label="${esc(t('Ver foto'))}"><img class="cr-img" src="${esc(u)}" alt="" loading="lazy" data-noguard></button>` : `<span class="cr-imgph ${st}" data-u="${esc(u)}">${t(st === 'hidden' ? 'Foto oculta' : 'Revisando la foto…')}</span>`; };
+const chatImgHTML = u => { const st = chatImgSt(u); return st === 'ok' ? `<button type="button" class="cr-imgb" data-act="cr-img" data-u="${esc(u)}" aria-label="${esc(t('Ver foto'))}"><img class="cr-img" src="${esc(u)}" alt="" decoding="async" data-noguard></button>` : `<span class="cr-imgph ${st}" data-u="${esc(u)}">${t(st === 'hidden' ? 'Foto oculta' : 'Revisando la foto…')}</span>`; };
+/* una foto o sticker nuevo mide algo recién cuando carga: si es de los últimos mensajes, el chat baja otra vez para verlo completo */
+function crStick(el) {
+  const b = $('#chat-rd .cr-body'), box = $('#cr-msgs'); if (!b || !box || !el) return;
+  const kids = [...box.children]; let it = el; while (it && it.parentElement !== box) it = it.parentElement; const i = kids.indexOf(it);
+  if (i >= 0 && i >= kids.length - 2) b.scrollTop = b.scrollHeight;
+}
 function chatImgPaint() {
-  document.querySelectorAll('#chat-rd .cr-imgph[data-u], #chat-rd .cr-imgb[data-u]').forEach(el => { const u = el.dataset.u, ok = el.classList.contains('cr-imgb'), st = chatImgSt(u); if ((st === 'ok') === ok && (ok || el.classList.contains(st))) return; const d = document.createElement('div'); d.innerHTML = chatImgHTML(u); el.replaceWith(d.firstChild); });
+  document.querySelectorAll('#chat-rd .cr-imgph[data-u], #chat-rd .cr-imgb[data-u]').forEach(el => { const u = el.dataset.u, ok = el.classList.contains('cr-imgb'), st = chatImgSt(u); if ((st === 'ok') === ok && (ok || el.classList.contains(st))) return; const d = document.createElement('div'); d.innerHTML = chatImgHTML(u); const nw = d.firstChild; el.replaceWith(nw); crStick(nw); });
   const b = $('#chat-rd .cr-body'); if (b && CR) b.toggleAttribute('data-ab', !!(CR.c.bg && chatImgSt(CR.c.bg) === 'ok')); if (b && CR) b.style.backgroundImage = CR.c.bg && chatImgSt(CR.c.bg) === 'ok' ? `linear-gradient(hsl(var(--background)/.3),hsl(var(--background)/.3)),url('${CR.c.bg}')` : '';
 }
 async function chatImgSync(n) {
