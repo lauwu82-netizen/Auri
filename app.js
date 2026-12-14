@@ -5359,8 +5359,8 @@ function creditsView(tabs) {
   const lk = x => esc(x).replace(/(https:\/\/[^\s<]+)/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`);
   const card = c => { const sp = c.sprites || {}, im = sp.neutral || Object.values(sp)[0], mine = c.owner === (sbSes() && sbSes().uid) && !isOwner();
     return `<article class="panel img-card">${im ? `<span class="img-prev" data-noguard><img src="${esc(im)}" alt="" loading="lazy"></span>` : ''}<div class="img-info"><b>${esc(c.owner_name || '')}</b><span class="story-meta">${esc(c.story || '')} · ${esc(c.name)} · ${t(CRQ_OR[c.origin] || 'Otro')}</span>
-    <p class="img-note">${lk(String(c.credit || '') || t('(sin crédito)'))}</p>
-    ${mine ? `<small class="helper">${t('Son tus recursos: los revisa otra persona del equipo.')}</small>` : `<div class="mod-actions"><button class="button" data-act="cr-ok" data-id="${esc(c.id)}">${t('✓ Aprobar')}</button><button class="button secondary" data-act="cr-rm" data-id="${esc(c.id)}">${t('Quitar sprites y avisar')}</button><button class="button danger" data-act="cr-st" data-id="${esc(c.id)}">${t('Quitar y dar strike')}</button></div>`}</div></article>`; };
+    <p class="img-note">${lk(String(c.credit || '') || t('(sin crédito)'))}</p>${c.n_reports > 0 ? `<small class="helper"><b>${tn(c.n_reports, '{n} reporte de lectores', '{n} reportes de lectores')}</b>${(c.notes || []).length ? ': ' + (c.notes || []).map(x => '“' + esc(x) + '”').join(' · ') : ''}</small>` : ''}
+    ${mine ? `<small class="helper">${t('Son tus recursos: los revisa otra persona del equipo.')}</small>` : `<div class="mod-actions"><button class="button" data-act="cr-ok" data-id="${esc(c.id)}">${t(c.n_reports > 0 ? '✓ Aprobar y descartar reportes' : '✓ Aprobar')}</button><button class="button secondary" data-act="cr-rm" data-id="${esc(c.id)}">${t('Quitar sprites y avisar')}</button><button class="button danger" data-act="cr-st" data-id="${esc(c.id)}">${t('Quitar y dar strike')}</button></div>`}</div></article>`; };
   return `<main class="page story-layout">${tabs}<div class="section-head" style="margin-top:0"><div><span class="eyebrow">${t('Créditos')}</span><h2 style="margin-top:8px">${t('Créditos por revisar')} (${CRQ.length})</h2><p>${t('Abre el enlace y comprueba que corresponde a la artista o a la fuente. Mientras tanto, los sprites se siguen viendo.')}</p></div></div>
   ${CRQ.length ? CRQ.map(card).join('') : empty('Nada por revisar', 'Cuando alguien guarde sprites con crédito, aparecerán aquí.')}</main>`;
 }
@@ -9397,8 +9397,15 @@ async function vnrBoot(sid, n) {
 function vnrCredits(list) {
   const lk = x => esc(x).replace(/(https:\/\/[^\s<]+)/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`);
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><h2>${t('Créditos')}</h2><p class="muted">${t('Artistas y fuentes de las imágenes de esta novela.')}</p><ul class="vn-cred">${list.map(c => `<li><b>${esc(c.name)}</b><span>${lk(String(c.credit).trim())}</span></li>`).join('')}</ul><button type="button" class="button" data-no style="width:100%;margin-top:12px">${t('Cerrar')}</button></div>`;
-  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-no]')) m.remove(); }); document.body.appendChild(m);
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><h2>${t('Créditos')}</h2><p class="muted">${t('Artistas y fuentes de las imágenes de esta novela.')}</p><ul class="vn-cred">${list.map(c => `<li><b>${esc(c.name)}</b><span>${lk(String(c.credit).trim())}</span>${c.id ? `<button type="button" class="link-btn" data-rep="${esc(c.id)}">${t('Reportar: robado o crédito falso')}</button>` : ''}</li>`).join('')}</ul><button type="button" class="button" data-no style="width:100%;margin-top:12px">${t('Cerrar')}</button></div>`;
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-no]')) return m.remove(); const rb = e.target.closest('[data-rep]'); if (rb) vnrReportCredit(rb.dataset.rep, rb); }); document.body.appendChild(m);
+}
+function vnrReportCredit(id, btn) {
+  if (!sbSes()) return toast(t('Inicia sesión para reportar.'));
+  formModal(t('Reportar estos sprites'), `<p class="helper">${t('Cuéntanos por qué: por ejemplo, son de otra artista o el enlace no corresponde. El equipo lo revisa; la autoría no sabrá quién reportó.')}</p><textarea class="textarea" data-note maxlength="300" placeholder="${esc(t('Qué pasa (opcional)…'))}"></textarea>`, 'Enviar reporte', async m => {
+    const r = await sbApi('/rest/v1/rpc/vn_credit_report', { method: 'POST', body: { p_id: id, p_note: m.querySelector('[data-note]').value } });
+    if (!r.ok) return modErr(r); toast(t('Reporte enviado. Gracias.')); if (btn) { btn.textContent = t('Reportado'); btn.disabled = true; } return '';
+  });
 }
 /** Aviso opcional al abrir una novela visual: girar el teléfono se ve mejor. Se cierra tocando la pantalla o con «Entendido» */
 const VN_ROT = new Set();
