@@ -6367,3 +6367,4 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .vr-ph i{display:block;width:100%;height:100%;box-sizing:border-box;border:5px solid #d9c7ff;border-radius:18px;background:linear-gradient(160deg,#a98bff33,#ff9ed233);box-shadow:0 0 28px #a98bff55}
 @keyframes vrIn{from{opacity:0}to{opacity:1}}
 @keyframes vrTurn{0%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+.vn-cred{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}.vn-cred li{display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.vn-cred a{text-decoration:underline}

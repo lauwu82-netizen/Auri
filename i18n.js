@@ -3463,6 +3463,8 @@ window.I18N = { en: {
   "Apodos o abreviaciones (opcional)": "Nicknames or short names (optional)",
   "Ejemplo: Ari, Ariana, la jefa": "Example: Ari, Ariana, the boss",
   "Separados por coma. La IA los reconoce por el contexto y sabe que son este personaje.": "Separated by commas. The AI recognizes them from context and knows they are this character.",
+  "Créditos": "Credits",
+  "Artistas y fuentes de las imágenes de esta novela.": "Artists and sources of this novel's images.",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",

@@ -9024,7 +9024,7 @@ function vnrView(sid, n) {
   if (!vnOn() || !s) return `<main class="page">${empty('Aquí pronto habrá algo nuevo', 'Esta función todavía no está abierta.')}</main>`;
   return `<div class="vnr" data-sid="${esc(sid)}" data-n="${esc(n)}"${vnSkinAttrs()}><div class="vnr-bg" style="${s.cover ? `background-image:url('${esc(s.cover)}')` : ''}"></div><div class="vnr-shade"></div>
   <div class="vnr-stage"></div>
-  <header class="vnr-top"><a class="button ghost sm" href="#/story/${esc(sid)}" data-dir="back">✕ ${t('Salir')}</a><span class="vnr-top-r"><a class="button ghost sm" href="#/vnmap/${esc(sid)}" data-dir="next">${t('Capítulos')}</a>${s.useReaderCharacter ? `<button type="button" class="button ghost sm" data-vnspr2>${t('Sprites')}</button>` : ''}<button type="button" class="button ghost sm" data-vnadj>${t('Ajustar')}</button><a class="button ghost sm" data-replace href="#/story/${esc(sid)}/${esc(n)}">${t('Leer como texto')}</a></span></header>
+  <header class="vnr-top"><a class="button ghost sm" href="#/story/${esc(sid)}" data-dir="back">✕ ${t('Salir')}</a><span class="vnr-top-r"><a class="button ghost sm" href="#/vnmap/${esc(sid)}" data-dir="next">${t('Capítulos')}</a>${s.useReaderCharacter ? `<button type="button" class="button ghost sm" data-vnspr2>${t('Sprites')}</button>` : ''}<button type="button" class="button ghost sm" data-vncred hidden>${t('Créditos')}</button><button type="button" class="button ghost sm" data-vnadj>${t('Ajustar')}</button><a class="button ghost sm" data-replace href="#/story/${esc(sid)}/${esc(n)}">${t('Leer como texto')}</a></span></header>
   <div class="vnr-prog"><i></i></div><div class="vnr-tap"><div class="vnr-box">${vnSkinLayer()}<b class="vnr-who"></b><p class="vnr-text"></p><small class="vnr-hint">${t('Toca para continuar')}</small></div></div>
   <div class="vnr-adj" hidden></div><p class="vnr-meas vnr-text" aria-hidden="true"></p></div>`;
 }
@@ -9356,10 +9356,18 @@ async function vnrBoot(sid, n) {
   try { if (AST.getItem('auri.vnHint') === '1') el.querySelector('.vnr-hint').hidden = true; } catch (e) { /* ignorar */ }
   el.querySelector('.vnr-tap').addEventListener('click', ev => { if (ev.target.closest('[data-vnchat]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.key) chatOpen(pg.key); return; } if (ev.target.closest('[data-vncg]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.cg === 'intro') vnrCgBuy(pg); return; } const r = el.getBoundingClientRect(), left = ev.clientX - r.left < r.width * 0.28; vnrGo(left ? -1 : 1); try { AST.setItem('auri.vnHint', '1'); } catch (e) { /* ignorar */ } el.querySelector('.vnr-hint').hidden = true; });
   el.querySelector('[data-vnadj]').onclick = () => vnrAdjust(el);
+  { const cb = el.querySelector('[data-vncred]'), cl = Object.values(cast).filter(c => c && !c.me && String(c.credit || '').trim()); if (cb && cl.length) { cb.hidden = false; cb.onclick = () => vnrCredits(cl); } }
   vnrRotateTip(sid);
   let rt = 0; const re = () => { clearTimeout(rt); rt = setTimeout(() => { if (!document.body.contains(el) || !VNR || VNR.sid !== sid) return window.removeEventListener('resize', re); const cur = VNR.pages[VNR.i] || { si: 0, off: 0 }; VNR.pages = vnrPaginate(el); let j = 0; VNR.pages.forEach((p, k) => { if (p.si < cur.si || (p.si === cur.si && p.off <= cur.off)) j = k; }); VNR.i = j; vnrDraw(); }, 200); };
   window.addEventListener('resize', re);
   await vnpPull(); el = curEl() || el; vnpRestore(el); vnrDraw();
+}
+/** Créditos de los recursos (sprites) de la novela: lo escrito por la autoría; si es un enlace https, se puede abrir */
+function vnrCredits(list) {
+  const lk = x => esc(x).replace(/(https:\/\/[^\s<]+)/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`);
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><h2>${t('Créditos')}</h2><p class="muted">${t('Artistas y fuentes de las imágenes de esta novela.')}</p><ul class="vn-cred">${list.map(c => `<li><b>${esc(c.name)}</b><span>${lk(String(c.credit).trim())}</span></li>`).join('')}</ul><button type="button" class="button" data-no style="width:100%;margin-top:12px">${t('Cerrar')}</button></div>`;
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-no]')) m.remove(); }); document.body.appendChild(m);
 }
 /** Aviso opcional al abrir una novela visual: girar el teléfono se ve mejor. Se cierra tocando la pantalla o con «Entendido» */
 const VN_ROT = new Set();
