@@ -9355,9 +9355,19 @@ async function vnrBoot(sid, n) {
   try { if (AST.getItem('auri.vnHint') === '1') el.querySelector('.vnr-hint').hidden = true; } catch (e) { /* ignorar */ }
   el.querySelector('.vnr-tap').addEventListener('click', ev => { if (ev.target.closest('[data-vnchat]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.key) chatOpen(pg.key); return; } if (ev.target.closest('[data-vncg]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.cg === 'intro') vnrCgBuy(pg); return; } const r = el.getBoundingClientRect(), left = ev.clientX - r.left < r.width * 0.28; vnrGo(left ? -1 : 1); try { AST.setItem('auri.vnHint', '1'); } catch (e) { /* ignorar */ } el.querySelector('.vnr-hint').hidden = true; });
   el.querySelector('[data-vnadj]').onclick = () => vnrAdjust(el);
+  vnrRotateTip(sid);
   let rt = 0; const re = () => { clearTimeout(rt); rt = setTimeout(() => { if (!document.body.contains(el) || !VNR || VNR.sid !== sid) return window.removeEventListener('resize', re); const cur = VNR.pages[VNR.i] || { si: 0, off: 0 }; VNR.pages = vnrPaginate(el); let j = 0; VNR.pages.forEach((p, k) => { if (p.si < cur.si || (p.si === cur.si && p.off <= cur.off)) j = k; }); VNR.i = j; vnrDraw(); }, 200); };
   window.addEventListener('resize', re);
   await vnpPull(); el = curEl() || el; vnpRestore(el); vnrDraw();
+}
+/** Aviso opcional al abrir una novela visual: girar el teléfono se ve mejor. Se cierra tocando la pantalla o con «Entendido» */
+const VN_ROT = new Set();
+function vnrRotateTip(sid) {
+  if (VN_ROT.has(sid) || window.innerWidth > window.innerHeight || document.getElementById('vn-rot')) return; VN_ROT.add(sid);
+  const m = document.createElement('div'); m.id = 'vn-rot'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+  m.innerHTML = `<div class="vr-in"><div class="vr-ph" aria-hidden="true"><i></i></div><h2>${t('Gira tu teléfono')}</h2><p>${t('Las novelas visuales se ven mejor con la pantalla en horizontal. Es solo un aviso, no es obligatorio.')}</p><button type="button" class="button" data-ok>${t('Entendido')}</button><small>${t('Toca cualquier parte para cerrar')}</small></div>`;
+  const close = () => { m.classList.add('out'); setTimeout(() => m.remove(), 300); };
+  m.addEventListener('click', close); document.body.appendChild(m);
 }
 /** Registra el chat del capítulo (igual que en la lectura normal) y devuelve su clave para abrirlo */
 function chatKeyOf(v, sg) { const html = chatCard(sg.cht, !!v.s.useReaderCharacter, { sid: v.sid, ci: v.ch.idx }, sg.pi), m = /data-key="([^"]+)"/.exec(html); return m ? m[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>') : ''; }
