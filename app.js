@@ -5346,6 +5346,33 @@ function imgStaffCard(r) {
   ${r.status === 'reported' ? `<small class="helper">${t('Reportada por la comunidad.')}</small>` : ''}${imgReasons(r) ? `<small class="helper">${t('La IA marcó:')} ${imgReasons(r)}</small>` : ''}${r.note ? `<p class="img-note">“${esc(r.note)}”</p>` : ''}${done && r.reason ? `<small class="helper">${t('Motivo:')} ${esc(r.reason)}</small>` : ''}
   ${own ? `<small class="helper">${t('Es tu imagen: la revisa otra persona del equipo.')}</small>` : `<div class="mod-actions"><button class="button" data-act="img-ok" data-id="${encodeURIComponent(r.url)}">${t('✓ Aprobar')}</button><button class="button danger" data-act="img-no" data-id="${encodeURIComponent(r.url)}">${t('✕ Rechazar')}</button></div>`}</div></article>`;
 }
+/* --- Créditos de recursos de novela visual: el equipo revisa que el enlace corresponda --- */
+let CRQ = [], CRQ_L = 0;
+async function crqLoad(force) {
+  if (!isStaff() || !modCloud()) { CRQ = []; return; } if (!force && Date.now() - CRQ_L < 30000) return; CRQ_L = Date.now();
+  const r = await sbApi('/rest/v1/rpc/vn_credit_queue', { method: 'POST', body: {} }); if (!r.ok || !Array.isArray(r.data)) return;
+  if (JSON.stringify(r.data) !== JSON.stringify(CRQ)) { CRQ = r.data; softRender(); }
+}
+const CRQ_OR = { commission: 'Encargo a un artista (con permiso)', licensed: 'Banco libre o con licencia', other: 'Otro' };
+function creditsView(tabs) {
+  crqLoad(true);
+  const lk = x => esc(x).replace(/(https:\/\/[^\s<]+)/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`);
+  const card = c => { const sp = c.sprites || {}, im = sp.neutral || Object.values(sp)[0], mine = c.owner === (sbSes() && sbSes().uid) && !isOwner();
+    return `<article class="panel img-card">${im ? `<span class="img-prev" data-noguard><img src="${esc(im)}" alt="" loading="lazy"></span>` : ''}<div class="img-info"><b>${esc(c.owner_name || '')}</b><span class="story-meta">${esc(c.story || '')} · ${esc(c.name)} · ${t(CRQ_OR[c.origin] || 'Otro')}</span>
+    <p class="img-note">${lk(String(c.credit || '') || t('(sin crédito)'))}</p>
+    ${mine ? `<small class="helper">${t('Son tus recursos: los revisa otra persona del equipo.')}</small>` : `<div class="mod-actions"><button class="button" data-act="cr-ok" data-id="${esc(c.id)}">${t('✓ Aprobar')}</button><button class="button secondary" data-act="cr-rm" data-id="${esc(c.id)}">${t('Quitar sprites y avisar')}</button><button class="button danger" data-act="cr-st" data-id="${esc(c.id)}">${t('Quitar y dar strike')}</button></div>`}</div></article>`; };
+  return `<main class="page story-layout">${tabs}<div class="section-head" style="margin-top:0"><div><span class="eyebrow">${t('Créditos')}</span><h2 style="margin-top:8px">${t('Créditos por revisar')} (${CRQ.length})</h2><p>${t('Abre el enlace y comprueba que corresponde a la artista o a la fuente. Mientras tanto, los sprites se siguen viendo.')}</p></div></div>
+  ${CRQ.length ? CRQ.map(card).join('') : empty('Nada por revisar', 'Cuando alguien guarde sprites con crédito, aparecerán aquí.')}</main>`;
+}
+function crqDecide(id, act) {
+  const go1 = async reason => {
+    const r = await sbApi('/rest/v1/rpc/vn_credit_review', { method: 'POST', body: { p_id: id, p_action: act, p_reason: reason || '' } });
+    if (!r.ok) return modErr(r);
+    toast(act === 'ok' ? t('Crédito aprobado') : t('Sprites quitados')); CRQ_L = 0; await crqLoad(true); KEEP = true; render(); return '';
+  };
+  if (act === 'ok') return go1('');
+  formModal(act === 'strike' ? t('Quitar y dar strike') : t('Quitar sprites'), `<p class="helper">${t('La persona verá este motivo.')}</p><textarea class="textarea" data-reason maxlength="300" placeholder="${esc(t('Escribe el motivo…'))}"></textarea>`, act === 'strike' ? 'Quitar y dar strike' : 'Quitar', m => go1(m.querySelector('[data-reason]').value), true);
+}
 function imagesView(tabs) {
   imgLoadQueue(true); const open = IMG_Q.filter(r => !r.handled_at), done = IMG_Q.filter(r => r.handled_at);
   return `<main class="page story-layout">${tabs}<div class="section-head" style="margin-top:0"><div><span class="eyebrow">${t('Imágenes')}</span><h2 style="margin-top:8px">${t('Imágenes por revisar')} (${open.length})</h2><p>${t('La IA ocultó estas imágenes. Si la autoría dice que fue un error, decide tú: aprobar la muestra para todos o rechazarla con un motivo.')}</p></div></div>
@@ -5428,8 +5455,9 @@ function imgrView(key, i) {
 function modView(sub) {
   if (!isStaff()) return `<main class="page">${empty('Sin acceso', 'Solo el equipo de moderación puede entrar aquí.', '<a class="button" href="#/">' + t('Volver') + '</a>')}</main>`;
   const shuf = cfg('modShuffle') !== false, hs = x => { let h = 2166136261; for (const ch of String(x)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };      // orden aleatorio propio de cada persona del equipo (estable al redibujar)
-  const books = pendingBooks().filter(s => inScope(commOf(s.owner))).reverse().map(b => [b, hs(S.user + '|' + b.id)]).sort((a, b) => shuf ? a[1] - b[1] : 0).map(x => x[0]).sort((x, y) => (claimOf(x.id) ? 1 : 0) - (claimOf(y.id) ? 1 : 0)), nr = openReports(), na = openAppeals(), nacc = accRows().filter(a => a.open).length, npo = pendingPosts().length, nb = openBugs(), tabs = commBar() + `<div class="tabs" role="tablist"><a class="tab ${['reports', 'appeals', 'accounts', 'log', 'posts', 'gifts', 'bugs', 'images', 'refunds', 'pagos'].includes(sub) ? '' : 'active'}" href="#/moderation">${t('📚 Libros')} ${redN(books.length)}</a><a class="tab ${sub === 'reports' ? 'active' : ''}" href="#/moderation/reports">${t('🚩 Reportes')} ${redN(nr)}</a><a class="tab ${sub === 'accounts' ? 'active' : ''}" href="#/moderation/accounts">${t('👥 Cuentas')} ${redN(nacc)}</a><a class="tab ${sub === 'images' ? 'active' : ''}" href="#/moderation/images">${t('🖼 Imágenes')} ${redN(imgPending())}</a>${canBan() ? `<a class="tab ${sub === 'posts' ? 'active' : ''}" href="#/moderation/posts">${t('📣 Publicaciones')} ${redN(npo)}</a>` : ''}${canBan() ? `<a class="tab ${sub === 'appeals' ? 'active' : ''}" href="#/moderation/appeals">${t('📨 Apelaciones')} ${redN(na)}</a>` : ''}${isOwner() ? `<a class="tab ${sub === 'refunds' ? 'active' : ''}" href="#/moderation/refunds">${t('💸 Reembolsos')} ${redN(RFD.filter(x => x.status === 'open').length)}</a><a class="tab ${sub === 'pagos' ? 'active' : ''}" href="#/moderation/pagos">${t('💳 Pagos')}</a><a class="tab ${sub === 'bugs' ? 'active' : ''}" href="#/moderation/bugs">${t('🐞 Errores')} ${redN(nb)}</a><a class="tab ${sub === 'gifts' ? 'active' : ''}" href="#/moderation/gifts">${t('🎁 Regalos')}</a><a class="tab ${sub === 'log' ? 'active' : ''}" href="#/moderation/log">${t('📋 Registro')}</a>` : ''}</div>`;
+  const books = pendingBooks().filter(s => inScope(commOf(s.owner))).reverse().map(b => [b, hs(S.user + '|' + b.id)]).sort((a, b) => shuf ? a[1] - b[1] : 0).map(x => x[0]).sort((x, y) => (claimOf(x.id) ? 1 : 0) - (claimOf(y.id) ? 1 : 0)), nr = openReports(), na = openAppeals(), nacc = accRows().filter(a => a.open).length, npo = pendingPosts().length, nb = openBugs(), tabs = commBar() + `<div class="tabs" role="tablist"><a class="tab ${['reports', 'appeals', 'accounts', 'log', 'posts', 'gifts', 'bugs', 'images', 'credits', 'refunds', 'pagos'].includes(sub) ? '' : 'active'}" href="#/moderation">${t('📚 Libros')} ${redN(books.length)}</a><a class="tab ${sub === 'reports' ? 'active' : ''}" href="#/moderation/reports">${t('🚩 Reportes')} ${redN(nr)}</a><a class="tab ${sub === 'accounts' ? 'active' : ''}" href="#/moderation/accounts">${t('👥 Cuentas')} ${redN(nacc)}</a><a class="tab ${sub === 'images' ? 'active' : ''}" href="#/moderation/images">${t('🖼 Imágenes')} ${redN(imgPending())}</a><a class="tab ${sub === 'credits' ? 'active' : ''}" href="#/moderation/credits">${t('🎨 Créditos')} ${redN(CRQ.length)}</a>${canBan() ? `<a class="tab ${sub === 'posts' ? 'active' : ''}" href="#/moderation/posts">${t('📣 Publicaciones')} ${redN(npo)}</a>` : ''}${canBan() ? `<a class="tab ${sub === 'appeals' ? 'active' : ''}" href="#/moderation/appeals">${t('📨 Apelaciones')} ${redN(na)}</a>` : ''}${isOwner() ? `<a class="tab ${sub === 'refunds' ? 'active' : ''}" href="#/moderation/refunds">${t('💸 Reembolsos')} ${redN(RFD.filter(x => x.status === 'open').length)}</a><a class="tab ${sub === 'pagos' ? 'active' : ''}" href="#/moderation/pagos">${t('💳 Pagos')}</a><a class="tab ${sub === 'bugs' ? 'active' : ''}" href="#/moderation/bugs">${t('🐞 Errores')} ${redN(nb)}</a><a class="tab ${sub === 'gifts' ? 'active' : ''}" href="#/moderation/gifts">${t('🎁 Regalos')}</a><a class="tab ${sub === 'log' ? 'active' : ''}" href="#/moderation/log">${t('📋 Registro')}</a>` : ''}</div>`;
   if (sub === 'images') return imagesView(tabs);
+  if (sub === 'credits') return creditsView(tabs);
   if (sub === 'reports') return reportsView(tabs);
   if (sub === 'appeals' && canBan()) return appealsView(tabs);
   if (sub === 'accounts') return accountsView(tabs);
@@ -7788,6 +7816,7 @@ document.addEventListener('click', e => {
     'isle-test': () => { if (isOwner()) isleTest(id); },
     'img-appeal': () => imgAppeal(decodeURIComponent(id)),
     'img-ok': () => imgDecide(decodeURIComponent(id), true),
+    'cr-ok': () => crqDecide(id, 'ok'), 'cr-rm': () => crqDecide(id, 'remove'), 'cr-st': () => crqDecide(id, 'strike'),
     'img-no': () => imgDecide(decodeURIComponent(id), false),
     'bio-more': () => { el.closest('.pf-bio-box').classList.toggle('open'); bioFit(); },
     'shop-item': () => shopSheet(id),
@@ -8892,7 +8921,8 @@ function vnEdit(id) {
     <label class="check"><input type="checkbox" data-decl ${cur && cur.rights_ok_at ? 'checked' : ''}> ${t('No estoy utilizando ilustraciones, sprites o personajes de terceros sin permiso.')}</label>
     <label class="check"><input type="checkbox" data-decl ${cur && cur.rights_ok_at ? 'checked' : ''}> ${t('Acepto que Auri pueda retirar recursos que infrinjan derechos de terceros tras su revisión.')}</label>
     <label class="vnf"><span>${t('Origen de los recursos')}</span><select class="field" id="vn-origin">${[['', 'Elige…'], ['own', 'Los hice yo'], ['commission', 'Encargo a un artista (con permiso)'], ['licensed', 'Banco libre o con licencia'], ['ai', 'Creados con IA'], ['other', 'Otro']].map(([k, l]) => `<option value="${k}" ${cur && cur.origin === k ? 'selected' : ''}>${esc(t(l))}</option>`).join('')}</select></label>
-    <label class="vnf"><span>${t('Créditos (artista, enlace o fuente)')}</span><input class="field" id="vn-credit" maxlength="200" value="${esc(cur && cur.credit || '')}"></label>
+    <label class="vnf"><span>${t('Créditos (artista, enlace o fuente)')}</span><input class="field" id="vn-credit" maxlength="200" placeholder="${esc(t('Nombre de la artista y su enlace: https://…'))}" value="${esc(cur && cur.credit || '')}"></label>
+    <p class="helper" id="vn-credit-note">${t('Si lo hizo una artista, es de un banco de imágenes u otro origen, el enlace (portafolio, Instagram, Pinterest, etc.) es obligatorio. Una persona del equipo lo revisa; si no corresponde, se quitan los sprites.')}</p>
     <p class="helper"><a href="#/ip">${t('Normas de propiedad intelectual')}</a> · <a href="#/ip">${t('Reclamaciones de artistas')}</a> · <a href="#/ip">${t('Retirada y apelación')}</a></p>
   </fieldset>
   <div class="vn-cells">${cells()}</div>
@@ -8934,6 +8964,7 @@ function vnEdit(id) {
       const name = m.querySelector('#vn-name').value.trim(); if (!name) return (err.textContent = t('Ponle un nombre al personaje.'));
       const decl = [...m.querySelectorAll('[data-decl]')].every(x => x.checked), origin = m.querySelector('#vn-origin').value;
       if (Object.keys(sp).length && (!decl || !origin)) return (err.textContent = t('Para guardar sprites marca la declaración de uso de recursos y elige su origen.'));
+      { const cr = m.querySelector('#vn-credit').value; if (['commission', 'licensed', 'other'].includes(origin) && Object.keys(sp).length && !/https:\/\/[^\s.]+\.[^\s]+/.test(cr)) return (err.textContent = t('Pon el enlace de la artista o de la fuente (empieza con https://).')); }
       const lkEl = m.querySelector('#vn-look'), lk = lkEl ? lkEl.value.trim().slice(0, 500) : '', prevLook = String(cur && cur.look || '').trim(), body = { name, aliases: m.querySelector('#vn-alias').value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 8).join(', ').slice(0, 120), adult: m.querySelector('#vn-adult').checked, sprites: sp, adj, origin, credit: m.querySelector('#vn-credit').value.trim().slice(0, 200) };
       if (decl) body.rights_ok_at = new Date().toISOString();
       if (lkEl && lk !== prevLook) { body.look = lk || null; body.look_src = lk ? 'manual' : null; }        // escrita a mano: la IA ya no la reemplaza
