@@ -9363,7 +9363,7 @@ async function vnrBoot(sid, n) {
 /** Aviso opcional al abrir una novela visual: girar el teléfono se ve mejor. Se cierra tocando la pantalla o con «Entendido» */
 const VN_ROT = new Set();
 function vnrRotateTip(sid) {
-  if (VN_ROT.has(sid) || window.innerWidth > window.innerHeight || document.getElementById('vn-rot')) return; VN_ROT.add(sid);
+  if (VN_ROT.has(sid) || !matchMedia('(pointer:coarse)').matches || window.innerWidth > window.innerHeight || document.getElementById('vn-rot')) return; VN_ROT.add(sid);
   const m = document.createElement('div'); m.id = 'vn-rot'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
   m.innerHTML = `<div class="vr-in"><div class="vr-ph" aria-hidden="true"><i></i></div><h2>${t('Gira tu teléfono')}</h2><p>${t('Las novelas visuales se ven mejor con la pantalla en horizontal. Es solo un aviso, no es obligatorio.')}</p><button type="button" class="button" data-ok>${t('Entendido')}</button><small>${t('Toca cualquier parte para cerrar')}</small></div>`;
   const close = () => { m.classList.add('out'); setTimeout(() => m.remove(), 300); };
