@@ -3096,7 +3096,7 @@ function chatClean(c) {                                 // lo que llega del text
   { const ids = new Set(m.filter(x => x.r && !x.rx).map(x => x.r)); for (let i = m.length - 1; i >= 0; i--) if (m[i].rx && !ids.has(m[i].r)) m.splice(i, 1);           // una reacción sin su mensaje se descarta; y el mensaje sin reacciones no guarda su marca
     const used = new Set(m.filter(x => x.rx).map(x => x.r)); m.forEach(x => { if (!x.rx && x.r && !used.has(x.r)) delete x.r; }); }
   for (let i = m.length - 1; i >= 0; i--) if (!m[i].ch && !m[i].rx && !m[i].call && !m[i].i && !m[i].t.trim()) m.splice(i, 1);
-  return { id: String(c.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8) || chatId(), k, n: String(c.n || p[0].n || '').slice(0, 40), av: k === 'g' ? img(c.av) : img(c.av) || p[0].av, bg: isStoreUrl(c.bg) ? c.bg : '', d: String(c.d || '').slice(0, 24), h: hm(c.h), p, m };
+  return { id: String(c.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8) || chatId(), k, n: String(c.n || p[0].n || '').slice(0, 40), av: k === 'g' ? img(c.av) : img(c.av) || p[0].av, bg: isStoreUrl(c.bg) ? c.bg : '', d: String(c.d || '').slice(0, 24), h: hm(c.h), ...(c.a && hm(c.h) ? { a: 1 } : {}), p, m };
 }
 const chatLine = c => '::chat ' + JSON.stringify(chatClean(c));
 const chatTitle = c => (c.k === 'g' ? c.n : (c.p[0] && c.p[0].n) || c.n) || t('Chat');
@@ -3146,7 +3146,8 @@ function ceRender() {
   const ctcRow = ctc.length ? `<div class="ce-ctcs-w"><span class="helper">${t('Contactos que ya creaste: toca uno para usarlo')}</span><div class="ce-ctcs">${ctc.map((k, i) => `<button type="button" class="ce-ctc" data-act="ce-ctc" data-i="${i}"><span class="ce-av sm">${chatAv(k)}</span>${esc(k.n)}</button>`).join('')}</div></div>` : '';
   el.innerHTML = `<header class="ce-top"><button type="button" class="icon-btn" data-act="ce-close" aria-label="${esc(t('Cerrar'))}">✕</button><strong>${g ? t('Chat grupal') : t('Chat individual')}</strong><button type="button" class="button sm" data-act="ce-done">${t('Listo')}</button></header>
   <div class="ce-body" id="ce-body">${ctcRow}${head}
-  <div class="ce-when"><span class="helper">${t('Día y hora en que empieza el chat (opcional)')}</span><div class="ce-when-r"><input id="ce-day" class="field" maxlength="24" value="${esc(c.d || '')}" placeholder="${esc(t('Ej. Viernes'))}" autocomplete="off"><input id="ce-h" class="field" type="time" value="${esc(c.h || '')}" aria-label="${esc(t('Hora'))}"></div></div>
+  <div class="ce-when"><span class="helper">${t('Día y hora en que empieza el chat (opcional)')}</span><div class="ce-when-r"><input id="ce-day" class="field" maxlength="24" value="${esc(c.d || '')}" placeholder="${esc(t('Ej. Viernes'))}" autocomplete="off"><input id="ce-h" class="field" type="time" value="${esc(c.h || '')}" aria-label="${esc(t('Hora'))}"></div>
+  <label class="ce-auto"><input type="checkbox" id="ce-auto"${c.a ? ' checked' : ''}> ${t('Hora automática en cada mensaje')}</label><span class="helper">${t('Pon la hora de inicio y la hora avanza sola según lo largo de cada mensaje. Si le pones una hora a un mensaje, desde ahí sigue contando.')}</span></div>
   <div class="ce-bgrow"><label class="button ghost sm">${t(c.bg ? 'Cambiar fondo' : 'Fondo del chat')}<input id="ce-bg" type="file" accept="image/*" hidden></label>${c.bg ? `<span class="ce-bgp" style="background-image:url('${esc(c.bg)}')"></span><button type="button" class="link-btn" data-act="ce-bgdel">${t('Quitar fondo')}</button>` : ''}</div>
   <p class="helper ce-help">${t('«Yo» es quien lee el chat: sus mensajes salen a la derecha.')}</p>
   <div class="ce-list" id="ce-msgs">${ceMsgs()}</div></div>
@@ -3441,10 +3442,23 @@ function chatImgView(u) {
 const CALL_SVG = '<svg class="cr-callic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/><path d="M15 3l6 6M21 3l-6 6"/></svg>', GONE_SVG = '<svg class="cr-callic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600l12.800 12.800"/></svg>';
 function crGone(b) { if (!b || !b.isConnected) return; const rx = b.querySelector('.cr-rxs'); b.classList.remove('fx-del'); b.classList.add('fx-gone'); b.innerHTML = GONE_SVG + `<span>${t('Este mensaje fue eliminado')}</span>`; if (rx) b.appendChild(rx); }
 const crHue = i => (i * 67 + 265) % 360;
+/* Hora automática: parte de la hora inicial y avanza según lo largo de cada mensaje (los cortos tardan unos segundos, así que 5 seguidos siguen en el mismo minuto o uno después);
+   un mensaje con hora propia es un punto de partida nuevo: desde ahí sigue contando */
+function crHour(x) {
+  if (x.h) return x.h; const c = CR && CR.c; if (!c || !c.a || !/^\d{1,2}:\d{2}$/.test(c.h || '')) return '';
+  const i = CR.m.indexOf(x); if (i < 0 || x.s || x.n || x.st || x.rx || x.ch) return '';
+  let cur = (+c.h.split(':')[0]) * 3600 + (+c.h.split(':')[1]) * 60;
+  for (let j = 0; j <= i; j++) {
+    const y = CR.m[j]; if (!y || y.s || y.n || y.st || y.rx || y.ch) continue;
+    if (/^\d{1,2}:\d{2}$/.test(y.h || '')) cur = (+y.h.split(':')[0]) * 3600 + (+y.h.split(':')[1]) * 60;
+    if (j === i) break; cur += 12 + Math.min(140, ((y.t || "").length) * 0.7) + (y.i ? 8 : 0);
+  }
+  cur = Math.floor(cur / 60) % 1440; return String(Math.floor(cur / 60)).padStart(2, '0') + ':' + String(cur % 60).padStart(2, '0');
+}
 function crBub(x, typing, joined) {                      // una burbuja (en grupo, la de otra persona lleva su foto y su nombre en color; si sigue a otra de la misma persona va pegadita y sin nombre)
   if (x.n && !typing) { const d = document.createElement('div'); d.className = 'cr-b narl'; d.textContent = x.t; return d; }     // narración ya leída: queda como línea tenue en el chat
   const c = CR.c, me = !x.s && x.w < 0, grp = c.k === 'g' && !x.s && !me, cls = 'cr-b ' + (x.s ? 'sys' : me ? 'me tail' : 'them tail') + (typing ? ' typing' : '') + (x.i && !x.sk && !typing ? ' img' : '') + (x.sk && !typing ? ' stk' : '') + (x.call && !typing ? ' call' : '') + (x.fx && !typing ? ' fx-' + x.fx : '') + (x.star && !typing ? ' star' : '') + (joined ? ' joined' : '');
-  const tm = x.h && !typing ? `<span class="cr-time">${esc(chatTime(x.h))}</span>` : '', mi = !typing && !x.s && !x.call && x.t && !x.ch ? c.m.indexOf(x) : -1, mia = mi >= 0 ? ` data-mi="${mi}"` : '';
+  const hh = !typing ? crHour(x) : '', tm = hh ? `<span class="cr-time">${esc(chatTime(hh))}</span>` : '', mi = !typing && !x.s && !x.call && x.t && !x.ch ? c.m.indexOf(x) : -1, mia = mi >= 0 ? ` data-mi="${mi}"` : '';
   const inner = typing ? '<i></i><i></i><i></i>' : x.s ? esc(x.t) : x.call ? CALL_SVG + `<span><b>${t('Llamada perdida')}</b>${tm}</span>` : (grp && !joined ? `<small style="color:hsl(${crHue(x.w)} 62% 50%)">${esc((c.p[x.w] || {}).n || '')}</small>` : '') + (x.i ? chatImgHTML(x.i) : '') + (x.t ? `<span class="${x.i ? 'cr-cap' : ''}">${esc(x.t).replace(/\n/g, '<br>')}</span>` : '') + tm;
   if (!grp) { const d = document.createElement('div'); d.className = cls; d.innerHTML = inner; if (x.r) d.dataset.r = x.r; if (mi >= 0) d.dataset.mi = mi; return d; }
   const r = document.createElement('div'); r.className = 'cr-r' + (joined ? ' joined' : ''); r.innerHTML = `<span class="cc-av sm">${chatAv(c.p[x.w])}</span><div class="${cls}"${x.r ? ' data-r="' + esc(x.r) + '"' : ''}${mia}>${inner}</div>`; return r;
@@ -7792,7 +7806,8 @@ document.addEventListener('change', e => {
   if (id === 'cover-file') { loadCover(f); e.target.value = ''; }
   if (id === 'import-file') importFromFile(f);
   if (id === 'bn-file') { editPhoto(f, 'banner'); e.target.value = ''; }       // portada del perfil
-  if (id === 'ce-h' && CE) { CE.c.h = e.target.value || ''; return; }
+  if (id === 'ce-h' && CE) { CE.c.h = e.target.value || ''; if (!CE.c.h) delete CE.c.a; return; }
+  if (id === 'ce-auto' && CE) { if (e.target.checked && !CE.c.h) { e.target.checked = false; return toast(t('Primero pon la hora en que empieza el chat.')); } if (e.target.checked) CE.c.a = 1; else delete CE.c.a; return; }
   if (id === 'ce-img' || id === 'ce-bg') {                                                                                              // foto dentro del chat, o fondo del chat (siempre se suben a la nube y pasan por la IA)
     if (!CE) return; const bg = id === 'ce-bg', who = CE.who;
     if (!bg && (who === -2 || who === -3)) { e.target.value = ''; return toast(t('Las fotos las envía una persona, no un aviso ni la narración.')); }
