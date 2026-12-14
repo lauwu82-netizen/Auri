@@ -6329,3 +6329,6 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .rd-hl .rd-big{transform:scale(1.6)}.rd-ch .rd-big{transform:scale(1.7)}
 .rd-split{position:relative;z-index:1;display:flex;align-items:center;gap:16px}.rd-split .rd-txt{flex:1}.rd-split .rw-nsk{flex:none}
 .rd-ci .rd-screen{padding:10px 14px}.rd-fb .rd-screen,.rd-nt .rd-screen{padding:14px 18px}
+
+.sh-pv.nt-pv{display:flex;align-items:center;justify-content:center}.sh-pv.nt-pv .rw-nsk{transform:scale(.8)}
+.sh-pv.ci-pv{display:flex;align-items:center;justify-content:center;overflow:hidden}.sh-pv.ci-pv .ic-sample{display:block;width:100%;transform:scale(.62);transform-origin:center}

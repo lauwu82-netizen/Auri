@@ -8198,6 +8198,8 @@ function shPrev(x, big) {
   if (k.startsWith('prog:')) return `<span class="sh-pv">${progPrev(k.slice(5))}</span>`;
   if (k.startsWith('hl:')) return `<span class="sh-pv">${hlPrev(k.slice(3))}</span>`;
   if (k.startsWith('fskin:') && FMT_SKINS[k.slice(6)]) return `<span class="sh-pv fmt-pv">${fmtSampleHTML(k.slice(6))}</span>`;
+  if (k.startsWith('nskin:') && NT_SKIN_N[k.slice(6)]) return `<span class="sh-pv nt-pv">${ntSkinPrev(k.slice(6))}</span>`;
+  if (k.startsWith('cskin:') && CHAPTER_INDEX_SKINS[k.slice(6)]) return `<span class="sh-pv ci-pv">${chapterIndexSampleHTML(k.slice(6))}</span>`;
   if (k.startsWith('head:') && HEADS[k.slice(5)]) return `<span class="sh-pv chs-pv">${chHeadSkin(k.slice(5), 3, t('La carta sin remitente'))}</span>`;
   if (k.startsWith('rbg:')) return `<span class="sh-pv"><span class="rbg-opt rw-bgw" data-rbg="${k.slice(4)}"><i class="rbg-sw">${readerLoveDecor(k.slice(4))}</i></span></span>`;
   if (k.startsWith('sep:')) return `<span class="sh-pv">${sepHTML('sep-mini', k.slice(4))}</span>`;
