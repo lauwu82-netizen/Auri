@@ -6339,3 +6339,7 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 
 .sh-pv.nt-pv{display:flex;align-items:center;justify-content:center}.sh-pv.nt-pv .rw-nsk{transform:scale(.8)}
 .sh-pv.ci-pv{display:flex;align-items:center;justify-content:center;overflow:hidden}.sh-pv.ci-pv .ic-sample{display:block;width:100%;transform:scale(.62);transform-origin:center}
+/* demostración en modo oscuro: pantalla oscura para que se lea el texto claro */
+.dark .rd-screen{background:#1c1519;border-color:rgba(255,255,255,.12)}
+.dark .rd-l{background:rgba(255,235,240,.16)}
+.dark .rd-bg .rd-l,.dark .rd-ed .rd-l{background:rgba(128,128,128,.4)}
