@@ -8285,15 +8285,21 @@ function cumpleOpen(onDone) {
 }
 
 /* ---- Demostración: dónde se usa cada cosmético de lectura (para quien entra por primera vez) ---- */
-const RW_DK = { pb: 'prog', bm: 'rib', sep: 'sep', amb: 'amb' };
-const RW_EXP = { prog: 'La línea de arriba que avanza a medida que lees', rib: 'Para marcar a dónde te quedaste en la historia', sep: 'Separa las escenas dentro de un capítulo', amb: 'Una animación suave detrás del texto mientras lees' };
-const RW_KEYS = { prog: () => ['classic', ...PG_SHOP], rib: () => ['classic', 'hilodorado', 'doblecinta', 'lazo', 'pastel', 'pinza'], sep: () => Object.keys(SEPS).filter(k => SEPS[k][1] === 'free' || SEPS[k][1] === 'shop'), amb: () => ['rain', 'snow', 'fog', 'stars', 'fireflies', 'petals'] };
-const rwName = (kind, key) => t(kind === 'prog' ? PROGS[key] : kind === 'rib' ? RIBS[key] : kind === 'sep' ? SEPS[key][0] : AMBS[key][0]);
+const RW_DK = { pb: 'prog', bm: 'rib', sep: 'sep', amb: 'amb', bg: 'bg', ed: 'ed', hl: 'hl', ch: 'ch', fb: 'fb', nt: 'nt', ci: 'ci' };
+const RW_EXP = { prog: 'La línea de arriba que avanza a medida que lees', rib: 'Para marcar a dónde te quedaste en la historia', sep: 'Separa las escenas dentro de un capítulo', amb: 'Una animación suave detrás del texto mientras lees', bg: 'El fondo de la pantalla mientras lees', ed: 'El fondo de la pantalla mientras escribes', hl: 'Resalta tus frases favoritas al leer', ch: 'Cómo se ve el título al empezar cada capítulo', fb: 'La barra con la que das formato al texto mientras escribes', nt: 'Tus notas privadas junto al capítulo que escribes', ci: 'La lista de capítulos de tu historia' };
+const RW_KEYS = { prog: () => ['classic', ...PG_SHOP], rib: () => ['classic', 'hilodorado', 'doblecinta', 'lazo', 'pastel', 'pinza'], sep: () => Object.keys(SEPS).filter(k => SEPS[k][1] === 'free' || SEPS[k][1] === 'shop'), amb: () => ['rain', 'snow', 'fog', 'stars', 'fireflies', 'petals'], bg: () => [...RW_BGS.map(x => x[0]).filter(x => x !== 'auto'), ...Object.keys(RBG_ALL)], ed: () => Object.keys(RBG_ALL), hl: () => Object.keys(HLS), ch: () => Object.keys(HEADS), fb: () => Object.keys(FMT_SKINS).filter(k => k !== 'basic'), nt: () => NT_SKINS.filter(k => k !== 'basic'), ci: () => Object.keys(CHAPTER_INDEX_SKINS).filter(k => k !== 'basic') };
+const rwName = (kind, key) => t(kind === 'prog' ? PROGS[key] : kind === 'rib' ? RIBS[key] : kind === 'sep' ? SEPS[key][0] : kind === 'amb' ? AMBS[key][0] : kind === 'bg' || kind === 'ed' ? ((RW_BGS.find(x => x[0] === key) || [])[1] || RBG_ALL[key] || key) : kind === 'hl' ? HLS[key] : kind === 'ch' ? HEADS[key][0] : kind === 'fb' ? FMT_SKINS[key] : kind === 'nt' ? NT_SKIN_N[key] : CHAPTER_INDEX_SKINS[key]);
 function rwScreen(kind, key) {
   const ln = '<span class="rd-l"></span><span class="rd-l"></span><span class="rd-l s"></span>';
   if (kind === 'prog') return `<div class="rf-bar pgp" data-k="${esc(key)}"><i></i></div><div class="rd-txt">${ln}${ln}</div>`;
   if (kind === 'rib') return `<div class="cover c1 rd-cover"><span class="bm-rib pgp" data-k="${esc(key)}"></span></div>`;
   if (kind === 'sep') return `<div class="rd-txt">${ln}</div>${sepHTML('scene-sep', key)}<div class="rd-txt">${ln}</div>`;
+  if (kind === 'bg' || kind === 'ed') return `<span class="rbg-opt rw-bgw rd-bgw" data-rbg="${esc(key)}"><span class="rbg-sw">${readerLoveDecor(key)}</span></span><div class="rd-txt">${ln}${ln}</div>`;
+  if (kind === 'hl') return `<div class="rd-txt">${ln}</div><div class="rd-big">${hlPrev(key)}</div><div class="rd-txt">${ln}</div>`;
+  if (kind === 'ch') return `<div class="rd-big"><span class="chs-pv">${chHeadSkin(key, 3, t('Un título'))}</span></div>`;
+  if (kind === 'fb') return `<div class="rd-big">${fmtSampleHTML(key)}</div><div class="rd-txt">${ln}</div>`;
+  if (kind === 'nt') return `<div class="rd-split"><div class="rd-txt">${ln}${ln}</div>${ntSkinPrev(key)}</div>`;
+  if (kind === 'ci') return `<div class="rd-big">${chapterIndexSampleHTML(key)}</div>`;
   return `${ambHTML(null, key)}<div class="rd-txt">${ln}${ln}</div>`;
 }
 function rwDemo(kind, key, rot) {

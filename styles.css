@@ -6322,3 +6322,10 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 /* vista previa en la tienda */
 .ic-sample[data-chapter-index] .ch-list{padding:6px;gap:0;min-width:210px}
 .ic-sample[data-chapter-index] .ch-item .ch-open{min-height:54px}
+
+/* demostración en Escritura y el resto de Lectura */
+.rd-bgw{position:absolute!important;inset:0;z-index:0}.rw-bgw.rd-bgw .rbg-sw{width:100%;height:100%;border-radius:0;border:0;display:block}
+.rd-big{position:relative;z-index:1;display:flex;justify-content:center;align-items:center;margin:6px 0}
+.rd-hl .rd-big{transform:scale(1.6)}.rd-ch .rd-big{transform:scale(1.7)}
+.rd-split{position:relative;z-index:1;display:flex;align-items:center;gap:16px}.rd-split .rd-txt{flex:1}.rd-split .rw-nsk{flex:none}
+.rd-ci .rd-screen{padding:10px 14px}.rd-fb .rd-screen,.rd-nt .rd-screen{padding:14px 18px}
