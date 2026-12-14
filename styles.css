@@ -6216,3 +6216,25 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .wf[data-fmt-skin="noche"] .fmt-b[aria-pressed="true"],.fmt-skin-preview[data-fmt-skin="noche"] .fmt-b[aria-pressed="true"]{background:#4a5bb0;border-color:#9aa8ff}
 .fmt-skin-preview{display:block;pointer-events:none}
 .sh-pv.fmt-pv{display:grid;place-items:center;width:100%;overflow:hidden}.sh-pv.fmt-pv .fmt-skin-preview{zoom:.62}
+
+/* ===== Tarjetas de notas de la tienda ===== */
+[data-note-skin="postit"][data-note-skin]{--note-paper:#fff176;--note-ink:#4a4210;--note-soft:#7a6f2b;--note-bd:#e6d84f;--note-bar:#f2e050;--note-sh:0 8px 8px -6px #0004;--note-title-font:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;--note-body-font:"Segoe Print","Bradley Hand","Comic Sans MS",cursive}
+[data-note-skin="postit"] .nt-card:nth-child(even){--note-paper:#ffb7c8;--note-bd:#f59ab3;--note-bar:#f59ab3;--note-ink:#5a2434;--note-soft:#8a4a5c}
+[data-note-skin="postit"] :is(.nt-card,.nt-big){border-radius:3px}
+[data-note-skin="cuaderno"][data-note-skin]{--note-paper:#fff;--note-ink:#2a3550;--note-soft:#6a7690;--note-bd:#c9d6ea;--note-bar:#eef2fa;--note-sh:0 2px 6px #0003}
+[data-note-skin="cuaderno"] :is(.nt-card,.nt-big){border-radius:3px}
+[data-note-skin="cuaderno"] .nt-card{background-image:repeating-linear-gradient(transparent 0 15px,#b4c8e8 15px 16px);background-position:0 24px}
+[data-note-skin="cuaderno"] :is(.nt-card,.nt-big)::before{content:"";position:absolute;left:10px;top:0;bottom:0;width:1px;background:#e58a8a;z-index:1;pointer-events:none}
+[data-note-skin="cuaderno"] .nt-card :is(.nt-ct,.nt-cp){padding-left:17px}
+[data-note-skin="kraft"][data-note-skin]{--note-paper:#c9a97b;--note-ink:#3b2a14;--note-soft:#6a5232;--note-bd:#b3925f;--note-bar:#b89865;--note-sh:0 3px 6px #0004}
+[data-note-skin="kraft"] :is(.nt-card,.nt-big){border-radius:2px;overflow:visible}
+[data-note-skin="kraft"] :is(.nt-card,.nt-big)::before{content:"";position:absolute;left:50%;top:-6px;width:50px;height:16px;margin-left:-25px;background:repeating-linear-gradient(45deg,#f7b6c6 0 5px,#fbd3de 5px 10px);opacity:.92;transform:rotate(-3deg);z-index:2;pointer-events:none}
+[data-note-skin="pizarra"][data-note-skin]{--note-paper:#2f4a3e;--note-ink:#eef3ee;--note-soft:#b9ccc0;--note-bd:#a8855a;--note-bar:#3a5a4c;--note-sh:inset 0 0 14px #0006,0 3px 6px #0004;--note-title-font:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;--note-body-font:"Segoe Print","Bradley Hand","Comic Sans MS",cursive}
+[data-note-skin="pizarra"] :is(.nt-card,.nt-big){border:4px solid #a8855a;border-radius:4px}
+[data-note-skin="polaroid"][data-note-skin]{--note-paper:#fff;--note-ink:#333;--note-soft:#777;--note-bd:#e8e4de;--note-bar:linear-gradient(135deg,#f6d3e0,#cfe0f6);--note-sh:0 4px 10px #0003}
+[data-note-skin="polaroid"] :is(.nt-card,.nt-big){border-radius:2px}
+[data-note-skin="polaroid"] .nt-grip{height:30px}
+[data-note-skin="espiral"][data-note-skin]{--note-paper:#fffdfa;--note-ink:#3a2f4d;--note-soft:#7a7090;--note-bd:#e4dff0;--note-bar:#fffdfa;--note-sh:0 3px 6px #0003}
+[data-note-skin="espiral"] .nt-grip{background:radial-gradient(circle at 7px 9px,#8f8aa0 0 3px,transparent 3.5px) 0 0/14px 20px repeat-x #fffdfa}
+[data-note-skin="espiral"] .nt-grip i{opacity:0}
+[data-note-skin="pastel"][data-note-skin]{--note-paper:linear-gradient(135deg,#fdeaf1,#f3e4fa);--note-ink:#4a2d4f;--note-soft:#7d5a85;--note-bd:#e6cdee;--note-bar:#f0d6ea;--note-sh:0 3px 8px #8f55d133}

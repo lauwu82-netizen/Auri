@@ -3638,12 +3638,14 @@ function infoView(existing) {
    Gratis para todas las cuentas y privadas (solo la autoría). Tabla story_notes + funciones note_* (supabase/76).
    Borrador local por cuenta/historia/nota; se sincroniza con control de versión (si hay conflicto se conservan las dos versiones).
    El orden es lógico (una lista), nunca coordenadas. Las skins solo cambian la apariencia (data-note-skin): el contenido es el mismo. */
-const NT_T = 80, NT_B = 5000, NT_MAX = 300, NT_CHMAX = 150000, NT_SKINS = ['basic', 'querido-corazon', 'cartas-prohibidas'];
+const NT_T = 80, NT_B = 5000, NT_MAX = 300, NT_CHMAX = 150000, NT_SKINS = ['basic', 'querido-corazon', 'cartas-prohibidas', 'postit', 'cuaderno', 'kraft', 'pizarra', 'polaroid', 'espiral', 'pastel'];
 const NT = { user: '', sid: '', st: null, rt: {}, open: '', sel: null, undo: null, drag: null, p: null, busy: {}, again: {}, tm: 0, sy: 0, dirty: false, noclick: 0, lock: 0, snack: 0, wide: false, route: '', off: false };
 const ntKey = sid => uk('notes.' + sid);
 const ntUuid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = (window.crypto && crypto.getRandomValues ? crypto.getRandomValues(new Uint8Array(1))[0] : Math.floor(Math.random() * 256)) & 15; return (c === 'x' ? r : (r & 3) | 8).toString(16); });
 const ntNorm = x => ({ id: String(x.id), t: String(x.t || ''), b: String(x.b || ''), v: x.v | 0, d: !!x.d, dd: x.dd | 0, seq: x.seq | 0, del: +x.del || 0 });
-const NT_SKIN_N = { basic: 'Básica', 'querido-corazon': 'Querido corazón', 'cartas-prohibidas': 'Cartas prohibidas' };
+const NT_SKIN_N = { basic: 'Básica', 'querido-corazon': 'Querido corazón', 'cartas-prohibidas': 'Cartas prohibidas', postit: 'Post-it', cuaderno: 'Hoja de cuaderno', kraft: 'Kraft con washi', pizarra: 'Pizarra', polaroid: 'Polaroid', espiral: 'Libreta de espiral', pastel: 'Pastel' };
+/** Tarjetas de notas de la tienda (Escritura): todas a 50 monedas */
+const NT_SHOP = ['postit', 'cuaderno', 'kraft', 'pizarra', 'polaroid', 'espiral', 'pastel'];
 /** basic es gratis; las otras solo si la cuenta ya reclamó su objeto (la Owner los tiene todos para probar) */
 const ntSkinOK = k => k === 'basic' || (NT_SKINS.includes(k) && !!S.user && hasItem(S.user, 'nskin:' + k));
 const ntSkinList = () => NT_SKINS.filter(ntSkinOK);
@@ -3662,6 +3664,7 @@ const ntPut = (sid, st) => { if (sid === NT.sid && NT.st) ntSave(true); else LS.
 const ntCan = sid => { const s = sbSes(); return !!(cloud() && s && S.user && !isGuest() && S.user === String(s.email || '').toLowerCase() && sUuid(sid) && (getUsers()[S.user] || {}).cloud); };
 const ntSkin = () => (NT.st && ntSkinOK(NT.st.skin) ? NT.st.skin : 'basic');
 /** Selector de apariencia: solo si hay alguna skin obtenida además de la básica */
+const ntSkinPrev = k => `<span class="rw-nsk" data-note-skin="${esc(k)}"><span class="nt-card"><span class="nt-grip"><i></i><i></i><i></i></span><b class="nt-ct">${esc(t('Nota de ejemplo'))}</b><span class="nt-cp">${esc(t('Así se verá tu nota.'))}</span></span></span>`;
 const ntSkinSel = () => { const l = ntSkinList(); if (l.length < 2) return ''; const cur = ntSkin(); return `<label class="nt-skl"><span>${t('Apariencia')}</span><select class="nt-skin" data-ntskin aria-label="${esc(t('Apariencia de las notas'))}">${l.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(t(NT_SKIN_N[k]))}</option>`).join('')}</select></label>`; };
 /** Cambia solo la apariencia: no toca el texto, el orden ni el cursor (solo cambia data-note-skin) */
 function ntSetSkin(k, sid) {
@@ -8166,6 +8169,7 @@ function shopCatalog() {                                 // lista de lo que se v
   ['flor', 'rombos', 'ramita', 'sol', 'sakura', 'libro', 'corona', 'taza'].forEach(k => add('sep:' + k, 'lectura', SEPS[k][0], 'Separador de escenas para tus capítulos', 50, ['sep:' + k], ['sep:' + k], 'Separador'));
   add('pack:pasteles', 'lectura', t('Pack colores pasteles'), 'Cuatro fondos suaves de color: Lavanda, Menta, Cielo niebla y Durazno. Sirven para leer y para escribir', 100, Object.keys(RBG_PACK).map(k => 'rbg:' + k), Object.keys(RBG_PACK).map(k => 'rbg:' + k), 'Fondo de lectura y escritura');
   Object.entries(FMT_SHOP).forEach(([k, p]) => add('fskin:' + k, 'lectura', FMT_SKINS[k], 'Una barra distinta para dar formato al texto mientras escribes', p, ['fskin:' + k], ['fskin:' + k], 'Barra de formato'));
+  NT_SHOP.forEach(k => add('nskin:' + k, 'lectura', NT_SKIN_N[k], 'Un estilo distinto para las tarjetas de notas de tus historias', 50, ['nskin:' + k], ['nskin:' + k], 'Tarjeta de notas'));
   Object.entries(HEADS).forEach(([k, [n, p]]) => add('head:' + k, 'lectura', n, 'Un encabezado distinto para cada capítulo que lees', p, ['head:' + k], ['head:' + k], 'Skin de capítulo'));
   Object.keys(RBG_SHOP).forEach(k => add('rbg:' + k, 'lectura', RBG_SHOP[k], 'Un fondo con dibujo para leer y para escribir. Si lo compras, también lo tienes en el editor', 100, ['rbg:' + k], ['rbg:' + k], 'Fondo de lectura y escritura'));
   ['stars', 'fireflies', 'petals'].forEach(k => add('amb:' + k, 'lectura', AMBS[k][0], 'Una animación suave mientras lees', 150, ['amb:' + k], ['amb:' + k], 'Ambiente de lectura'));
@@ -8316,7 +8320,7 @@ function rwDemoCat(cat) {
 const RW_ART = { bg: '<i class="p"></i><i class="l" style="top:22px"></i><i class="l" style="top:34px"></i><i class="l" style="top:46px;width:30px"></i>', sep: '<i class="a"></i><i class="b"></i>', bm: '<i class="a"></i><i class="b"></i>', hl: '<i class="a"></i><i class="b"></i><i class="c"></i>', pb: '<i class="a"></i><i class="b"></i>', amb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', fb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ed: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ch: '<i class="a"></i><i class="b"></i><i class="c"></i>', nt: '<i class="a"></i><i class="b"></i>', cv: '<i class="a"></i><i class="b"></i>' };
 const RW_SIDES = { lectura: ['Lectura', 'Cambia cómo lees', [['sep', 'Separadores'], ['bg', 'Fondos de lectura'], ['amb', 'Ambientes'], ['bm', 'Marcapáginas'], ['hl', 'Resaltadores'], ['pb', 'Barras de progreso'], ['ch', 'Skins de capítulos']]], escritura: ['Escritura', 'Herramientas y decoración para escribir', [['fb', 'Barras de formato'], ['ed', 'Fondos del editor'], ['nt', 'Tarjetas de notas'], ['cv', 'Marcos de portada']]] };
 const rwArt = k => `<span class="mk-art a-${k}" aria-hidden="true">${RW_ART[k] || ''}</span>`;
-const RW_TY = { fb: 'Barra de formato', ch: 'Skin de capítulo', bg: 'Fondo de lectura y escritura', ed: 'Fondo de lectura y escritura', pb: 'Barra de progreso', hl: 'Resaltador', sep: 'Separador', bm: 'Marcapáginas', amb: 'Ambiente de lectura' };                                  // qué se vende en cada categoría (por tipo del catálogo)
+const RW_TY = { nt: 'Tarjeta de notas', fb: 'Barra de formato', ch: 'Skin de capítulo', bg: 'Fondo de lectura y escritura', ed: 'Fondo de lectura y escritura', pb: 'Barra de progreso', hl: 'Resaltador', sep: 'Separador', bm: 'Marcapáginas', amb: 'Ambiente de lectura' };                                  // qué se vende en cada categoría (por tipo del catálogo)
 const rwShop = k => RW_TY[k] ? shopCatalog().filter(x => x.cat === 'lectura' && x.ty === RW_TY[k]) : [];
 const RW_BGS = [['auto', 'Del tema'], ['cream', 'Crema'], ['sepia', 'Sepia'], ['night', 'Noche'], ['paper', 'Papel']];
 function rwItems(k) {                                                     // lo que ya existe y es gratis (sin pase ni exclusivos)
@@ -8324,6 +8328,7 @@ function rwItems(k) {                                                     // lo 
   if (k === 'sep') return Object.keys(SEPS).filter(x => SEPS[x][1] === 'free' || (SEPS[x][1] === 'shop' && hasItem(S.user, 'sep:' + x))).map(x => pick('sepStyle', x, sepKey() === x, sepHTML('sep-mini', x), SEPS[x][0]));
   if (k === 'bg') return [...RW_BGS, ...Object.keys(RBG_ALL).filter(x => hasItem(S.user, 'rbg:' + x)).map(x => [x, RBG_ALL[x]])].map(([v, n]) => `<button type="button" class="rbg-opt ${cfg('rbg') === v ? 'on' : ''}" data-act="cfg" data-k="rbg" data-v="${v}" data-rbg="${v}" aria-pressed="${cfg('rbg') === v}"><span class="rbg-sw">${readerLoveDecor(v)}</span><span>${t(n)}</span></button>`);
   if (k === 'ed') return [['auto', 'Del tema'], ...ebgAll()].map(([v, n]) => `<button type="button" class="rbg-opt ${cfg('ebg') === v ? 'on' : ''}" data-act="cfg" data-k="ebg" data-v="${v}" data-rbg="${v}" aria-pressed="${cfg('ebg') === v}"><span class="rbg-sw">${readerLoveDecor(v)}</span>${t(n)}</button>`);
+  if (k === 'nt') return [...ntSkinList().filter(x => x !== 'basic').map(x => `<span class="rbg-opt" aria-label="${esc(t(NT_SKIN_N[x]))}">${ntSkinPrev(x)}<span>${t(NT_SKIN_N[x])}</span></span>`), `<p class="helper" style="grid-column:1/-1;margin:2px 0 0">${t('Se elige en las notas de cada historia, en Apariencia.')}</p>`];
   if (k === 'fb') return fmtOwnList().map(x => pick('fmtSkin', x, fmtSkin() === x, x === 'basic' ? `<span class="rw-hd-basic"><small>A</small></span>` : fmtSampleHTML(x), FMT_SKINS[x]));
   if (k === 'ch') return headOwn().map(x => pick('headStyle', x, headKey() === x, HEADS[x] ? `<span class="chs-pv mini">${chHeadSkin(x, 3, t('Un título'))}</span>` : x === 'enamorados' ? `<span class="auri-love-preview">${auriLoveChapterHeadHTML('03', t('Un título'))}</span>` : `<span class="rw-hd-basic"><small>${t('Capítulo {n}', { n: 3 })}</small><b>${t('Un título')}</b></span>`, headName(x)));
   if (k === 'amb') return Object.keys(AMBS).filter(x => AMBS[x][1] === 'free' || (ambOK(x) && AMBS[x][1] !== 'founder')).map(x => pick('amb', x, ambKey() === x, `<span class="amb-ico">${ambIco(x)}</span>`, AMBS[x][0]));
