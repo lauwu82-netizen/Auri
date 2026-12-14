@@ -4114,8 +4114,11 @@ function notesBoardView() {
 /* Lista de capítulos de la historia */
 /* Skin privada de la lista de capítulos (solo la ve quien escribe). */
 /* Apariencias de la barra de formato: solo estética, todas las herramientas son gratis. */
-const FMT_SKINS = { basic: 'Básica', estuchetinta: 'Estuche de tinta' };
-const fmtSkinOwn = key => key === 'basic' || (key === 'estuchetinta' && !!S.user && hasItem(S.user, 'fskin:estuchetinta'));
+const FMT_SKINS = { basic: 'Básica', estuchetinta: 'Estuche de tinta', tela: 'Cinta de tela', linea: 'Línea minimal', madera: 'Madera', burbujas: 'Burbujas pastel', teclas: 'Teclas de máquina', washi: 'Washi', noche: 'Noche con estrellas' };
+/** Barras de formato de la tienda (Escritura): precio en monedas */
+const FMT_SHOP = { tela: 50, linea: 50, burbujas: 50, washi: 50, madera: 100, teclas: 100, noche: 100 };
+const fmtSkinOwn = key => key === 'basic' || (!!FMT_SKINS[key] && !!S.user && hasItem(S.user, 'fskin:' + key));
+const fmtOwnList = () => Object.keys(FMT_SKINS).filter(fmtSkinOwn);
 const fmtSkin = () => { const key = cfg('fmtSkin') || 'basic'; return fmtSkinOwn(key) ? key : 'basic'; };
 /* Cambia el atributo del editor abierto, sin repintarlo (no se pierde texto, foco, selección ni scroll). */
 function fmtSkinRefresh() { document.querySelectorAll('.wf').forEach(ed => ed.setAttribute('data-fmt-skin', fmtSkin())); }
@@ -4142,7 +4145,7 @@ function fmtMarks() {
   bar.querySelectorAll('[data-act=fmt][data-id=italic]').forEach(x => x.setAttribute('aria-pressed', String(!!st.italic)));
   bar.querySelectorAll('[data-act=align]').forEach(x => x.setAttribute('aria-pressed', String(!!st[x.dataset.id])));
 }
-const fmtSampleHTML = () => `<span class="fmt-skin-preview" data-fmt-skin="estuchetinta" aria-hidden="true"><span class="fmt-bar"><span class="fmt-b" aria-pressed="false"><span>A</span></span><span class="fmt-b" aria-pressed="false"><span style="font-weight:800">A</span></span><span class="fmt-b" aria-pressed="false"><span style="font-style:italic">A</span></span></span></span>`;
+const fmtSampleHTML = (k = 'estuchetinta') => `<span class="fmt-skin-preview" data-fmt-skin="${k}" aria-hidden="true"><span class="fmt-bar"><span class="fmt-b" aria-pressed="false"><span>A</span></span><span class="fmt-b" aria-pressed="false"><span style="font-weight:800">A</span></span><span class="fmt-b" aria-pressed="false"><span style="font-style:italic">A</span></span></span></span>`;
 const CHAPTER_INDEX_SKINS = { basic: 'Básica', indicecartas: 'Índice de cartas', cartasamor: 'Cartas de amor' };
 const chapterIndexSkin = () => { const k = cfg('chapterIndexSkin'); return (k === 'indicecartas' || k === 'cartasamor') && !!S.user && hasItem(S.user, 'cskin:' + k) ? k : 'basic'; };
 const cardsSkin = () => chapterIndexSkin() !== 'basic';
@@ -5811,9 +5814,9 @@ function settingsView(secId) {
       ${sw('skipReadAs', cfg('skipReadAs'), 'Saltar «Leer como…»', t('Usa siempre tu personaje activo{x}. Si no tienes uno activo, se te preguntará.', { x: act ? ` (${esc(act.name)})` : '' }))}</section>` },
     escritura: { ico: '✍️', c: '#7c3fd0', t: 'Escritura', sub: t('Editor, capítulos y notas'), body: () => `<section class="panel set-sec">
       <h3 class="set-blk">${t('Editor')}</h3>
-      ${hasItem(S.user, 'fskin:estuchetinta') ? `<div class="set-col"><span>${t('Barra de herramientas')}</span><div class="rbg-grid">${Object.entries(FMT_SKINS).filter(([k]) => fmtSkinOwn(k)).map(([k, n]) => `<button type="button" class="rbg-opt ${fmtSkin() === k ? 'on' : ''}" data-act="cfg" data-k="fmtSkin" data-v="${k}" aria-pressed="${fmtSkin() === k}">${k === 'basic' ? `<span class="rw-hd-basic"><small>A</small></span>` : fmtSampleHTML()}<span>${t(n)}</span></button>`).join('')}</div></div>` : ''}
+      ${fmtOwnList().length > 1 ? `<div class="set-col"><span>${t('Barra de herramientas')}</span><div class="rbg-grid">${Object.entries(FMT_SKINS).filter(([k]) => fmtSkinOwn(k)).map(([k, n]) => `<button type="button" class="rbg-opt ${fmtSkin() === k ? 'on' : ''}" data-act="cfg" data-k="fmtSkin" data-v="${k}" aria-pressed="${fmtSkin() === k}">${k === 'basic' ? `<span class="rw-hd-basic"><small>A</small></span>` : fmtSampleHTML(k)}<span>${t(n)}</span></button>`).join('')}</div></div>` : ''}
       ${ebgAll().length ? `<div class="set-col"><span>${t('Fondo del editor')}</span><div class="rbg-grid">${[['auto', 'Del tema'], ...ebgAll()].map(b => `<button type="button" class="rbg-opt ${cfg('ebg') === b[0] ? 'on' : ''}" data-act="cfg" data-k="ebg" data-v="${b[0]}" data-rbg="${b[0]}" aria-pressed="${cfg('ebg') === b[0]}"><span class="rbg-sw"></span>${t(b[1])}</button>`).join('')}</div></div>` : ''}
-      ${hasItem(S.user, 'fskin:estuchetinta') || ebgOwn().length ? '' : `<p class="helper" style="margin:0 0 6px">${t('Aún no tienes skins del editor. Las consigues en los pases y en la tienda.')}</p>`}
+      ${fmtOwnList().length > 1 || ebgAll().length ? '' : `<p class="helper" style="margin:0 0 6px">${t('Aún no tienes skins del editor. Las consigues en los pases y en la tienda.')}</p>`}
       <h3 class="set-blk">${t('Capítulos')}</h3>
       ${hasItem(S.user, 'cskin:indicecartas') || hasItem(S.user, 'cskin:cartasamor') ? `<div class="set-col"><span>${t('Lista de capítulos')}</span><div class="rbg-grid">${Object.entries(CHAPTER_INDEX_SKINS).filter(([k]) => k === 'basic' || hasItem(S.user, 'cskin:' + k)).map(([k, n]) => `<button type="button" class="rbg-opt ${chapterIndexSkin() === k ? 'on' : ''}" data-act="cfg" data-k="chapterIndexSkin" data-v="${k}" aria-pressed="${chapterIndexSkin() === k}">${k !== 'basic' ? chapterIndexSampleHTML(k) : `<span class="rw-hd-basic"><small>${t('Cap. {n}', { n: 1 })}</small></span>`}<span>${t(n)}</span></button>`).join('')}</div></div>` : ''}
       ${hasItem(S.user, 'cskin:indicecartas') || hasItem(S.user, 'cskin:cartasamor') ? '' : `<p class="helper" style="margin:0 0 6px">${t('Aún no tienes skins para la lista de capítulos.')}</p>`}
@@ -8162,6 +8165,7 @@ function shopCatalog() {                                 // lista de lo que se v
   add('hl:fluido', 'lectura', HLS.fluido, 'Cambia cómo se ve la palabra que marcas al leer', 100, ['hl:fluido'], ['hl:fluido'], 'Resaltador');
   ['flor', 'rombos', 'ramita', 'sol', 'sakura', 'libro', 'corona', 'taza'].forEach(k => add('sep:' + k, 'lectura', SEPS[k][0], 'Separador de escenas para tus capítulos', 50, ['sep:' + k], ['sep:' + k], 'Separador'));
   add('pack:pasteles', 'lectura', t('Pack colores pasteles'), 'Cuatro fondos suaves de color: Lavanda, Menta, Cielo niebla y Durazno. Sirven para leer y para escribir', 100, Object.keys(RBG_PACK).map(k => 'rbg:' + k), Object.keys(RBG_PACK).map(k => 'rbg:' + k), 'Fondo de lectura y escritura');
+  Object.entries(FMT_SHOP).forEach(([k, p]) => add('fskin:' + k, 'lectura', FMT_SKINS[k], 'Una barra distinta para dar formato al texto mientras escribes', p, ['fskin:' + k], ['fskin:' + k], 'Barra de formato'));
   Object.entries(HEADS).forEach(([k, [n, p]]) => add('head:' + k, 'lectura', n, 'Un encabezado distinto para cada capítulo que lees', p, ['head:' + k], ['head:' + k], 'Skin de capítulo'));
   Object.keys(RBG_SHOP).forEach(k => add('rbg:' + k, 'lectura', RBG_SHOP[k], 'Un fondo con dibujo para leer y para escribir. Si lo compras, también lo tienes en el editor', 100, ['rbg:' + k], ['rbg:' + k], 'Fondo de lectura y escritura'));
   ['stars', 'fireflies', 'petals'].forEach(k => add('amb:' + k, 'lectura', AMBS[k][0], 'Una animación suave mientras lees', 150, ['amb:' + k], ['amb:' + k], 'Ambiente de lectura'));
@@ -8186,6 +8190,7 @@ function shPrev(x, big) {
   if (k.startsWith('halo:')) return `<span class="sh-pv"><i class="sh-ring" style="border-color:${HALOS[k.slice(5)][0]}"></i></span>`;
   if (k.startsWith('prog:')) return `<span class="sh-pv">${progPrev(k.slice(5))}</span>`;
   if (k.startsWith('hl:')) return `<span class="sh-pv">${hlPrev(k.slice(3))}</span>`;
+  if (k.startsWith('fskin:') && FMT_SKINS[k.slice(6)]) return `<span class="sh-pv fmt-pv">${fmtSampleHTML(k.slice(6))}</span>`;
   if (k.startsWith('head:') && HEADS[k.slice(5)]) return `<span class="sh-pv chs-pv">${chHeadSkin(k.slice(5), 3, t('La carta sin remitente'))}</span>`;
   if (k.startsWith('rbg:')) return `<span class="sh-pv"><span class="rbg-opt rw-bgw" data-rbg="${k.slice(4)}"><i class="rbg-sw">${readerLoveDecor(k.slice(4))}</i></span></span>`;
   if (k.startsWith('sep:')) return `<span class="sh-pv">${sepHTML('sep-mini', k.slice(4))}</span>`;
@@ -8311,7 +8316,7 @@ function rwDemoCat(cat) {
 const RW_ART = { bg: '<i class="p"></i><i class="l" style="top:22px"></i><i class="l" style="top:34px"></i><i class="l" style="top:46px;width:30px"></i>', sep: '<i class="a"></i><i class="b"></i>', bm: '<i class="a"></i><i class="b"></i>', hl: '<i class="a"></i><i class="b"></i><i class="c"></i>', pb: '<i class="a"></i><i class="b"></i>', amb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', fb: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ed: '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ch: '<i class="a"></i><i class="b"></i><i class="c"></i>', nt: '<i class="a"></i><i class="b"></i>', cv: '<i class="a"></i><i class="b"></i>' };
 const RW_SIDES = { lectura: ['Lectura', 'Cambia cómo lees', [['sep', 'Separadores'], ['bg', 'Fondos de lectura'], ['amb', 'Ambientes'], ['bm', 'Marcapáginas'], ['hl', 'Resaltadores'], ['pb', 'Barras de progreso'], ['ch', 'Skins de capítulos']]], escritura: ['Escritura', 'Herramientas y decoración para escribir', [['fb', 'Barras de formato'], ['ed', 'Fondos del editor'], ['nt', 'Tarjetas de notas'], ['cv', 'Marcos de portada']]] };
 const rwArt = k => `<span class="mk-art a-${k}" aria-hidden="true">${RW_ART[k] || ''}</span>`;
-const RW_TY = { ch: 'Skin de capítulo', bg: 'Fondo de lectura y escritura', ed: 'Fondo de lectura y escritura', pb: 'Barra de progreso', hl: 'Resaltador', sep: 'Separador', bm: 'Marcapáginas', amb: 'Ambiente de lectura' };                                  // qué se vende en cada categoría (por tipo del catálogo)
+const RW_TY = { fb: 'Barra de formato', ch: 'Skin de capítulo', bg: 'Fondo de lectura y escritura', ed: 'Fondo de lectura y escritura', pb: 'Barra de progreso', hl: 'Resaltador', sep: 'Separador', bm: 'Marcapáginas', amb: 'Ambiente de lectura' };                                  // qué se vende en cada categoría (por tipo del catálogo)
 const rwShop = k => RW_TY[k] ? shopCatalog().filter(x => x.cat === 'lectura' && x.ty === RW_TY[k]) : [];
 const RW_BGS = [['auto', 'Del tema'], ['cream', 'Crema'], ['sepia', 'Sepia'], ['night', 'Noche'], ['paper', 'Papel']];
 function rwItems(k) {                                                     // lo que ya existe y es gratis (sin pase ni exclusivos)
@@ -8319,6 +8324,7 @@ function rwItems(k) {                                                     // lo 
   if (k === 'sep') return Object.keys(SEPS).filter(x => SEPS[x][1] === 'free' || (SEPS[x][1] === 'shop' && hasItem(S.user, 'sep:' + x))).map(x => pick('sepStyle', x, sepKey() === x, sepHTML('sep-mini', x), SEPS[x][0]));
   if (k === 'bg') return [...RW_BGS, ...Object.keys(RBG_ALL).filter(x => hasItem(S.user, 'rbg:' + x)).map(x => [x, RBG_ALL[x]])].map(([v, n]) => `<button type="button" class="rbg-opt ${cfg('rbg') === v ? 'on' : ''}" data-act="cfg" data-k="rbg" data-v="${v}" data-rbg="${v}" aria-pressed="${cfg('rbg') === v}"><span class="rbg-sw">${readerLoveDecor(v)}</span><span>${t(n)}</span></button>`);
   if (k === 'ed') return [['auto', 'Del tema'], ...ebgAll()].map(([v, n]) => `<button type="button" class="rbg-opt ${cfg('ebg') === v ? 'on' : ''}" data-act="cfg" data-k="ebg" data-v="${v}" data-rbg="${v}" aria-pressed="${cfg('ebg') === v}"><span class="rbg-sw">${readerLoveDecor(v)}</span>${t(n)}</button>`);
+  if (k === 'fb') return fmtOwnList().map(x => pick('fmtSkin', x, fmtSkin() === x, x === 'basic' ? `<span class="rw-hd-basic"><small>A</small></span>` : fmtSampleHTML(x), FMT_SKINS[x]));
   if (k === 'ch') return headOwn().map(x => pick('headStyle', x, headKey() === x, HEADS[x] ? `<span class="chs-pv mini">${chHeadSkin(x, 3, t('Un título'))}</span>` : x === 'enamorados' ? `<span class="auri-love-preview">${auriLoveChapterHeadHTML('03', t('Un título'))}</span>` : `<span class="rw-hd-basic"><small>${t('Capítulo {n}', { n: 3 })}</small><b>${t('Un título')}</b></span>`, headName(x)));
   if (k === 'amb') return Object.keys(AMBS).filter(x => AMBS[x][1] === 'free' || (ambOK(x) && AMBS[x][1] !== 'founder')).map(x => pick('amb', x, ambKey() === x, `<span class="amb-ico">${ambIco(x)}</span>`, AMBS[x][0]));
   if (k === 'hl') return hlOwn().map(x => pick('hlStyle', x, hlKey() === x, hlPrev(x), HLS[x]));
@@ -8474,7 +8480,7 @@ function rwVis(r) {                                      // el dibujo del premio
   if (p === 'sprite') return `<div class="rw-spr">${vnSil(k)}</div>`;
   if (p === 'pet') return `<span class="rw-pet" style="background-image:url('pets/${esc(k)}.png')"></span>`;
   if (p === 'shape') return `<span class="fr"${k ? ` data-shape="${esc(k)}"` : ''}>${avatarHTML(u.avatar, S.user, '')}</span>`;
-  if (p === 'fskin') return k === 'estuchetinta' ? fmtSampleHTML() : '';
+  if (p === 'fskin') return FMT_SKINS[k] && k !== 'basic' ? fmtSampleHTML(k) : '';
   if (p === 'cskin') return k === 'indicecartas' || k === 'cartasamor' ? chapterIndexSampleHTML(k) : '';
   if (p === 'head') return k === 'enamorados' ? `<span class="auri-love-preview">${auriLoveChapterHeadHTML('03', t('Un título'))}</span>` : '';
   if (p === 'sep') return SEPS[k] ? (k === 'petalosunidos' ? `<span class="auri-love-preview">${auriPetalsSeparatorHTML('sep-mini rw-sep')}</span>` : k === 'promesatinta' ? `<span class="pit-preview" style="display:block;width:100%">${auriInkPromiseSeparatorHTML('sep-mini rw-sep')}</span>` : k === 'flecha' ? `<span class="ac-preview" style="display:block;width:100%">${auriCupidSeparatorHTML('sep-mini rw-sep')}</span>` : '') ||  sepHTML('sep-mini rw-sep sp-' + k, k) : '';
