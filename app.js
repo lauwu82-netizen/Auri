@@ -9227,6 +9227,8 @@ async function vnrAsk(el, cu, rows, oc) {
       (ok ? `<button type="button" class="button sm" data-vnok>${esc(t('Pagar y leer'))}</button> <small>${esc(t('Se paga una sola vez por capítulo.'))}</small>`
           : passOn() ? `<b>${esc(t('Te faltan {n} gemas', { n: qFmt(price - have) }))}</b><br><small>${esc(t('Este capítulo cuesta {p} y tienes {h}.', { p: qFmt(price), h: qFmt(have) }))}</small><br><a class="button sm" href="#/shop/comprar/gemas">${esc(t('Conseguir AuriGems'))}</a> <small>${esc(t('Al comprar, vuelves a este capítulo.'))}</small>`
           : `<small>${esc(t('No te alcanzan las gemas cian. Puedes conseguirlas en Recompensas.'))}</small><br><a class="button sm" href="#/rewards">${esc(t('Ir a Recompensas'))}</a>`);
+    { const r1 = (rows || []).find(c => c && c.sprites && (c.sprites.neutral || Object.values(c.sprites)[0])), u1 = r1 && (r1.sprites.neutral || Object.values(r1.sprites)[0]);
+      if (u1 && /^https?:\/\//.test(String(u1))) tx.insertAdjacentHTML('afterbegin', `<span class="vnr-pay-spr" data-noguard><img src="${esc(u1)}" alt="" decoding="async"><small>${esc(t('Así se ven los personajes de esta historia'))}</small></span>`); }
     if (rows) { tx.insertAdjacentHTML('beforeend', `<br><button type="button" class="link-btn" data-vnspr>${esc(t('Ver los sprites de esta historia'))}</button>`); tx.querySelector('[data-vnspr]').onclick = () => vnStorySprites(rows, oc); }
   };
   paint(); if (!ok) return false;

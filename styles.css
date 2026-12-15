@@ -6369,3 +6369,4 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 @keyframes vrTurn{0%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 .vn-cred{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}.vn-cred li{display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.vn-cred a{text-decoration:underline}
 .ip-links{margin:22px 0 4px}.ip-links a{display:inline-block;padding:6px 2px}
+.vnr-pay-spr{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 0 10px}.vnr-pay-spr img{height:min(16dvh,120px);width:auto;max-width:40%;object-fit:contain}

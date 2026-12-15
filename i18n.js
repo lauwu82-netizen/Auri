@@ -3491,6 +3491,7 @@ window.I18N = { en: {
   "{n} reporte de lectores": "{n} reader report",
   "{n} reportes de lectores": "{n} reader reports",
   "✓ Aprobar y descartar reportes": "✓ Approve and dismiss reports",
+  "Así se ven los personajes de esta historia": "This is the style of this story's characters",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
