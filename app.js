@@ -8351,7 +8351,7 @@ function spritesView() {
   <div class="sh-cgrid">${em.map(e => { const own = it.includes('sprite:' + e.key); return `<div class="sh-cos${own ? ' own' : ''}"><span class="sh-pv ico">${vnSil(e.key)}</span><span class="sh-cn">${esc(t(e.name))}</span>${vnTag(e)}<span class="sh-pr">${own ? t('Tuyo') : t('Sin desbloquear')}</span></div>`; }).join('')}</div></main>`;
 }
 /* ---- Sorpresa de cumpleaños: Auri grande bailando, mensajes, carta que se abre y fotos (a pantalla completa) ---- */
-const CUMPLE_IMGS = ['cumple/1.webp', 'cumple/2.webp'];   // imágenes del regalo, en este orden
+const CUMPLE_IMGS = [];   // imágenes del regalo, en este orden
 const CUMPLE_LINES = ['Hoy es 15 de diciembre', 'Feliz cum, rojinas', 'Gracias por ser una amistad tan importante para mi, att: tu puta', 'Te tengo un regalo, disfrutalo', 'Son varias imagenes'];
 const CUMPLE_END = 'te qiero mucho';
 let CUMPLE_T = [];
