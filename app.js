@@ -9326,7 +9326,7 @@ async function vnrServer(cu, local, ocName, useOc, ch, names, rawText) {
   const texts = d.script.map(x => {
     const st = (x.stage || []).map(nm).filter(Boolean), who = nm(x.who); if (x.place) place = x.place;
     const fc = nm(x.focus); for (const w of [who, fc]) if (w && !st.includes(w)) { if (st.length >= 3) st.pop(); st.push(w); }      // quien habla (o de quien trata la frase) siempre se ve, aunque la IA no lo haya puesto en escena
-    return { text: useOc ? fillHE(fillTN(String(x.t), ocName || t('Lectora')), ch) : String(x.t), who, emo: x.emo || 'neutral', stage: st, focus: who || fc || st[0] || '', place };
+    return { text: useOc ? fillHE(fillTN(String(x.t), ocName || t('Lectora')), ch) : String(x.t), who, emo: x.emo || 'neutral', stage: st, hid: (x.hid || []).map(nm).filter(Boolean), focus: who || fc || st[0] || '', place };
   });
   const lt = local.filter(b => !b.sep && !b.chat && !b.cg).length, out = []; let seen = 0, ti = 0;
   local.forEach(b => { if (b.sep || b.chat || b.cg) { const upto = lt ? Math.round(seen / lt * texts.length) : texts.length; while (ti < upto) out.push(texts[ti++]); out.push(b); } else seen++; });
@@ -9534,12 +9534,12 @@ function vnrDraw() {
   VNR.order.forEach((n, k) => {
     let c = have.get(n); const a = vnrAdjOf(n), src = vnrSprite(VNR.cast[n], n === pg.focus ? pg.emo : 'neutral');
     if (!c) { c = document.createElement('div'); c.className = 'vnr-ch'; c.dataset.n = n; c.innerHTML = '<div class="vnr-fig"></div>'; stage.appendChild(c); }
-    c.classList.toggle('on', n === pg.focus); c.style.left = (xs[k] + a.x) + '%';
+    c.classList.toggle('on', n === pg.focus); c.classList.toggle('sil', (pg.hid || []).includes(n)); c.style.left = (xs[k] + a.x) + '%';
     const fig = c.firstChild; fig.style.transform = `translateY(${a.y}%) scale(${a.s})`;
     const cur = fig.dataset.src || ''; if (cur !== src) { fig.dataset.src = src; fig.innerHTML = src ? `<img src="${esc(src)}" alt="${esc(n)}" draggable="false">` : `<span class="vnr-ini">${esc([...n][0].toUpperCase())}</span>`; const im = fig.querySelector('img'); if (im) im.addEventListener('load', () => vnrLay(stage)); }
   });
   vnrLay(stage);
-  who.textContent = pg.who || ''; who.hidden = !pg.who; tx.textContent = pg.text; vnCapNote(pg);
+  { const hd = (pg.hid || []).includes(pg.who), wl = hd ? '???' : pg.who || ''; who.textContent = wl; who.hidden = !wl; } tx.textContent = pg.text; vnCapNote(pg);
 }
 /** Reparte a los personajes en escena según lo que miden de verdad, para que uno no tape a otro: espacio parejo entre ellos y,
     si no caben, los achica un poco a todos (el ajuste manual de cada uno se suma después). */

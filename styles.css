@@ -6370,3 +6370,8 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .vn-cred{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}.vn-cred li{display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.vn-cred a{text-decoration:underline}
 .ip-links{margin:22px 0 4px}.ip-links a{display:inline-block;padding:6px 2px}
 .vnr-pay-spr{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 0 10px}.vnr-pay-spr img{height:min(16dvh,120px);width:auto;max-width:40%;object-fit:contain}
+
+/* Personaje misterioso: silueta que se revela con calma */
+.vnr-ch .vnr-fig{transition:filter 1.1s ease}
+.vnr-ch.sil .vnr-fig{filter:brightness(0) contrast(1.2);opacity:.93}
+@media (prefers-reduced-motion:reduce){.vnr-ch .vnr-fig{transition:none}}

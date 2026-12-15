@@ -131,9 +131,10 @@ Reglas:
 - Cada intervención de un personaje es su propio tramo: nunca juntes en un mismo tramo el diálogo de dos personas ni mezcles diálogo con narración; separa donde cambia quien habla.
 - "emo" refleja lo que la persona siente de verdad en la escena, no las palabras sueltas: una expresión hecha o una frase de cortesía ("no te vayas a molestar", "no pasa nada", "estoy muerto de risa") no es la emoción que nombra. Si es solo cortesía o un dicho, usa neutral u otra emoción acorde al tono real.
 - "place" describe el LUGAR EXACTO donde están los personajes en ese momento, en inglés, minúsculas con guiones, máximo 55 caracteres. Indica SIEMPRE si están dentro o fuera: termina con "interior" o "exterior" seguido de la hora (day, evening o night). Si el texto dice que están DENTRO de un edificio (entran, están en un salón, en un pasillo, en una biblioteca…), usa "interior" y la estancia concreta (p. ej. "university-classroom-interior-day", "school-hallway-interior-evening"); si están en el patio, la calle o el campus, usa "exterior" (p. ej. "university-courtyard-exterior-day"). No uses el nombre del edificio solo: "university" sin estancia muestra la fachada. El lugar es el que dice el TEXTO, no el que supongas: si dicen que están en un sótano, un sótano ("basement-interior-night"), aunque haya una cocina u otra habitación conocida de algún personaje; no pongas la casa o la cocina de alguien si la escena no ocurre ahí. Si un personaje mira el techo, el cielo raso o el techo de su habitación, es el techo de ADENTRO ("bedroom-ceiling-view-interior-night"), nunca el tejado ni el exterior de la casa. Los recuerdos, sueños o llamadas son del lugar donde está quien los vive. Repite el mismo valor mientras no cambien de lugar. Si el texto deja claro el ESTILO del lugar (gótico, victoriano, moderno, medieval, futurista…), ponlo en el nombre (p. ej. "gothic-university-hallway-interior-day", no solo "school-hallway…").
+- "hid" (opcional) lista los personajes de "stage" que en ese tramo siguen siendo MISTERIOSOS: el texto los presenta como alguien desconocido o sin identificar ("un chico encapuchado", "una voz", "la figura", "el desconocido") y todavía no se dice quién es. En cuanto se revela quién es (se presenta con su nombre, otro personaje lo nombra o el narrador lo identifica) deja de estar en "hid" desde ese mismo tramo. Si no hay misterio, omite "hid" o ponlo vacío. Nunca marques a TN.
 - "TN" es el protagonista (la persona que lee); en el texto puede aparecer como TN, tn, Tn, T/N o [TN]: es el mismo y en "who" y "stage" se escribe exactamente TN.
 - Los bloques que empiezan con :: no son texto: ignóralos.
-Responde SOLO con un arreglo JSON: [{"t":"…","who":"","emo":"neutral","stage":[],"place":"…"}]
+Responde SOLO con un arreglo JSON: [{"t":"…","who":"","emo":"neutral","stage":[],"hid":[],"place":"…"}]
 
 CAPÍTULO:
 ${text}`;
@@ -148,7 +149,8 @@ function parseScript(raw: string, cast: string[], emos: string[]): Array<Record<
     const canon = (n: unknown) => cast.find(c => c.toLowerCase() === String(n).toLowerCase().trim()) || '';      // «tn», «Tn» y «TN» son lo mismo
     const who = canon(x.who), emo = emos.includes(String(x.emo)) ? String(x.emo) : 'neutral';
     const stage = (Array.isArray(x.stage) ? x.stage : []).map(canon).filter(Boolean).slice(0, 3);
-    out.push({ t, who, emo, stage, place: String(x.place || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 60) });
+    const hid = (Array.isArray(x.hid) ? x.hid : []).map(canon).filter((n: string) => n && n !== 'TN' && (stage.includes(n) || n === who)).slice(0, 3);
+    out.push({ t, who, emo, stage, hid, place: String(x.place || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 60) });
   }
   return out.length ? out : null;
 }
