@@ -6375,3 +6375,7 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .vnr-ch .vnr-fig{transition:filter 1.1s ease}
 .vnr-ch.sil .vnr-fig{filter:brightness(0) contrast(1.2);opacity:.93}
 @media (prefers-reduced-motion:reduce){.vnr-ch .vnr-fig{transition:none}}
+
+/* Aviso de guardado en la nube (tranquilo, sin animación) */
+#sync-warn{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9000;width:min(92vw,460px);box-sizing:border-box;padding:10px 14px;border-radius:14px;font-size:.92rem;line-height:1.4;text-align:center;background:#fff3d6;color:#4a3410;border:1px solid #e8c77a;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.dark #sync-warn{background:#3a2f17;color:#f6e6bf;border-color:#7d6228}

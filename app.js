@@ -880,6 +880,27 @@ const sameCont = (c, r) => (c.title || '') === (r.title || '') && (c.text || '')
 const infoFromRow = r => ({ title: r.title, synopsis: r.synopsis || '', genre: r.genre || '', fandom: r.fandom || '', tags: r.tags || [], warns: Array.isArray(r.warnings) ? r.warnings : [], cover: r.cover || '', mature: !!r.mature, cf: COVER_FRAMES[r.cover_frame] ? r.cover_frame : '', cfo: r.cover_frame_out == null ? undefined : r.cover_frame_out, phase: r.phase || 'ongoing', prev: r.prev ? sBack(r.prev) : '', useReaderCharacter: r.use_reader_character !== false, private: !!r.private, commentsOff: !!r.comments_off, paraOff: !!r.para_off, mode: r.mode === 'chat' ? 'chat' : 'trad', vn: !!r.vn, views: r.views | 0 });
 const day = v => String(v || '').slice(0, 10);
 let SB_BUSY = false, SB_ST, SB_QUIET = false, SB_Q = { all: false, st: false, soc: new Set() };
+/* ---------- Aviso de guardado en la nube ----------
+   Solo avisa cuando de verdad algo no sube: cambios que llevan rato sin poder guardarse (sin internet o el servidor los rechaza).
+   Mientras la subida va bien o apenas se está haciendo, no dice nada. */
+const SYNCW = { dirty: 0, fail: 0, shown: '', retry: 0 };
+function syncDirty() { if (!SYNCW.dirty) SYNCW.dirty = Date.now(); }
+function syncBad() { if (SYNCW.dirty) SYNCW.fail = Date.now(); }
+function syncGood(t0) { if (SYNCW.dirty && SYNCW.dirty <= t0) { SYNCW.dirty = 0; SYNCW.fail = 0; } if (!SYNCW.dirty && SYNCW.shown) { SYNCW.shown = ''; syncBanner(''); toast(t('Listo: tus cambios ya están en la nube.')); } }
+function syncBanner(kind) {
+  let b = document.getElementById('sync-warn');
+  if (!kind) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'sync-warn'; b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
+  b.textContent = kind === 'off' ? t('Sin conexión. Tus cambios están en tu teléfono y se subirán cuando vuelva internet. No borres los datos de la app.') : t('No pudimos guardar en la nube. Tus cambios están en tu teléfono; no cierres la app todavía.');
+}
+setInterval(() => {
+  if (!SYNCW.dirty || !cloud() || !sbSes() || !S.user) { if (SYNCW.shown) { SYNCW.shown = ''; syncBanner(''); } return; }
+  const now = Date.now(), age = now - SYNCW.dirty, off = navigator.onLine === false, failed = SYNCW.fail >= SYNCW.dirty;
+  if ((failed || off) && now - SYNCW.retry > 30000) { SYNCW.retry = now; if (!off) sbRefresh({ st: true }); }
+  const alarm = (off && age > 20000) ? 'off' : ((failed && age > 60000) || age > 180000) ? 'fail' : '';
+  if (alarm && SYNCW.shown !== alarm) { SYNCW.shown = alarm; syncBanner(alarm); } else if (!alarm && SYNCW.shown) { SYNCW.shown = ''; syncBanner(''); }
+}, 10000);
+window.addEventListener('online', () => { if (SYNCW.dirty && cloud() && sbSes()) sbRefresh({ st: true }); });
 function sbStoriesSoon() { if (!cloud() || !sbSes() || SB_QUIET) return; SB_Q.st = true; clearTimeout(SB_ST); SB_ST = setTimeout(() => sbRefresh({ st: true }), 1500); }
 async function sbRefresh(only) {                          // sube lo tuyo, trae lo de todas las personas y dibuja de nuevo si algo cambió
   if (!cloud()) return;
@@ -904,13 +925,14 @@ async function sbRefresh(only) {                          // sube lo tuyo, trae 
 }
 async function sbSyncOwn() {
   const ses = sbSes(), me = ses && String(ses.email || '').toLowerCase(); if (!ses || !S.user || S.user !== me) return false;
+  const t0 = Date.now();
   await sbImgLocal(uk('stories'));                         // portadas: primero a Storage
   const uid = ses.uid, K = uk('cloudsync'), st = LS.get(K, {}), stS = new Set(st.s || []), stC = new Set(st.c || []), sigS = st.si || {}, sigC = st.ci || {};
   const [rs, rc, rp] = await Promise.all([
     sbApi('/rest/v1/stories?owner=eq.' + uid + '&select=*&limit=2000'),
     sbApi('/rest/v1/chapters?select=*,stories!inner(owner)&stories.owner=eq.' + uid + '&order=position&limit=10000'),
     sbApi('/rest/v1/chapter_published?select=*,stories!inner(owner)&stories.owner=eq.' + uid + '&limit=10000')]);
-  if (!rs.ok || !rc.ok || !Array.isArray(rs.data) || !Array.isArray(rc.data)) return false;      // sin conexión: no se toca nada
+  if (!rs.ok || !rc.ok || !Array.isArray(rs.data) || !Array.isArray(rc.data)) { syncBad(); return false; }      // sin conexión: no se toca nada
   const cs = new Map(rs.data.map(r => [r.id, r])), cc = new Map(rc.data.map(r => [r.id, r])), pub = new Map(((rp.ok && Array.isArray(rp.data)) ? rp.data : []).map(r => [r.chapter_id, r]));
   const comm = (getUsers()[S.user] || {}).community === 'en' ? 'en' : 'es';
   const local = LS.get(K.replace('cloudsync', 'stories'), []).map(norm); let changed = false;
@@ -975,8 +997,9 @@ async function sbSyncOwn() {
   for (const p of moves) await wr('/rest/v1/chapters?id=eq.' + p.id, { method: 'PATCH', headers: MIN, body: { position: 100000 + p.position } });
   for (const p of patchC) { const { id, story_id, _pos, _only, ...rest } = p; await wr('/rest/v1/chapters?id=eq.' + id, { method: 'PATCH', headers: MIN, body: _only ? { position: rest.position } : rest }); }
   if (putC.length) await wr('/rest/v1/chapters', { method: 'POST', headers: MIN, body: putC });
-  if (bad.length) { console.warn('sync', bad); if (changed) { SB_QUIET = true; try { LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } } return changed; }   // reintenta más tarde
+  if (bad.length) { syncBad(); console.warn('sync', bad); if (changed) { SB_QUIET = true; try { LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } } return changed; }   // reintenta más tarde
   const sIds = out.map(x => sUuid(x.id)).filter(Boolean), cIds = []; out.forEach(x => x.chapters.forEach(c => { const cu = cUuid(x.id, c.id); if (cu) cIds.push(cu); }));
+  syncGood(t0);
   LS.set(K, { s: sIds, c: cIds, si: Object.fromEntries(sIds.map(u => [u, nSigS[u] || sigS[u]])), ci: Object.fromEntries(cIds.map(u => [u, nSigC[u] || sigC[u]])) });
   if (changed) { SB_QUIET = true; try { LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } }
   if (annList.length) { const seenS = new Set(); annList.forEach(a => { if (!seenS.has(a.id)) { seenS.add(a.id); announceChapters(a.id, a.pre); } delete aiPend[a.cu]; }); LS.set(uk('aipend'), aiPend); }
@@ -1245,7 +1268,7 @@ const SOC_G = { 'auri.likes': ['likes'], 'auri.follows': ['follows'], 'auri.comm
 let SB_SOC_T;
 function sbHook(k) {                                          // se llama cada vez que la app guarda algo: decide qué hay que sincronizar
   if (!cloud() || !sbSes() || SB_QUIET || !S.user) return;
-  if (k === `auri.u.${S.user}.stories`) return sbStoriesSoon();
+  if (k === `auri.u.${S.user}.stories`) { if (!isGuest()) syncDirty(); return sbStoriesSoon(); }
   if (k === 'auri.news' || k === 'auri.banners' || k === 'auri.newsdrafts') { if (POST_QUIET) return; clearTimeout(POST_T); POST_T = setTimeout(() => sbSyncPosts().then(c => c && softRender()), 1000); return; }
   if (k === 'auri.dm' || k === 'auri.notifs.' + S.user) { clearTimeout(SB_MSG_T); SB_MSG_T = setTimeout(() => sbSyncMsgs().then(c => c && msgUi()), 500); return; }
   let n = SOC_G[k]; const pre = `auri.u.${S.user}.`;
@@ -4625,13 +4648,14 @@ function reconcile(chs, prev) {
   });
 }
 /** Guarda en silencio al cambiar de capítulo */
-function autosave() { if (!W) return; collect(); if ($('#w-title') && S.stories.some(s => s.id === W.id)) saveInfoOnly(true); else persistDraft(); }   // en la pantalla de datos solo se guardan los datos
+function autosave() { if (!W) return true; collect(); if ($('#w-title') && S.stories.some(s => s.id === W.id)) return saveInfoOnly(true); return persistDraft(); }   // true = quedó guardado en el teléfono; false = falló; 'notitle' = falta el título   // en la pantalla de datos solo se guardan los datos
 function persistDraft() {
-  if (!W || !W.title.trim()) return;
+  if (!W) return true; if (!W.title.trim()) return 'notitle';
   const cur = freshStories();
   W.chapters = reconcile(W.chapters, cur.find(s => s.id === W.id)); W.updatedAt = today();
   fixSaga(); const { saved, ...clean } = W, list = [clean, ...cur.filter(s => s.id !== W.id)];
-  if (LS.set(uk('stories'), list)) S.stories = list;
+  if (!LS.set(uk('stories'), list)) return false;
+  S.stories = list; return true;
 }
 function saveStory(submit) {
   collect();
@@ -7845,7 +7869,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'w-ch-text') { TYPEAT = Date.now(); $('#w-count').textContent = wc(e.target.value); autoGrow(); followCaret(); }
   if (['w-ch-text', 'w-ch-title', 'w-ch-music'].includes(e.target.id)) {            // guardado automático mientras escribes
     const sv = $('#w-saved'); if (sv) sv.textContent = '';
-    clearTimeout(ASV); ASV = setTimeout(() => { autosave(); const v = $('#w-saved'); if (v && W) v.textContent = t('Guardado ✓'); }, 1200);
+    clearTimeout(ASV); ASV = setTimeout(() => { const ok = autosave(), v = $('#w-saved'); if (v && W) v.textContent = ok === true ? t('Guardado ✓') : ok === 'notitle' ? t('Ponle un título a la historia para que se guarde') : t('No se pudo guardar aquí'); }, 1200);
   }
   if (e.target.id === 'w-tags') { const pv = $('#w-tags-prev'); if (pv) pv.innerHTML = parseTags(e.target.value).map(t => `<span class="tag">#${esc(t)}</span>`).join(''); }
   if (e.target.id === 'sq') {                           // la búsqueda de la cabecera filtra Descubrir (si estás en otra pantalla, te lleva allí)
