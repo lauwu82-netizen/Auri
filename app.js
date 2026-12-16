@@ -8359,12 +8359,23 @@ function shPrice(x) {
 let COLAB = null, COLAB_T = 0, COLAB_ERR = '';
 async function colabLoad() {
   if (COLAB && Date.now() - COLAB_T < 20000) return COLAB; COLAB_T = Date.now();
-  const r = await sbApi('/rest/v1/rpc/collab_panel', { method: 'POST', body: {} }).catch(() => ({}));
-  if (r.ok && r.data && Array.isArray(r.data.collabs)) { COLAB = r.data; COLAB_ERR = ''; } else { COLAB_ERR = rpcMsg(r); COLAB = COLAB || { owner: false, collabs: [] }; }
+  const [r, st] = await Promise.all([sbApi('/rest/v1/rpc/collab_panel', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_stats', { method: 'POST', body: {} }).catch(() => ({}))]);
+  if (r.ok && r.data && Array.isArray(r.data.collabs)) { COLAB = r.data; COLAB_ERR = ''; const sm = {}; if (st.ok && Array.isArray(st.data)) st.data.forEach(y => { sm[y.uid] = y; }); COLAB.collabs.forEach(c => { c.st = sm[c.uid] || null; }); } else { COLAB_ERR = rpcMsg(r); COLAB = COLAB || { owner: false, collabs: [] }; }
   if (/^#\/settings\/colab/.test(location.hash)) { KEEP = true; render(); }
   return COLAB;
 }
 const colabOn = () => cloud() && !isGuest() && (isOwner() || isCollab());
+const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const colabMes = m => { const [y, mo] = String(m).split('-'); return `${t(MES[(+mo || 1) - 1])} ${y}`; };
+/** Ventas de una colaboradora: total, por mes y por artículo (sin datos de quién compró) */
+function colabStats(c, names) {
+  const st = c.st; if (!st || !st.units) return `<h3 class="set-group">${t('Ventas')}</h3><p class="helper">${t('Todavía no hay ventas de tus artículos.')}</p>`;
+  const row = (a, b) => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${a}</b></span><span class="colab-n">${b}</span></div>`;
+  return `<h3 class="set-group">${t('Ventas')}</h3><p class="helper">${t('{u} ventas · {c} AuriCoins en total', { u: fmtN(st.units), c: fmtN(st.coins) })}</p>
+    <h3 class="set-group">${t('Por mes')}</h3><div class="set-list">${(st.months || []).map(m => row(esc(colabMes(m.m)), `${fmtN(m.units)} · ${fmtN(m.coins)}`)).join('')}</div>
+    <h3 class="set-group">${t('Por artículo')}</h3><div class="set-list">${(st.items || []).map(i => row(esc(names[i.sku] || i.sku), `${fmtN(i.units)} · ${fmtN(i.coins)}`)).join('')}</div>
+    <p class="helper">${t('Cada fila: ventas · AuriCoins. No se muestra quién compró.')}</p>`;
+}
 function colabBody() {
   if (!COLAB) { colabLoad(); return `<section class="panel set-sec"><p class="helper">${t('Cargando…')}</p></section>`; }
   const names = {}; try { shopCatalog().forEach(x => { names[x.sku] = x.name; }); } catch (e) { /* sin nombres */ }
@@ -8375,7 +8386,8 @@ function colabBody() {
     <button type="button" class="button" data-act="colab-save">${t('Guardar crédito')}</button>
     <h3 class="set-group">${t('Tus artículos')}</h3>
     ${(c.items || []).length ? `<div class="set-list">${c.items.map(i => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${esc(names[i.sku] || i.sku)}</b><small>${esc(i.cat)}${i.active ? '' : ' · ' + t('oculto')}</small></span></div>`).join('')}</div>` : `<p class="helper">${t('Todavía no tienes artículos asignados.')}</p>`}
-    <p class="helper">${t('Las ventas y los códigos de creadora aparecerán aquí próximamente.')}</p></section>`;
+    ${colabStats(c, names)}
+    <p class="helper">${t('Los códigos de creadora aparecerán aquí próximamente.')}</p></section>`;
   const l = COLAB.collabs || [];
   return (COLAB_ERR ? `<p class="helper">${esc(COLAB_ERR)}</p>` : '') + (l.length ? l.map(card).join('') : `<section class="panel set-sec"><p class="helper">${COLAB.owner ? t('Todavía no hay cuentas colaboradoras. Actívalas desde el menú de moderación de cada cuenta.') : t('No se encontró tu panel.')}</p></section>`);
 }
