@@ -6379,3 +6379,10 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 /* Aviso de guardado en la nube (tranquilo, sin animación) */
 #sync-warn{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9000;width:min(92vw,460px);box-sizing:border-box;padding:10px 14px;border-radius:14px;font-size:.92rem;line-height:1.4;text-align:center;background:#fff3d6;color:#4a3410;border:1px solid #e8c77a;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .dark #sync-warn{background:#3a2f17;color:#f6e6bf;border-color:#7d6228}
+
+/* Colaboradoras: crédito en la tienda y panel */
+.sh-cr{display:block;margin-top:2px;font-size:11px;line-height:1.2;color:hsl(var(--muted-foreground));text-align:center}
+.sh-cr a{color:inherit;text-decoration:underline}
+.sh-own-cr{display:flex;align-items:center;gap:10px;margin:8px 0}
+.sh-own-cr .select{flex:1}
+.colab-card .set-item{padding-block:8px}

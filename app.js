@@ -5982,6 +5982,7 @@ function settingsView(secId) {
       <div class="form-group"><label for="ac-pass">${t('Contraseña actual')}</label><input id="ac-pass" type="password" class="field" autocomplete="current-password" placeholder="${esc(t('Solo para cambiar el correo'))}"></div></div>
       <button class="button" style="margin-top:12px;width:100%" data-act="acct-save">${t('Guardar cambios de cuenta')}</button></section>
       <section class="panel set-sec danger-zone"><h2>${t('⚠️ Zona de peligro')}</h2><p class="helper" style="margin:8px 0 12px">${t('Eliminar tu cuenta borra tus historias (publicadas, en revisión y borradores), biblioteca, personajes, comentarios, likes y seguidores. No se puede deshacer.')}</p><button class="button danger" data-act="acct-delete">${t('Eliminar cuenta')}</button></section>` },
+    colab: { ico: '🤝', c: '#d98a3c', t: 'Panel de colaboración', sub: t('Tu crédito y tus artículos'), body: colabBody },
     acerca: { ico: 'ℹ️', c: '#7a869a', t: 'Acerca de', sub: t('Versión {v}', { v: APP_VERSION }), body: () => `<section class="panel set-sec"><div class="set-btns"><button class="button secondary" data-act="terms">${t('Términos y condiciones')}</button><button class="button secondary" data-act="buy-terms">${t('Términos de compra')}</button><button class="button secondary" data-act="refund-ask">${t('Pedir un reembolso')}</button><button class="button secondary" data-act="privacy">${t('Política de privacidad')}</button><button class="button secondary" data-act="report">${t('Reportar un error')}</button></div><p class="helper" style="margin:12px 0 0">${t('Soporte, pagos y reembolsos:')} <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>${sw('hideBugFab', !!cfg('hideBugFab'), 'Ocultar el botón flotante de errores', 'Sigue disponible aquí, en Acerca de.')}<p class="helper" style="margin:14px 0 0;text-align:center">${t('Auri · versión {v}', { v: APP_VERSION })}</p></section>` }
   };
   const SECSUB = { novela: 'Burbuja del texto y opacidad', chat: 'Burbujas, letra y fondo', apariencia: 'Tema, color e idioma', lectura: 'Letra, fuente y música', escritura: 'Skins y funciones para escribir', contenido: '+18, etiquetas y avisos', intereses: 'Temas que te gustan', bloqueos: 'Personas que bloqueaste o silenciaste', notificaciones: 'Qué avisos recibes', datos: 'Exportar, importar y borrar', cuenta: 'Usuario, correo y sesión', acerca: 'Términos, privacidad y versión' };
@@ -5994,7 +5995,7 @@ function settingsView(secId) {
   const role = t(ROLE_LABEL[roleOf(S.user)]);
   return `<main class="page story-layout settings"><div class="set-head"><button class="icon-btn" data-act="settings-back" aria-label="${esc(t('Volver'))}">‹</button><h2>${t('Ajustes')}</h2></div>
   <a class="set-me" style="${isGuest() ? 'display:none' : ''}" href="#/profile" data-dir="next">${userAvatar(S.user, 'big')}<span class="set-txt"><b>${esc(u.name || t('Mi cuenta'))}</b><small>${esc(S.user)}</small>${role ? `<em class="role-tag ${roleOf(S.user).toLowerCase()}">🛡 ${role}</em>` : ''}</span>${CHEV}</a>
-  ${isGuest() ? group('Cuenta', ['cuenta']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'chat']) + group('Ayuda', ['acerca']) : group('Cuenta', ['cuenta', 'intereses', 'bloqueos']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'escritura', 'chat', 'contenido', 'notificaciones']) + group('Datos y ayuda', ['datos', 'acerca'])}
+  ${isGuest() ? group('Cuenta', ['cuenta']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'chat']) + group('Ayuda', ['acerca']) : group('Cuenta', ['cuenta', 'intereses', 'bloqueos']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'escritura', 'chat', 'contenido', 'notificaciones']) + group('Datos y ayuda', colabOn() ? ['colab', 'datos', 'acerca'] : ['datos', 'acerca'])}
   <button class="button danger set-logout" data-act="logout">${isGuest() ? t('Salir del modo invitado') : t('Cerrar sesión')}</button></main>`;
 }
 
@@ -7505,6 +7506,9 @@ document.addEventListener('click', e => {
     'collab-toggle': async () => { if (!isOwner() || !canAct(id)) return; const on = !isCollab(id), cu = modUid(id); let e = '';
       if (cu) e = await modDo('collab_set', { to_id: cu, on_: on }); else { const us = getUsers(); if (!us[id]) return; us[id].collab = on; G.set('users', us); pushNotif(id, { type: 'sys', extra: on ? 'Ahora eres colaboradora de Auri: puedes subir tus propias imágenes en el modo novela visual.' : 'Se retiró tu permiso de colaboración.' }); logAction('collab-set', id, on ? 'Activó colaboración' : 'Quitó colaboración'); }
       if (e) return toast(e); toast(on ? t('Cuenta marcada como colaboradora.') : t('Permiso de colaboración retirado.')); KEEP = true; render(); },
+    'colab-save': async () => { const c = el.closest('.colab-card'); if (!c) return; el.disabled = true;
+      const r = await sbApi('/rest/v1/rpc/collab_credit_set', { method: 'POST', body: { p_uid: c.dataset.uid, p_name: c.querySelector('[data-cn]').value, p_link: c.querySelector('[data-cl]').value } });
+      el.disabled = false; if (!r.ok) return toast(rpcMsg(r)); toast(t('Crédito guardado.')); COLAB_T = 0; colabLoad(); SHOP_DBT = 0; shopDb(); },
     'skin-gift': () => { if (isOwner() && canAct(id)) openSkinGift(id); },
     'cs-piece': () => { csSet({ [el.dataset.p]: el.dataset.v }); },
     'cs-all': () => { const v = el.dataset.v; csSet({ ...Object.fromEntries(CS_PIECES.map(([k]) => [k, k === 'bubble' && !v ? 'fluid' : v])), ...(v ? {} : { hue: '' }) }); },
@@ -8284,12 +8288,12 @@ function buyView(kind) {
 }
 /* ---------- Tienda: cosméticos (precios en AuriCoins; los reales y las ofertas vienen de la tabla shop_items, SQL 92) ---------- */
 const SHOP_CATS = [['marcos', 'Marcos', 'frame'], ['formas', 'Formas de foto', 'frame'], ['bordes', 'Formas de banner', 'bg'], ['skins', 'Skins de chat', 'bg'], ['mascotas', 'Mascotas', 'pet'], ['sprites', 'Sprites sorpresa', 'bg']];   // Marcos = todo lo que decora tu perfil (Coquette, lazos, formas y bordes)
-let SHOP_DB = null, SHOP_MY = null, SHOP_DBT = 0;                        // tabla de precios y ofertas (null = aún no cargada o sin crear)
+let SHOP_DB = null, SHOP_MY = null, SHOP_DBT = 0, SHOP_CR = {};                        // tabla de precios y ofertas (null = aún no cargada o sin crear)
 function shopDb() {
   if (!rwOn() || Date.now() - SHOP_DBT < 30000) return; SHOP_DBT = Date.now();
   sbApi('/rest/v1/rpc/shop_offers_today', { method: 'POST', body: {} }).catch(() => ({})).then(() => sbApi('/rest/v1/rpc/shop_my_offers', { method: 'POST', body: {} }).then(m => { SHOP_MY = m.ok && Array.isArray(m.data) ? m.data : null; }).catch(() => { SHOP_MY = null; })).then(() => sbApi('/rest/v1/shop_items?select=sku,price,offer_price&active=eq.true')).then(r => {
     if (r.ok && Array.isArray(r.data) && r.data.length) { SHOP_DB = {}; r.data.forEach(x => { SHOP_DB[x.sku] = x; }); if (/^#\/shop/.test(location.hash)) { KEEP = true; render(); } }
-  }).catch(() => { /* se quedan los precios de lista */ });
+  }).then(() => sbApi('/rest/v1/rpc/shop_credits', { method: 'POST', body: {} }).then(c => { if (c.ok && Array.isArray(c.data)) { SHOP_CR = {}; c.data.forEach(y => { SHOP_CR[y.sku] = y; }); if (/^#\/shop/.test(location.hash)) { KEEP = true; render(); } } }).catch(() => {})).catch(() => { /* se quedan los precios de lista */ });
 }
 function shopCatalog() {                                 // lista de lo que se vende, con precio y oferta
   const l = [], add = (sku, cat, name, desc, price, grants, prev, ty) => l.push({ sku, cat, name, desc, price, grants, prev, ty });
@@ -8351,9 +8355,38 @@ function shPrice(x) {
   return x.offer ? `<span class="sh-pr"><s>${fmtN(x.price)}</s> <b>${fmtN(x.offer)}</b> <i class="coin sm" aria-hidden="true"></i></span><span class="sh-off">-${Math.round((1 - x.offer / x.price) * 100)}%</span>`
     : `<span class="sh-pr"><b>${fmtN(x.price)}</b> <i class="coin sm" aria-hidden="true"></i></span>`;
 }
+/* --- Panel de colaboración: cada colaboradora ve lo suyo; la Owner ve todo --- */
+let COLAB = null, COLAB_T = 0, COLAB_ERR = '';
+async function colabLoad() {
+  if (COLAB && Date.now() - COLAB_T < 20000) return COLAB; COLAB_T = Date.now();
+  const r = await sbApi('/rest/v1/rpc/collab_panel', { method: 'POST', body: {} }).catch(() => ({}));
+  if (r.ok && r.data && Array.isArray(r.data.collabs)) { COLAB = r.data; COLAB_ERR = ''; } else { COLAB_ERR = rpcMsg(r); COLAB = COLAB || { owner: false, collabs: [] }; }
+  if (/^#\/settings\/colab/.test(location.hash)) { KEEP = true; render(); }
+  return COLAB;
+}
+const colabOn = () => cloud() && !isGuest() && (isOwner() || isCollab());
+function colabBody() {
+  if (!COLAB) { colabLoad(); return `<section class="panel set-sec"><p class="helper">${t('Cargando…')}</p></section>`; }
+  const names = {}; try { shopCatalog().forEach(x => { names[x.sku] = x.name; }); } catch (e) { /* sin nombres */ }
+  const card = c => `<section class="panel set-sec colab-card" data-uid="${esc(c.uid)}"><h2>${esc(c.credit_name || c.name || '?')}</h2>
+    <p class="helper">${t('Así aparece tu crédito, en letra pequeña, en tus artículos de la tienda.')}</p>
+    <div class="form-group"><label>${t('Nombre del crédito')}</label><input class="field" data-cn maxlength="60" value="${esc(c.credit_name || '')}" placeholder="${esc(t('Cómo quieres que te nombren'))}"></div>
+    <div class="form-group"><label>${t('Enlace (opcional)')}</label><input class="field" data-cl maxlength="200" inputmode="url" value="${esc(c.credit_link || '')}" placeholder="https://"></div>
+    <button type="button" class="button" data-act="colab-save">${t('Guardar crédito')}</button>
+    <h3 class="set-group">${t('Tus artículos')}</h3>
+    ${(c.items || []).length ? `<div class="set-list">${c.items.map(i => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${esc(names[i.sku] || i.sku)}</b><small>${esc(i.cat)}${i.active ? '' : ' · ' + t('oculto')}</small></span></div>`).join('')}</div>` : `<p class="helper">${t('Todavía no tienes artículos asignados.')}</p>`}
+    <p class="helper">${t('Las ventas y los códigos de creadora aparecerán aquí próximamente.')}</p></section>`;
+  const l = COLAB.collabs || [];
+  return (COLAB_ERR ? `<p class="helper">${esc(COLAB_ERR)}</p>` : '') + (l.length ? l.map(card).join('') : `<section class="panel set-sec"><p class="helper">${COLAB.owner ? t('Todavía no hay cuentas colaboradoras. Actívalas desde el menú de moderación de cada cuenta.') : t('No se encontró tu panel.')}</p></section>`);
+}
+/** Crédito de la colaboradora que hizo el artículo, en letra pequeña (con enlace si lo puso) */
+function shCred(sku) {
+  const c = SHOP_CR[sku]; if (!c || !c.name) return '';
+  return `<small class="sh-cr">${t('Hecho por')} ${c.link && /^https:\/\//.test(c.link) ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">${esc(c.name)}</a>` : esc(c.name)}</small>`;
+}
 function shCard(x) {
   const own = shOwned(x);
-  return `<button type="button" class="sh-cos${own ? ' own' : ''}" data-act="shop-item" data-id="${esc(x.sku)}" aria-label="${esc(x.name)}">${shPrev(x)}<span class="sh-ty">${esc(t(x.ty))}</span><span class="sh-cn">${esc(x.name)}</span>${own ? `<span class="sh-pr">${t('Tuyo')}</span>` : shPrice(x)}</button>`;
+  return `<button type="button" class="sh-cos${own ? ' own' : ''}" data-act="shop-item" data-id="${esc(x.sku)}" aria-label="${esc(x.name)}">${shPrev(x)}<span class="sh-ty">${esc(t(x.ty))}</span><span class="sh-cn">${esc(x.name)}</span>${own ? `<span class="sh-pr">${t('Tuyo')}</span>` : shPrice(x)}${SHOP_CR[x.sku] && SHOP_CR[x.sku].name ? `<small class="sh-cr">${t('Hecho por')} ${esc(SHOP_CR[x.sku].name)}</small>` : ''}</button>`;
 }
 function shOfferCard(x) {
   const pct = Math.round((1 - x.offer / x.price) * 100);
@@ -8560,7 +8593,7 @@ function shopSheet(sku) {
   const x = shopCatalog().find(y => y.sku === sku); if (!x) return;
   const have = shopBal().coins, miss = x.cost - have, own = shOwned(x), m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box sh-sheet" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button>
-    ${shPrev(x, true)}<span class="sh-ty">${esc(t(x.ty))}</span><h2>${esc(x.name)}</h2><p class="helper">${esc(t(x.desc))}</p>
+    ${shPrev(x, true)}<span class="sh-ty">${esc(t(x.ty))}</span><h2>${esc(x.name)}</h2><p class="helper">${esc(t(x.desc))}</p>${shCred(x.sku)}${isOwner() ? `<label class="sh-own-cr"><span>${t('Creadora')}</span><select class="select" data-cr-sel><option value="">${t('Ninguna')}</option></select></label>` : ''}
     ${['marcos', 'formas'].includes(x.cat) ? `<button type="button" class="button secondary" data-try>${t('Probar en mi perfil')}</button>` : ''}
     ${own ? `<p class="sh-note">${t('Ya lo tienes.')}</p><button type="button" class="button ghost" data-no>${t('Cerrar')}</button>`
       : miss > 0 ? `<div class="sh-miss"><b>${t('Te faltan {n} AuriCoins', { n: fmtN(miss) })}</b><small>${t('Tienes {h} y esto cuesta {p}.', { h: fmtN(have), p: fmtN(x.cost) })}</small><span class="ms-bar"><i style="width:${Math.min(100, Math.round(have / x.cost * 100))}%"></i></span></div>
@@ -8573,6 +8606,15 @@ function shopSheet(sku) {
     const r = await sbApi('/rest/v1/rpc/shop_buy', { method: 'POST', body: { p_sku: x.sku } });
     m.remove(); if (!r.ok) { toast(rpcMsg(r)); return; }
     toast(t('¡Listo! Ya es tuyo para siempre.')); await passRefresh();
+  });
+  const cs = m.querySelector('[data-cr-sel]');
+  if (cs) colabLoad().then(() => {
+    const cur = (COLAB.collabs.find(c => (c.items || []).some(i => i.sku === x.sku)) || {}).uid || '';
+    cs.innerHTML = `<option value="">${t('Ninguna')}</option>` + COLAB.collabs.map(c => `<option value="${esc(c.uid)}"${c.uid === cur ? ' selected' : ''}>${esc(c.credit_name || c.name || '?')}</option>`).join('');
+    cs.addEventListener('change', async () => {
+      const r = await sbApi('/rest/v1/rpc/shop_creator_set', { method: 'POST', body: { p_skus: [x.sku], p_uid: cs.value || null } });
+      if (!r.ok) { toast(rpcMsg(r)); return; } toast(t('Listo.')); SHOP_DBT = 0; shopDb(); COLAB_T = 0; colabLoad();
+    });
   });
   document.body.appendChild(m);
 }
