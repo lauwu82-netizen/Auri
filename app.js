@@ -2640,9 +2640,9 @@ function feedHTML() {
   }
   { const dr = dailyRow(pool); if (dr) out.push(dr); }
   const groups = Object.keys(tags).filter(k => tags[k].n >= FEED.group).sort((a, b) => (top.indexOf(b) + 1 || 0) - (top.indexOf(a) + 1 || 0) || tags[b].n - tags[a].n);
-  const day = today(), hash = [...day].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+  const day = today(), hash = [...day].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7), hash2 = [...day].reduce((a, ch) => (a * 131 + ch.charCodeAt(0)) >>> 0, 13);   // mezcla bien las cifras de la fecha: antes sumaba los dígitos y con ciertas cantidades de etiquetas salía siempre la misma
   const pickG = groups.length ? groups[hash % groups.length] : '';
-  const rnd = Object.keys(tags).filter(k => tags[k].n >= FEED.row && k !== pickG); const rk = rnd.length ? rnd[(hash * 7) % rnd.length] : '';
+  const rnd = Object.keys(tags).filter(k => tags[k].n >= FEED.row && k !== pickG); const rk = rnd.length ? rnd[hash2 % rnd.length] : '';
   if (rk) { const rl = pool.filter(s => tagsOf(s).some(x => tagKey(x) === rk)); out.push(tagCollage('#' + esc(tags[rk].label), t('Una etiqueta para explorar hoy'), rl.slice().sort((a, b) => feedScore(b) - feedScore(a)), rk) || feedRow('#' + esc(tags[rk].label), t('Una etiqueta para explorar hoy'), rl.slice(0, 12), rk)); }
   const recent = Date.now() - 30 * 864e5, scored = pool.filter(s => feedScore(s) > 0);
   const hot = scored.filter(s => new Date(s.updatedAt || 0).getTime() >= recent).sort((a, b) => feedScore(b) - feedScore(a)).slice(0, 12), all = scored.sort((a, b) => feedScore(b) - feedScore(a)).slice(0, 12);
