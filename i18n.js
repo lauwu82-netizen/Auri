@@ -3497,6 +3497,8 @@ window.I18N = { en: {
   "Listo: tus cambios ya están en la nube.": "Done: your changes are now in the cloud.",
   "Sin conexión. Tus cambios están en tu teléfono y se subirán cuando vuelva internet. No borres los datos de la app.": "No connection. Your changes are on your phone and will upload when internet returns. Do not clear the app's data.",
   "No pudimos guardar en la nube. Tus cambios están en tu teléfono; no cierres la app todavía.": "We could not save to the cloud. Your changes are on your phone; do not close the app yet.",
+  "Los capítulos publicados se ocultan y vuelven a revisión con IA. Cuando la IA los apruebe, se publican de nuevo sin la marca +18. Mientras tanto nadie puede leerlos.": "Published chapters are hidden and go back to AI review. Once the AI approves them, they are published again without the +18 mark. Until then nobody can read them.",
+  "Quitaste +18: los capítulos vuelven a revisión con IA.": "You removed +18: the chapters go back to AI review.",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
