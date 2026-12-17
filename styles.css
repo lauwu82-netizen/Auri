@@ -6387,3 +6387,5 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .sh-own-cr .select{flex:1}
 .colab-card .set-item{padding-block:8px}
 .colab-n{font-variant-numeric:tabular-nums;font-size:13px;color:hsl(var(--muted-foreground));white-space:nowrap}
+.code-box{margin:12px 0;padding:12px}
+.code-row{display:flex;gap:8px;align-items:center}.code-row .field{flex:1;min-width:0;text-transform:uppercase}

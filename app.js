@@ -2983,6 +2983,7 @@ const TERMS_BUY = `<ol>
 <li><b>Entrega inmediata.</b> Las gemas y monedas se acreditan en tu cuenta en cuanto PayPal confirma el pago. Al comprar pides que se entreguen de inmediato y aceptas que, cuando la ley de tu país lo permita, una vez entregadas pierdes el derecho a desistir de la compra. La excepción: si no has usado nada de lo que compraste, puedes pedir el reembolso dentro de las 48 horas siguientes a la compra.</li>
 <li><b>Cuentas suspendidas.</b> Si tu cuenta se cierra por incumplir las reglas de Auri, pierdes el saldo de gemas y monedas y no se devuelve.</li>
 <li><b>Disputas.</b> Si abres una disputa o un contracargo en PayPal, podemos retirar lo comprado mientras se resuelve. Te pedimos que nos escribas antes para resolverlo.</li>
+<li><b>Códigos de creadora.</b> Puedes apoyar a una creadora con su código. El código se aplica a tus compras con dinero real y la creadora recibe una parte de lo que pagas, sin costo extra para ti. Por tus primeras 3 compras con código recibes 20 gemas cian de bono en cada una. Desde la cuarta compra el código sigue apoyando a la creadora, pero ya no da gemas de bono. No puedes usar tu propio código. Si una compra se reembolsa, se retira el bono de esa compra y la parte de la creadora. Podemos cambiar o terminar los códigos y el bono; lo que ya recibiste no cambia.</li>
 <li><b>Cambios.</b> Los precios, paquetes y ofertas pueden cambiar. Lo que ya compraste no cambia.</li></ol>`;
 function showBuyTerms() {
   const m = document.createElement('div'); m.className = 'modal';
@@ -7506,6 +7507,13 @@ document.addEventListener('click', e => {
     'collab-toggle': async () => { if (!isOwner() || !canAct(id)) return; const on = !isCollab(id), cu = modUid(id); let e = '';
       if (cu) e = await modDo('collab_set', { to_id: cu, on_: on }); else { const us = getUsers(); if (!us[id]) return; us[id].collab = on; G.set('users', us); pushNotif(id, { type: 'sys', extra: on ? 'Ahora eres colaboradora de Auri: puedes subir tus propias imágenes en el modo novela visual.' : 'Se retiró tu permiso de colaboración.' }); logAction('collab-set', id, on ? 'Activó colaboración' : 'Quitó colaboración'); }
       if (e) return toast(e); toast(on ? t('Cuenta marcada como colaboradora.') : t('Permiso de colaboración retirado.')); KEEP = true; render(); },
+    'code-apply': async () => { if (CODE_BUSY) return; const v = ($('#code-in') || {}).value || ''; if (!v.trim()) return; CODE_BUSY = true;
+      const r = await sbApi('/rest/v1/rpc/code_support_set', { method: 'POST', body: { p_code: v } }); CODE_BUSY = false;
+      if (!r.ok) return toast(rpcMsg(r)); CODE_SUP = r.data && r.data.code ? r.data : null; toast(t('Código aplicado.')); KEEP = true; render(); },
+    'code-clear': async () => { const r = await sbApi('/rest/v1/rpc/code_support_set', { method: 'POST', body: { p_code: '' } }); if (!r.ok) return toast(rpcMsg(r)); CODE_SUP = null; KEEP = true; render(); },
+    'colab-code': async () => { const c = el.closest('.colab-card'); if (!c) return; el.disabled = true;
+      const r = await sbApi('/rest/v1/rpc/collab_code_set', { method: 'POST', body: { p_uid: c.dataset.uid, p_code: c.querySelector('[data-cc]').value } });
+      el.disabled = false; if (!r.ok) return toast(rpcMsg(r)); toast(t('Código guardado.')); COLAB_T = 0; colabLoad(); },
     'colab-save': async () => { const c = el.closest('.colab-card'); if (!c) return; el.disabled = true;
       const r = await sbApi('/rest/v1/rpc/collab_credit_set', { method: 'POST', body: { p_uid: c.dataset.uid, p_name: c.querySelector('[data-cn]').value, p_link: c.querySelector('[data-cl]').value } });
       el.disabled = false; if (!r.ok) return toast(rpcMsg(r)); toast(t('Crédito guardado.')); COLAB_T = 0; colabLoad(); SHOP_DBT = 0; shopDb(); },
@@ -8281,6 +8289,7 @@ function buyView(kind) {
   <div class="section-head shop-head"><div><h1>${t('Comprar')}</h1><p>${t('Tienes')} <b>${isG ? qFmt(b.gems) : fmtN(b.coins)}</b> ${isG ? gemI() : '<i class="coin sm" aria-hidden="true"></i>'}</p></div></div>
   <div class="buy-tabs" role="navigation" aria-label="${esc(t('Comprar'))}"><a href="#/shop/comprar/gemas" class="${isG ? 'on' : ''}" ${isG ? 'aria-current="page"' : ''}>${gemI()}AuriGems</a><a href="#/shop/comprar/monedas" class="${isG ? '' : 'on'}" ${isG ? '' : 'aria-current="page"'}><i class="coin sm" aria-hidden="true"></i>AuriCoins</a></div>
   ${SHOP_CAP > 0 ? `<div class="panel buy-cap"><div><span>${t('Compras de este mes')}</span><span>$0 / $${SHOP_CAP}</span></div><span class="ms-bar"><i style="width:0%"></i></span></div>` : ''}
+  ${codeBox()}
   <div class="pk-grid">${SHOP_PACKS.map(pack).join('')}</div>
   <p class="helper buy-note">${isG ? t('Las gemas compradas son cian y se pueden donar.') : t('Los cosméticos cuestan desde 100 AuriCoins.')}</p>
   <label class="check-line buy-ok"><input type="checkbox" data-act="buy-ok" ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>. ${t('Pido que mi compra se entregue de inmediato y entiendo que, cuando la ley lo permita, pierdo el derecho a desistir una vez entregada, salvo el reembolso de 48 horas si no he usado nada de lo comprado.')}</span></label>
@@ -8356,11 +8365,26 @@ function shPrice(x) {
     : `<span class="sh-pr"><b>${fmtN(x.price)}</b> <i class="coin sm" aria-hidden="true"></i></span>`;
 }
 /* --- Panel de colaboración: cada colaboradora ve lo suyo; la Owner ve todo --- */
+let CODE_SUP, CODE_BUSY = false;                                   // código de creadora que apoya quien compra (undefined = sin cargar, null = ninguno)
+async function codeLoad() {
+  if (CODE_SUP !== undefined || !cloud() || isGuest()) return; CODE_SUP = null;
+  const r = await sbApi('/rest/v1/rpc/code_support_get', { method: 'POST', body: {} }).catch(() => ({}));
+  CODE_SUP = r.ok && r.data && r.data.code ? r.data : null;
+  if (/^#\/shop\/comprar/.test(location.hash)) { KEEP = true; render(); }
+}
+/** Recuadro para apoyar a una creadora en la pantalla de compra */
+function codeBox() {
+  if (!cloud() || isGuest()) return ''; codeLoad();
+  return `<div class="panel code-box"><b>${t('Código de creadora')}</b>
+    ${CODE_SUP ? `<p class="helper" style="margin:4px 0 8px">${t('Apoyas a {n} con el código {c}.', { n: esc(CODE_SUP.name || ''), c: esc(CODE_SUP.code) })}</p><button type="button" class="button ghost sm" data-act="code-clear">${t('Quitar código')}</button>`
+    : `<div class="code-row"><input id="code-in" class="field" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="${esc(t('Escribe el código'))}"><button type="button" class="button secondary" data-act="code-apply">${t('Aplicar')}</button></div>`}
+    <p class="helper" style="margin:8px 0 0">${t('Con un código apoyas a quien lo creó. En tus primeras 3 compras con código recibes 20 gemas cian de bono en cada una; desde la cuarta el código sigue apoyando a la creadora, pero ya no da gemas de bono.')}</p></div>`;
+}
 let COLAB = null, COLAB_T = 0, COLAB_ERR = '';
 async function colabLoad() {
   if (COLAB && Date.now() - COLAB_T < 20000) return COLAB; COLAB_T = Date.now();
-  const [r, st] = await Promise.all([sbApi('/rest/v1/rpc/collab_panel', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_stats', { method: 'POST', body: {} }).catch(() => ({}))]);
-  if (r.ok && r.data && Array.isArray(r.data.collabs)) { COLAB = r.data; COLAB_ERR = ''; const sm = {}; if (st.ok && Array.isArray(st.data)) st.data.forEach(y => { sm[y.uid] = y; }); COLAB.collabs.forEach(c => { c.st = sm[c.uid] || null; }); } else { COLAB_ERR = rpcMsg(r); COLAB = COLAB || { owner: false, collabs: [] }; }
+  const [r, st, cd] = await Promise.all([sbApi('/rest/v1/rpc/collab_panel', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_stats', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_code_stats', { method: 'POST', body: {} }).catch(() => ({}))]);
+  if (r.ok && r.data && Array.isArray(r.data.collabs)) { COLAB = r.data; COLAB_ERR = ''; const sm = {}; if (st.ok && Array.isArray(st.data)) st.data.forEach(y => { sm[y.uid] = y; }); const cm = {}; if (cd.ok && Array.isArray(cd.data)) cd.data.forEach(y => { cm[y.uid] = y; }); COLAB.collabs.forEach(c => { c.st = sm[c.uid] || null; c.cd = cm[c.uid] || null; }); } else { COLAB_ERR = rpcMsg(r); COLAB = COLAB || { owner: false, collabs: [] }; }
   if (/^#\/settings\/colab/.test(location.hash)) { KEEP = true; render(); }
   return COLAB;
 }
@@ -8376,6 +8400,14 @@ function colabStats(c, names) {
     <h3 class="set-group">${t('Por artículo')}</h3><div class="set-list">${(st.items || []).map(i => row(esc(names[i.sku] || i.sku), `${fmtN(i.units)} · ${fmtN(i.coins)}`)).join('')}</div>
     <p class="helper">${t('Cada fila: ventas · AuriCoins. No se muestra quién compró.')}</p>`;
 }
+/** Código de creadora: se elige aquí y se ve cuánta gente lo usa (sin saber quién) */
+function colabCode(c) {
+  const d = c.cd || {}, row = (a, b) => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${a}</b></span><span class="colab-n">${b}</span></div>`;
+  return `<h3 class="set-group">${t('Código de creadora')}</h3>
+    <div class="form-group"><label>${t('Tu código')}</label><div class="code-row"><input class="field" data-cc maxlength="20" autocapitalize="characters" value="${esc(d.code || '')}" placeholder="${esc(t('Letras y números, sin espacios'))}"><button type="button" class="button secondary" data-act="colab-code">${t('Guardar código')}</button></div></div>
+    ${d.code ? `<p class="helper">${t('{n} cuentas apoyan tu código · {o} compras · ${u} en total', { n: fmtN(d.supporters || 0), o: fmtN(d.orders || 0), u: Number(d.usd || 0).toFixed(2) })}</p>
+    ${(d.months || []).length ? `<div class="set-list">${d.months.map(m => row(esc(colabMes(m.m)), `${fmtN(m.orders)} · $${Number(m.usd).toFixed(2)}`)).join('')}</div><p class="helper">${t('Cada fila: compras · dólares pagados. No se muestra quién compró.')}</p>` : ''}` : `<p class="helper">${t('Elige un código para que la gente te apoye al comprar.')}</p>`}`;
+}
 function colabBody() {
   if (!COLAB) { colabLoad(); return `<section class="panel set-sec"><p class="helper">${t('Cargando…')}</p></section>`; }
   const names = {}; try { shopCatalog().forEach(x => { names[x.sku] = x.name; }); } catch (e) { /* sin nombres */ }
@@ -8386,8 +8418,7 @@ function colabBody() {
     <button type="button" class="button" data-act="colab-save">${t('Guardar crédito')}</button>
     <h3 class="set-group">${t('Tus artículos')}</h3>
     ${(c.items || []).length ? `<div class="set-list">${c.items.map(i => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${esc(names[i.sku] || i.sku)}</b><small>${esc(i.cat)}${i.active ? '' : ' · ' + t('oculto')}</small></span></div>`).join('')}</div>` : `<p class="helper">${t('Todavía no tienes artículos asignados.')}</p>`}
-    ${colabStats(c, names)}
-    <p class="helper">${t('Los códigos de creadora aparecerán aquí próximamente.')}</p></section>`;
+    ${colabStats(c, names)}${colabCode(c)}</section>`;
   const l = COLAB.collabs || [];
   return (COLAB_ERR ? `<p class="helper">${esc(COLAB_ERR)}</p>` : '') + (l.length ? l.map(card).join('') : `<section class="panel set-sec"><p class="helper">${COLAB.owner ? t('Todavía no hay cuentas colaboradoras. Actívalas desde el menú de moderación de cada cuenta.') : t('No se encontró tu panel.')}</p></section>`);
 }

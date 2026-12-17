@@ -96,6 +96,11 @@ La abogada preguntó cuáles son las faltas que pueden causar la suspensión de 
 4. Las faltas graves pueden suspender primero y explicar después, para proteger a otras personas.
 La abogada debe confirmar si este procedimiento cumple con lo exigido por la normativa actual (pregunta 9).
 Más detalle sobre la escala y el procedimiento en la Parte 4.
+## 9 bis. Códigos de creadora
+**Texto propuesto (borrador, pendiente de revisión por la abogada):**
+> Puedes apoyar a una creadora con su código. El código se aplica a tus compras con dinero real y la creadora recibe una parte de lo que pagas, sin costo extra para ti. Por tus primeras **3 compras** con código recibes **20 gemas cian** de bono en cada una. Desde la cuarta compra el código sigue apoyando a la creadora, pero ya no da gemas de bono. No puedes usar tu propio código. Si una compra se reembolsa, se retira el bono de esa compra y la parte de la creadora. Podemos cambiar o terminar los códigos y el bono; lo que ya recibiste no cambia.
+**Ya implementado:** el límite de 3 compras con bono es por cuenta (no por código) y se puede cambiar en `vn_config` (`code_bonus_max`, `code_bonus_gems`). El registro de ventas por código solo se agrega, no se edita, y no guarda quién compró.
+**Pendiente:** (a) la abogada debe revisar si hay que avisar de que la creadora recibe una parte (publicidad/endorsos) y si hace falta contrato con cada colaboradora; (b) el contador debe decir cómo se tratan los pagos a creadoras; (c) un reembolso parcial hoy se trata como total para el bono y el registro de la creadora.
 ## 10. Cambios y nueva aceptación
 **Texto propuesto:**
 > Podemos actualizar estos términos. Si el cambio es importante (precios de entrega, reembolsos, saldo, edad, datos o reglas de suspensión), te avisaremos dentro de Auri y te pediremos que **aceptes de nuevo** antes de seguir comprando. Los cambios pequeños (correcciones de texto, nuevos productos) se publican con la fecha de la versión.
@@ -141,6 +146,7 @@ Más detalle sobre la escala y el procedimiento en la Parte 4.
 - Ya está en la app una versión resumida (pestaña «Texto en la app»); falta ponerla al día con esta versión cuando la abogada apruebe.
 - 10 dic 2026: se agregó en la sección 4 y en el texto de la app la excepción de las 48 horas para créditos sin usar, y se ajustó la casilla de pago y el punto de reembolsos. Se subió la versión de los términos de la app (2026-12-10).
 ## @gaps
+- Códigos de creadora (sección 9 bis): revisión de la abogada, contrato con colaboradoras y tratamiento fiscal con el contador.
 - Decidir con la abogada la identidad del vendedor (nombre legal, dirección, empresa).
 - Impuestos por país: consulta con un contador.
 - Confirmar si 7 días es un plazo adecuado de reembolso y qué reembolsos son obligatorios por país.
