@@ -29,7 +29,7 @@ Estas son las normas que debe cumplir cualquier persona que use Auri. Un *strike
 - **Nivel permitido.** El contenido +18 de Auri es solo escrito y de nivel «suave»: se permiten escenas románticas o sugerentes, sin descripciones sexuales explícitas.
 - **Menores.** Está prohibido sexualizar a personajes menores de 18 años, incluso en ficción y aunque el personaje diga ser «muy mayor». Es la falta más grave de Auri.
 - **Prohibido en cualquier historia:** contenido sexual explícito, apología del odio, violencia extrema gratuita, instrucciones para hacer daño, datos personales de terceras personas y plagio.
-- **Revisión.** Toda historia pasa por moderación antes de aparecer en Descubrir. Primero la revisa una inteligencia artificial; si marca algo, queda oculta hasta que una persona del equipo decide. La IA puede equivocarse; la decisión final es siempre de una persona.
+- **Revisión.** Toda historia pasa por una revisión antes de aparecer en Descubrir. Primero la revisa una inteligencia artificial; si marca algo, queda oculta hasta que una persona del equipo decide. La IA puede equivocarse; la decisión final es siempre de una persona.
 - **Quienes leen +18** deben declarar que son mayores de 18 años. Por ahora es una declaración, no una verificación de identidad.
 #### N3. Propiedad intelectual (derechos de autor)
 - Las historias, imágenes y textos siguen siendo de quien los crea. Al publicarlos, la persona da a Auri un permiso gratuito y no exclusivo solo para que la app funcione (alojarlos, mostrarlos, recomendarlos). Auri no vende las obras ni las usa para entrenar modelos de IA.
