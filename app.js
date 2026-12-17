@@ -1911,6 +1911,7 @@ const dmSt = (a, b) => dmReq()[a + '>' + b] || '';
 /** ok = pueden chatear · new = puede enviar su solicitud · sent = esperando respuesta · incoming = tiene una solicitud para responder */
 function dmMode(a, b) {
   if (ageGroup(a) === 'minor') return 'ok';
+  if ((roleOf(a) === 'OWNER' && isCollab(b)) || (roleOf(b) === 'OWNER' && isCollab(a))) return 'ok';   // Owner y colaboradoras: chat siempre abierto
   if (dmSt(a, b) === 'accepted' || dmSt(b, a) === 'accepted') return 'ok';
   if (dmSt(b, a) === 'pending') return 'incoming';
   if (dmSt(a, b) === 'pending' || dmSt(a, b) === 'rejected') return 'sent';
