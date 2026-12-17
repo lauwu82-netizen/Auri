@@ -7511,6 +7511,8 @@ document.addEventListener('click', e => {
       const r = await sbApi('/rest/v1/rpc/code_support_set', { method: 'POST', body: { p_code: v } }); CODE_BUSY = false;
       if (!r.ok) return toast(rpcMsg(r)); CODE_SUP = r.data && r.data.code ? r.data : null; toast(t('Código aplicado.')); KEEP = true; render(); },
     'code-clear': async () => { const r = await sbApi('/rest/v1/rpc/code_support_set', { method: 'POST', body: { p_code: '' } }); if (!r.ok) return toast(rpcMsg(r)); CODE_SUP = null; KEEP = true; render(); },
+    'stm-prev': () => stmShift(-1), 'stm-next': () => stmShift(1),
+    'stm-csv': () => stmCsv(id), 'stm-pay': () => { if (isOwner()) stmPay(id, el.dataset.n || ''); },
     'colab-dates': async () => { const c = el.closest('.colab-card'); if (!c || !isOwner()) return; el.disabled = true;
       const r = await sbApi('/rest/v1/rpc/collab_code_dates', { method: 'POST', body: { p_uid: c.dataset.uid, p_starts: c.querySelector('[data-cs]').value || null, p_ends: c.querySelector('[data-ce]').value || null } });
       el.disabled = false; if (!r.ok) return toast(rpcMsg(r)); toast(t('Fechas guardadas.')); COLAB_T = 0; colabLoad(); },
@@ -8409,9 +8411,53 @@ function codeBox() {
     <p class="helper" style="margin:8px 0 0">${t('Con un código apoyas a quien lo creó. En tus primeras 3 compras con código recibes 20 gemas cian de bono en cada una; desde la cuarta el código sigue apoyando a la creadora, pero ya no da gemas de bono.')}</p></div>`;
 }
 let COLAB = null, COLAB_T = 0, COLAB_ERR = '';
+/* Estado de cuenta mensual de cada colaboradora (por mes, con detalle y descarga en CSV) */
+const stmNow = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 7);
+const stmMonth = () => (STM && STM.m) || stmNow();
+let STM = { m: stmNow(), d: null };
+const usdF = n => '$' + Number(n || 0).toFixed(2);
+function stmShift(k) {
+  const [y, m] = STM.m.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); const n = d.toISOString().slice(0, 7);
+  if (n > stmNow()) return; STM.m = n; STM.d = null; KEEP = true; render(); COLAB_T = 0; colabLoad();
+}
+function stmCsv(uid) {
+  const x = (STM.d || []).find(y => y.uid === uid); if (!x) return;
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['creadora', 'fecha', 'tipo', 'detalle', 'movimiento', 'orden_paypal', 'usd_pagado', 'comision_paypal', 'porcentaje', 'le_corresponde']];
+  (x.lines || []).forEach(l => rows.push([x.name, l.d, l.type === 'coleccion' ? 'colección' : 'código', l.what, l.entry === 'sale' ? 'venta' : 'reembolso', l.ref, l.usd, l.fee, l.pct, (l.entry === 'sale' ? '' : '-') + l.share]));
+  (x.payouts || []).forEach(o => rows.push([x.name, o.d, 'pago', o.ref || o.method, 'pago hecho', '', '', '', '', '-' + o.amount]));
+  rows.push([x.name, STM.m, 'resumen', 'ganado en el mes', '', '', '', '', '', (Number(x.col_share) + Number(x.code_share)).toFixed(2)]);
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `auri-estado-${STM.m}-${String(x.name).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function stmPay(uid, name) {
+  formModal('Registrar pago', `<p class="helper">${t('Pago hecho a {n}. Queda guardado y no se puede borrar; si te equivocas, registra el mismo monto en negativo.', { n: esc(name) })}</p>
+    <div class="form-group"><label>${t('Monto en USD')}</label><input class="field" id="po-amt" inputmode="decimal" placeholder="0.00"></div>
+    <div class="form-group"><label>${t('Fecha')}</label><input class="field" id="po-date" type="date" value="${new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10)}"></div>
+    <div class="form-group"><label>${t('ID de la transacción de PayPal')}</label><input class="field" id="po-ref" maxlength="80"></div>
+    <div class="form-group"><label>${t('Nota (opcional)')}</label><input class="field" id="po-note" maxlength="200"></div>`, 'Guardar pago', async mm => {
+    const amt = parseFloat(String(mm.querySelector('#po-amt').value).replace(',', '.')); if (!amt) return 'Escribe un monto válido.';
+    const r = await sbApi('/rest/v1/rpc/collab_payout_add', { method: 'POST', body: { p_uid: uid, p_amount: amt, p_date: mm.querySelector('#po-date').value || null, p_ref: mm.querySelector('#po-ref').value, p_note: mm.querySelector('#po-note').value } });
+    if (!r.ok) return rpcMsg(r); toast(t('Pago registrado.')); COLAB_T = 0; colabLoad(); return '';
+  });
+}
+function colabStmt(c) {
+  const x = (STM.d || []).find(y => y.uid === c.uid);
+  const nav = `<div class="stm-nav"><button type="button" class="icon-btn" data-act="stm-prev" aria-label="${esc(t('Mes anterior'))}">‹</button><b>${esc(colabMes(STM.m))}</b><button type="button" class="icon-btn" data-act="stm-next" aria-label="${esc(t('Mes siguiente'))}"${STM.m >= stmNow() ? ' disabled' : ''}>›</button></div>`;
+  if (!x) return `<h3 class="set-group">${t('Estado de cuenta')}</h3>${nav}<p class="helper">${t('Cargando…')}</p>`;
+  const row = (a, b) => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${a}</b></span><span class="colab-n">${b}</span></div>`;
+  const col = Number(x.col_share), cod = Number(x.code_share), paidM = (x.payouts || []).reduce((a, o) => a + Number(o.amount), 0), bal = Number(x.earned_total) - Number(x.paid_total);
+  const sg = l => (l.entry === 'sale' ? '' : '−') + usdF(l.share);
+  return `<h3 class="set-group">${t('Estado de cuenta')}</h3>${nav}
+    <div class="set-list">${row(t('Colecciones'), usdF(col))}${row(t('Códigos de creadora'), usdF(cod))}${row(t('Ganado en el mes'), usdF(col + cod))}${row(t('Pagado en el mes'), usdF(paidM))}${row(t('Pendiente de pago (total)'), usdF(bal))}</div>
+    <p class="helper">${bal >= Number(x.min) ? t('Ya llegó al mínimo para pagar ({m}).', { m: usdF(x.min) }) : t('El pago se hace cuando el saldo llega al mínimo ({m}).', { m: usdF(x.min) })}</p>
+    ${(x.lines || []).length || (x.payouts || []).length ? `<details class="stm-det"><summary>${t('Ver el detalle')}</summary><div class="set-list">${(x.lines || []).map(l => row(`${esc(l.d)} · ${l.type === 'coleccion' ? t('Colección') : t('Código')} · ${esc(l.what)}${l.entry === 'sale' ? '' : ' · ' + t('reembolso')}<br><small>${esc(l.ref)} · ${usdF(l.usd)} − PayPal ${usdF(l.fee)} · ${l.pct}%</small>`, sg(l))).join('')}${(x.payouts || []).map(o => row(`${esc(o.d)} · ${t('Pago')} · ${esc(o.method)}${o.ref ? '<br><small>' + esc(o.ref) + '</small>' : ''}`, '−' + usdF(o.amount))).join('')}</div></details>` : `<p class="helper">${t('No hubo movimientos este mes.')}</p>`}
+    <div class="code-row" style="margin-top:8px"><button type="button" class="button secondary" data-act="stm-csv" data-id="${esc(c.uid)}">${t('Descargar para hoja de cálculo (CSV)')}</button>${isOwner() ? `<button type="button" class="button ghost" data-act="stm-pay" data-id="${esc(c.uid)}" data-n="${esc(x.name)}">${t('Registrar pago')}</button>` : ''}</div>`;
+}
 async function colabLoad() {
   if (COLAB && Date.now() - COLAB_T < 20000) return COLAB; COLAB_T = Date.now();
-  const [r, cd, cl] = await Promise.all([sbApi('/rest/v1/rpc/collab_panel', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_code_stats', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_collection_stats', { method: 'POST', body: {} }).catch(() => ({}))]);
+  const [r, cd, cl, sm0] = await Promise.all([sbApi('/rest/v1/rpc/collab_panel', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_code_stats', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_collection_stats', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_statement', { method: 'POST', body: { p_month: stmMonth() } }).catch(() => ({}))]);
+  if (sm0 && sm0.ok && Array.isArray(sm0.data)) STM.d = sm0.data;
   if (r.ok && r.data && Array.isArray(r.data.collabs)) { COLAB = r.data; COLAB_ERR = ''; const cm = {}; if (cd.ok && Array.isArray(cd.data)) cd.data.forEach(y => { cm[y.uid] = y; }); const lm = {}; if (cl.ok && Array.isArray(cl.data)) cl.data.forEach(y => { lm[y.uid] = y; }); COLAB.collabs.forEach(c => { c.cd = cm[c.uid] || null; c.cl = lm[c.uid] || null; }); } else { COLAB_ERR = rpcMsg(r); COLAB = COLAB || { owner: false, collabs: [] }; }
   if (/^#\/settings\/colab/.test(location.hash)) { KEEP = true; render(); }
   return COLAB;
@@ -8450,7 +8496,7 @@ function colabBody() {
     <button type="button" class="button" data-act="colab-save">${t('Guardar crédito')}</button>
     <h3 class="set-group">${t('Tus artículos')}</h3>
     ${(c.items || []).length ? `<div class="set-list">${c.items.map(i => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${esc(names[i.sku] || i.sku)}</b><small>${esc(i.cat)}${i.active ? '' : ' · ' + t('oculto')}</small></span></div>`).join('')}</div>` : `<p class="helper">${t('Todavía no tienes artículos asignados.')}</p>`}
-    ${colabCols(c)}${colabCode(c)}</section>`;
+    ${colabCols(c)}${colabCode(c)}${colabStmt(c)}</section>`;
   const l = COLAB.collabs || [];
   return (COLAB_ERR ? `<p class="helper">${esc(COLAB_ERR)}</p>` : '') + (l.length ? l.map(card).join('') : `<section class="panel set-sec"><p class="helper">${COLAB.owner ? t('Todavía no hay cuentas colaboradoras. Actívalas desde el menú de moderación de cada cuenta.') : t('No se encontró tu panel.')}</p></section>`);
 }

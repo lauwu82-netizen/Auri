@@ -6394,3 +6394,6 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .col-items{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .col-it{width:64px;height:64px;border-radius:12px;background:hsl(var(--muted));display:flex;align-items:center;justify-content:center;overflow:hidden}
 .col-it img{max-width:100%;max-height:100%;object-fit:contain}
+.stm-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 10px}
+.stm-det{margin:8px 0}.stm-det summary{cursor:pointer;padding:6px 0}
+.stm-det small{color:hsl(var(--muted-foreground))}
