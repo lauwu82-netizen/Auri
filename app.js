@@ -2983,7 +2983,7 @@ const TERMS_BUY = `<ol>
 <li><b>Entrega inmediata.</b> Las gemas y monedas se acreditan en tu cuenta en cuanto PayPal confirma el pago. Al comprar pides que se entreguen de inmediato y aceptas que, cuando la ley de tu país lo permita, una vez entregadas pierdes el derecho a desistir de la compra. La excepción: si no has usado nada de lo que compraste, puedes pedir el reembolso dentro de las 48 horas siguientes a la compra.</li>
 <li><b>Cuentas suspendidas.</b> Si tu cuenta se cierra por incumplir las reglas de Auri, pierdes el saldo de gemas y monedas y no se devuelve.</li>
 <li><b>Disputas.</b> Si abres una disputa o un contracargo en PayPal, podemos retirar lo comprado mientras se resuelve. Te pedimos que nos escribas antes para resolverlo.</li>
-<li><b>Códigos de creadora.</b> Puedes apoyar a una creadora con su código. El código se aplica a tus compras con dinero real y la creadora recibe una parte de lo que pagas, sin costo extra para ti. Por tus primeras 3 compras con código recibes 20 gemas cian de bono en cada una. Desde la cuarta compra el código sigue apoyando a la creadora, pero ya no da gemas de bono. No puedes usar tu propio código. Si una compra se reembolsa, se retira el bono de esa compra y la parte de la creadora. Podemos cambiar o terminar los códigos y el bono; lo que ya recibiste no cambia.</li>
+<li><b>Códigos de creadora.</b> Puedes apoyar a una creadora con su código. El código se aplica a tus compras con dinero real mientras dure la colaboración de esa creadora (después deja de funcionar), y la creadora recibe una parte de lo que pagas, sin costo extra para ti. Por tus primeras 3 compras con código recibes 20 gemas cian de bono en cada una. Desde la cuarta compra el código sigue apoyando a la creadora, pero ya no da gemas de bono. No puedes usar tu propio código. Si una compra se reembolsa, se retira el bono de esa compra y la parte de la creadora. Podemos cambiar o terminar los códigos y el bono; lo que ya recibiste no cambia.</li>
 <li><b>Cambios.</b> Los precios, paquetes y ofertas pueden cambiar. Lo que ya compraste no cambia.</li></ol>`;
 function showBuyTerms() {
   const m = document.createElement('div'); m.className = 'modal';
@@ -7511,6 +7511,9 @@ document.addEventListener('click', e => {
       const r = await sbApi('/rest/v1/rpc/code_support_set', { method: 'POST', body: { p_code: v } }); CODE_BUSY = false;
       if (!r.ok) return toast(rpcMsg(r)); CODE_SUP = r.data && r.data.code ? r.data : null; toast(t('Código aplicado.')); KEEP = true; render(); },
     'code-clear': async () => { const r = await sbApi('/rest/v1/rpc/code_support_set', { method: 'POST', body: { p_code: '' } }); if (!r.ok) return toast(rpcMsg(r)); CODE_SUP = null; KEEP = true; render(); },
+    'colab-dates': async () => { const c = el.closest('.colab-card'); if (!c || !isOwner()) return; el.disabled = true;
+      const r = await sbApi('/rest/v1/rpc/collab_code_dates', { method: 'POST', body: { p_uid: c.dataset.uid, p_starts: c.querySelector('[data-cs]').value || null, p_ends: c.querySelector('[data-ce]').value || null } });
+      el.disabled = false; if (!r.ok) return toast(rpcMsg(r)); toast(t('Fechas guardadas.')); COLAB_T = 0; colabLoad(); },
     'colab-code': async () => { const c = el.closest('.colab-card'); if (!c) return; el.disabled = true;
       const r = await sbApi('/rest/v1/rpc/collab_code_set', { method: 'POST', body: { p_uid: c.dataset.uid, p_code: c.querySelector('[data-cc]').value } });
       el.disabled = false; if (!r.ok) return toast(rpcMsg(r)); toast(t('Código guardado.')); COLAB_T = 0; colabLoad(); },
@@ -8401,7 +8404,7 @@ async function codeLoad() {
 function codeBox() {
   if (!cloud() || isGuest()) return ''; codeLoad();
   return `<div class="panel code-box"><b>${t('Código de creadora')}</b>
-    ${CODE_SUP ? `<p class="helper" style="margin:4px 0 8px">${t('Apoyas a {n} con el código {c}.', { n: esc(CODE_SUP.name || ''), c: esc(CODE_SUP.code) })}</p><button type="button" class="button ghost sm" data-act="code-clear">${t('Quitar código')}</button>`
+    ${CODE_SUP ? `<p class="helper" style="margin:4px 0 8px">${t('Apoyas a {n} con el código {c}.', { n: esc(CODE_SUP.name || ''), c: esc(CODE_SUP.code) })}${CODE_SUP.ends ? ' ' + t('Vale hasta el {d}.', { d: new Date(CODE_SUP.ends + 'T12:00:00').toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long' }) }) : ''}</p><button type="button" class="button ghost sm" data-act="code-clear">${t('Quitar código')}</button>`
     : `<div class="code-row"><input id="code-in" class="field" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="${esc(t('Escribe el código'))}"><button type="button" class="button secondary" data-act="code-apply">${t('Aplicar')}</button></div>`}
     <p class="helper" style="margin:8px 0 0">${t('Con un código apoyas a quien lo creó. En tus primeras 3 compras con código recibes 20 gemas cian de bono en cada una; desde la cuarta el código sigue apoyando a la creadora, pero ya no da gemas de bono.')}</p></div>`;
 }
@@ -8426,12 +8429,15 @@ function colabCols(c) {
     ${(d.months || []).length ? `<div class="set-list">${d.months.map(m => row(esc(colabMes(m.m)), `${fmtN(m.units)} · $${Number(m.share).toFixed(2)}`)).join('')}</div>` : ''}
     <p class="helper">${t('Cada fila: ventas · lo que te corresponde (porcentaje del neto después de la comisión de PayPal). No se muestra quién compró.')}</p>`;
 }
+const colabVig = d => { const f = x => new Date(x + 'T12:00:00').toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' }); return d.starts && d.ends ? t('del {a} al {b}', { a: f(d.starts), b: f(d.ends) }) : d.ends ? t('hasta el {b}', { b: f(d.ends) }) : t('desde el {a}', { a: f(d.starts) }); };
 /** Código de creadora: se elige aquí y se ve cuánta gente lo usa (sin saber quién) */
 function colabCode(c) {
   const d = c.cd || {}, row = (a, b) => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${a}</b></span><span class="colab-n">${b}</span></div>`;
   return `<h3 class="set-group">${t('Código de creadora')}</h3>
     <div class="form-group"><label>${t('Tu código')}</label><div class="code-row"><input class="field" data-cc maxlength="20" autocapitalize="characters" value="${esc(d.code || '')}" placeholder="${esc(t('Letras y números, sin espacios'))}"><button type="button" class="button secondary" data-act="colab-code">${t('Guardar código')}</button></div></div>
-    ${d.code ? `<p class="helper">${t('{n} cuentas apoyan tu código · {o} compras · ${u} en total', { n: fmtN(d.supporters || 0), o: fmtN(d.orders || 0), u: Number(d.usd || 0).toFixed(2) })}</p>
+    ${d.code ? `<p class="helper">${d.starts || d.ends ? t('Tu código vale {a}.', { a: colabVig(d) }) : t('Tu código todavía no tiene fechas: funciona siempre.')}</p>
+    ${isOwner() ? `<div class="form-group"><label>${t('Vigencia del código (solo la dueña)')}</label><div class="code-row"><input type="date" class="field" data-cs value="${esc(d.starts || '')}" aria-label="${esc(t('Desde'))}"><input type="date" class="field" data-ce value="${esc(d.ends || '')}" aria-label="${esc(t('Hasta'))}"><button type="button" class="button secondary" data-act="colab-dates">${t('Guardar fechas')}</button></div></div>` : ''}
+    <p class="helper">${t('{n} cuentas apoyan tu código · {o} compras · ${u} en total', { n: fmtN(d.supporters || 0), o: fmtN(d.orders || 0), u: Number(d.usd || 0).toFixed(2) })}</p>
     ${(d.months || []).length ? `<div class="set-list">${d.months.map(m => row(esc(colabMes(m.m)), `${fmtN(m.orders)} · $${Number(m.usd).toFixed(2)}`)).join('')}</div><p class="helper">${t('Cada fila: compras · dólares pagados. No se muestra quién compró.')}</p>` : ''}` : `<p class="helper">${t('Elige un código para que la gente te apoye al comprar.')}</p>`}`;
 }
 function colabBody() {
