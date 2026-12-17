@@ -7860,6 +7860,7 @@ document.addEventListener('click', e => {
     'sprite-gacha': () => spriteGacha(),
     'buy-ok': () => { LS.set(uk('buyok'), el.checked ? new Date().toISOString() : null); KEEP = true; render(); },
     'shop-buy': () => { if (!buyOk()) { toast(t('Marca que eres mayor de 18 años y aceptas los términos de compra.')); const c = document.querySelector('.buy-ok'); if (c) c.scrollIntoView({ block: 'center' }); return; } if (!passOn()) { toast(t('Los pagos todavía no están activos. Pronto podrás comprar aquí.')); return; } const [pk, us] = String(el.dataset.id || '').split(':'); if (pk === 'vip') payModal('vip', 0, us); else payModal(pk === 'monedas' ? 'monedas' : 'gemas', +us); },
+    'col-buy': () => { if (!buyOk()) { toast(t('Marca que eres mayor de 18 años y aceptas los términos de compra.')); const c = document.querySelector('.buy-ok'); if (c) c.scrollIntoView({ block: 'center' }); return; } if (!passOn()) { toast(t('Los pagos todavía no están activos. Pronto podrás comprar aquí.')); return; } payModal('coleccion', 0, id); },
     'dr-claim': () => drClaim(id === 'prem'),
     'ms-track': () => { MS.track = id === 'writer' ? 'writer' : 'reader'; KEEP = true; render(); },
     'amb-lock': () => toast('Este ambiente estará disponible pronto con el pase.'),
@@ -8121,6 +8122,7 @@ function shopView(tab, sub, ext) {
   if (!passOn()) return `<main class="page">${empty('Aquí pronto habrá algo nuevo', 'La tienda y los pases todavía no están abiertos.')}</main>`;
   if (tab === 'comprar') return buyView(sub);
   if (tab === 'vip') return vipView();
+  if (tab === 'colecciones') return colView();
   if (tab === 'cosmeticos') return catView(sub);
   if (tab === 'lyes') return rwView(sub, ext);
   tab = ['tienda', 'pases', 'misiones'].includes(tab) ? tab : 'misiones'; msAll();
@@ -8181,8 +8183,30 @@ function shopTab() {
   <div class="section-head sh-sec"><div><h2>${t('Ofertas')}</h2>${offers.length ? `<p class="helper">${shOfferLeft()}</p>` : ''}</div></div>
   ${offers.length ? `<div class="sh-car">${offers.map(shOfferCard).join('')}</div>` : `<div class="panel sh-empty"><span class="sh-ti">${shSvg('tag')}</span><span>${t('Aún no hay ofertas hoy.')}</span></div>`}
   <a class="rw-hero" href="#/shop/lyes/lectura"><span class="rw-ht"><b>${t('Lectura y escritura')}</b><small>${t('Todo lo que cambia cómo lees y cómo escribes en un solo lugar')}</small></span><span class="rw-hart" aria-hidden="true"><span class="mk-art a-bg">${RW_ART.bg}</span><span class="mk-art a-fb">${RW_ART.fb}</span></span></a>
+  <a class="panel col-link" href="#/shop/colecciones" data-dir="next"><span class="set-txt"><b>${t('Colaboraciones')}</b><small>${t('Colecciones de creadores de novelas visuales, por tiempo limitado')}</small></span>${CHEV}</a>
   <div class="section-head sh-sec"><div><h2>${t('Cosméticos')}</h2></div></div>
   <div class="sh-cats">${SHOP_CATS.map(([k, n]) => `<a class="sh-cc${k === 'sprites' ? ' wide' : ''}" href="#/shop/cosmeticos/${k}"><span class="sh-art" aria-hidden="true">${shArt(k)}</span><span class="sh-ct"><b>${t(n)}</b><small>${k === 'sprites' ? t('Al azar · 100 AuriCoins') : t('{n} cosméticos', { n: all.filter(x => x.cat === k).length })}</small></span></a>`).join('')}</div>`;
+}
+/* ---- Colaboraciones: colecciones de creadores de novelas visuales, compra directa con dinero real ---- */
+let COLS = null, COLS_T = 0;
+function colsLoad(force) {
+  if (!cloud() || isGuest() || (!force && COLS && Date.now() - COLS_T < 30000)) return; COLS_T = Date.now();
+  sbApi('/rest/v1/rpc/collections_list', { method: 'POST', body: {} }).then(r => { COLS = r.ok && Array.isArray(r.data) ? r.data : (COLS || []); if (/^#\/shop\/colecciones/.test(location.hash)) { KEEP = true; render(); } }).catch(() => { COLS = COLS || []; });
+}
+function colView() {
+  colsLoad();
+  const card = c => {
+    const ends = new Date(c.ends + 'T12:00:00'), left = Math.max(0, Math.ceil((new Date(c.ends + 'T23:59:59-04:00') - Date.now()) / 864e5));
+    const by = c.creator_link && /^https:\/\//.test(c.creator_link) ? `<a href="${esc(c.creator_link)}" target="_blank" rel="noopener noreferrer">${esc(c.creator_name)}</a>` : esc(c.creator_name || '');
+    return `<section class="panel col-card"><h2>${esc(c.title)}</h2><p class="helper">${t('Hecho por')} ${by}</p>
+      <div class="col-items">${(c.grants || []).map(k => `<span class="col-it">${cosOne(k) || ''}</span>`).join('')}</div>
+      <p class="helper">${t('{n} cosméticos · se vende hasta el {d} ({l} días)', { n: (c.grants || []).length, d: ends.toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long' }), l: left })}</p>
+      ${c.owned ? `<p class="sh-note">${t('Ya la tienes.')}</p>` : `<button type="button" class="button" data-act="col-buy" data-id="${esc(c.id)}">${t('Comprar')} · $${Number(c.usd).toFixed(2)}</button>`}</section>`;
+  };
+  return `<main class="page shop buy"><a class="back" href="#/shop/tienda">‹ ${t('Volver')}</a>
+  <div class="section-head shop-head"><div><h1>${t('Colaboraciones')}</h1><p>${t('Pagas una vez y recibes todos los cosméticos de la colección. Se compran con dinero real, no con AuriCoins. Lo que compras es tuyo para siempre.')}</p></div></div>
+  ${COLS === null ? `<p class="helper">${t('Cargando…')}</p>` : COLS.length ? COLS.map(card).join('') : `<div class="panel sh-empty"><span>${t('Ahora mismo no hay colecciones a la venta.')}</span></div>`}
+  <label class="check-line buy-ok"><input type="checkbox" data-act="buy-ok" ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>.</span></label></main>`;
 }
 const buyOk = () => !!LS.get(uk('buyok'), null);          // aceptación de los términos de compra (fecha en que la marcó)
 /* ---- Pagos con PayPal (por ahora solo Owner y cuentas de prueba). El precio y las gemas los decide el servidor (paypal-pay). ---- */
@@ -8198,36 +8222,37 @@ function ppSdk() {
 /* ventanita de «compra hecha»: aparece suave de pequeña a grande, sin movimiento brusco */
 function buyDone(kind, txt, who) {
   const m = document.createElement('div'); m.className = 'modal buy-done';
-  m.innerHTML = `<div class="modal-box bd-box" role="dialog" aria-modal="true"><div class="bd-ico" aria-hidden="true">${kind === 'monedas' ? '🪙' : kind === 'vip' ? '👑' : kind === 'pase' ? '🎟️' : kind === 'regalo' ? '🎁' : '💎'}</div><h2>${t('¡Compra hecha!')}</h2>
-  <p class="bd-big">${esc(txt)}</p><p>${kind === 'regalo' ? t('Tu regalo para @{u} ya va en camino. Recibiste {n} gemas moradas de regalo.', { u: esc(who || ''), n: GIFT_BONUS }) : kind === 'pase' ? t('Tu pase ya está activo. Ya puedes reclamar los premios de la columna Pase.') : kind === 'monedas' ? t('Las monedas ya son tuyas.') : kind === 'vip' ? t('Tu VIP ya está activo.') : t('Las gemas ya son tuyas.')}</p>
+  m.innerHTML = `<div class="modal-box bd-box" role="dialog" aria-modal="true"><div class="bd-ico" aria-hidden="true">${kind === 'monedas' ? '🪙' : kind === 'vip' ? '👑' : kind === 'pase' ? '🎟️' : kind === 'coleccion' ? '🎨' : kind === 'regalo' ? '🎁' : '💎'}</div><h2>${t('¡Compra hecha!')}</h2>
+  <p class="bd-big">${esc(txt)}</p><p>${kind === 'regalo' ? t('Tu regalo para @{u} ya va en camino. Recibiste {n} gemas moradas de regalo.', { u: esc(who || ''), n: GIFT_BONUS }) : kind === 'pase' ? t('Tu pase ya está activo. Ya puedes reclamar los premios de la columna Pase.') : kind === 'coleccion' ? t('Tu colección ya está desbloqueada. Encuentra los adornos nuevos para tu foto en tu perfil.') : kind === 'monedas' ? t('Las monedas ya son tuyas.') : kind === 'vip' ? t('Tu VIP ya está activo.') : t('Las gemas ya son tuyas.')}</p>
   ${kind === 'vip' ? `<p class="helper">${t('Ya puedes usar los estilos de tu nombre: 8-bit, cursiva, letras bonitas, elegante y redondita. Duran mientras tengas VIP.')}</p>` : ''}<button type="button" class="button" data-x>${t('Listo')}</button></div>`;
   const close = () => m.remove(); m.querySelector('[data-x]').onclick = close; m.onclick = ev => { if (ev.target === m) close(); };
   document.body.appendChild(m);
 }
 function payModal(kind, usd, plan) {
   if (kind === 'pase') usd = PASS_USD;
-  const vp = kind === 'vip' ? VIP_PLANS.find(x => x.id === plan) : null, p = SHOP_PACKS.find(x => x.usd === usd); if (kind === 'pase' ? false : kind === 'vip' ? !vp : !p) return;
-  if (vp) usd = vp.usd;
-  const n = vp || kind === 'pase' ? 0 : kind === 'gemas' ? p.g + p.gx : p.c + p.cx, txt = kind === 'pase' ? t(plan === 'writer' ? 'Pase de escritor' : 'Pase de lector') : vp ? t(vp.name) : kind === 'gemas' ? t('{n} gemas', { n: fmtN(n) }) : t('{n} AuriCoins', { n: fmtN(n) });
+  const co = kind === 'coleccion' ? (COLS || []).find(x => x.id === plan) : null; if (kind === 'coleccion' && !co) return;
+  const vp = kind === 'vip' ? VIP_PLANS.find(x => x.id === plan) : null, p = SHOP_PACKS.find(x => x.usd === usd); if (kind === 'pase' || co ? false : kind === 'vip' ? !vp : !p) return;
+  if (vp) usd = vp.usd; if (co) usd = Number(co.usd);
+  const n = vp || kind === 'pase' || co ? 0 : kind === 'gemas' ? p.g + p.gx : p.c + p.cx, txt = co ? co.title : kind === 'pase' ? t(plan === 'writer' ? 'Pase de escritor' : 'Pase de lector') : vp ? t(vp.name) : kind === 'gemas' ? t('{n} gemas', { n: fmtN(n) }) : t('{n} AuriCoins', { n: fmtN(n) });
   const m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-x aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Pagar con PayPal')}</h2>
   <p>${esc(txt)} · <b>$${usd} USD</b></p>
-  <div class="pm-who" role="radiogroup" aria-label="${esc(t('¿Para quién es?'))}"><button type="button" class="pill on" role="radio" aria-checked="true" data-who="me">${t('Para mí')}</button><button type="button" class="pill" role="radio" aria-checked="false" data-who="other">${t('Para otro usuario')}</button></div>
-  <div class="pm-gift" data-gift hidden><input class="field" id="pm-user" autocapitalize="none" spellcheck="false" maxlength="21" placeholder="@usuario" aria-label="${esc(t('Nombre de usuario'))}"><p class="helper">${t('Recibes {n} gemas moradas por regalar. La otra persona lo reclama en Recompensas.', { n: GIFT_BONUS })}</p></div>
+  ${co ? '' : `<div class="pm-who" role="radiogroup" aria-label="${esc(t('¿Para quién es?'))}"><button type="button" class="pill on" role="radio" aria-checked="true" data-who="me">${t('Para mí')}</button><button type="button" class="pill" role="radio" aria-checked="false" data-who="other">${t('Para otro usuario')}</button></div>
+  <div class="pm-gift" data-gift hidden><input class="field" id="pm-user" autocapitalize="none" spellcheck="false" maxlength="21" placeholder="@usuario" aria-label="${esc(t('Nombre de usuario'))}"><p class="helper">${t('Recibes {n} gemas moradas por regalar. La otra persona lo reclama en Recompensas.', { n: GIFT_BONUS })}</p></div>`}
   <p class="helper" data-st>${t('Cargando PayPal…')}</p><div data-pp style="min-height:60px;margin-top:10px"></div><p class="helper">${t('El pago lo procesa PayPal. Auri no ve ni guarda los datos de tu tarjeta.')}</p></div>`;
   const close = () => m.remove(); m.querySelector('[data-x]').onclick = close; m.onclick = ev => { if (ev.target === m) close(); };
   let GFT = '', GMSG = '';
-  m.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { const o = b.dataset.who === 'other'; m.querySelectorAll('[data-who]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); m.querySelector('[data-gift]').hidden = !o; if (o) m.querySelector('#pm-user').focus(); });
+  (m.querySelectorAll('[data-who]') || []).forEach(b => b.onclick = () => { const o = b.dataset.who === 'other'; m.querySelectorAll('[data-who]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); m.querySelector('[data-gift]').hidden = !o; if (o) m.querySelector('#pm-user').focus(); });
   document.body.appendChild(m); const st = m.querySelector('[data-st]');
   ppSdk().then(() => {
     st.textContent = '';
     window.paypal.Buttons({ style: { layout: 'vertical', shape: 'rect', label: 'pay' },
-      createOrder: async () => { GMSG = ''; const other = !m.querySelector('[data-gift]').hidden; GFT = other ? m.querySelector('#pm-user').value.trim().replace(/^@/, '') : ''; if (other && !GFT) { GMSG = t('Escribe el nombre de usuario de quien recibirá el regalo.'); throw new Error('gift'); }
-        const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'create', kind, usd, plan, consent: true, gift_to: GFT || undefined } }); if (!r.ok && r.data && r.data.error === 'gift_user') { GMSG = (r.data.detail && String(r.data.detail)) || t('No se encontró a esa persona.'); throw new Error('gift'); } if (!r.ok || !r.data || !r.data.id) { PP_ERR = 'crear orden: ' + (r.status || '') + ' ' + ((r.data && ((r.data.error || r.data.message || r.data.msg) + (r.data.detail ? ' · ' + r.data.detail : ''))) || (r.net ? 'sin conexión' : '')); throw new Error('create'); } return r.data.id; },
+      createOrder: async () => { GMSG = ''; const gb = m.querySelector('[data-gift]'), other = !!gb && !gb.hidden; GFT = other ? m.querySelector('#pm-user').value.trim().replace(/^@/, '') : ''; if (other && !GFT) { GMSG = t('Escribe el nombre de usuario de quien recibirá el regalo.'); throw new Error('gift'); }
+        const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'create', kind, usd, plan, collection: co ? co.id : undefined, consent: true, gift_to: GFT || undefined } }); if (!r.ok && r.data && r.data.error === 'gift_user') { GMSG = (r.data.detail && String(r.data.detail)) || t('No se encontró a esa persona.'); throw new Error('gift'); } if (!r.ok || !r.data || !r.data.id) { PP_ERR = 'crear orden: ' + (r.status || '') + ' ' + ((r.data && ((r.data.error || r.data.message || r.data.msg) + (r.data.detail ? ' · ' + r.data.detail : ''))) || (r.net ? 'sin conexión' : '')); throw new Error('create'); } return r.data.id; },
       onApprove: async d => {
         st.textContent = t('Confirmando tu pago…');
         const r = await sbApi('/functions/v1/paypal-pay', { method: 'POST', body: { action: 'capture', order_id: d.orderID } });
-        if (r.ok && r.data && r.data.ok) { close(); try { await passRefresh(); } catch (e) { /* se actualiza luego */ } walletLoad(); if (GFT) buyDone('regalo', txt, GFT); else if (kind === 'vip' && !(getUsers()[S.user] || {}).nameColor) openNameColor(true); else buyDone(kind, txt); KEEP = true; render(); }
+        if (r.ok && r.data && r.data.ok) { close(); try { await passRefresh(); } catch (e) { /* se actualiza luego */ } walletLoad(); if (co) { colsLoad(true); buyDone('coleccion', txt); } else if (GFT) buyDone('regalo', txt, GFT); else if (kind === 'vip' && !(getUsers()[S.user] || {}).nameColor) openNameColor(true); else buyDone(kind, txt); KEEP = true; render(); }
         else st.textContent = t('No se pudo confirmar el pago. Si PayPal te cobró, escríbenos con «Pedir un reembolso» y lo revisamos.') + ' [' + (r.status || '') + ' ' + ((r.data && (r.data.error || r.data.message)) || '') + ']';
       },
       onCancel: () => { st.textContent = t('Pago cancelado. No se cobró nada.'); },
@@ -8383,14 +8408,24 @@ function codeBox() {
 let COLAB = null, COLAB_T = 0, COLAB_ERR = '';
 async function colabLoad() {
   if (COLAB && Date.now() - COLAB_T < 20000) return COLAB; COLAB_T = Date.now();
-  const [r, cd] = await Promise.all([sbApi('/rest/v1/rpc/collab_panel', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_code_stats', { method: 'POST', body: {} }).catch(() => ({}))]);
-  if (r.ok && r.data && Array.isArray(r.data.collabs)) { COLAB = r.data; COLAB_ERR = ''; const cm = {}; if (cd.ok && Array.isArray(cd.data)) cd.data.forEach(y => { cm[y.uid] = y; }); COLAB.collabs.forEach(c => { c.cd = cm[c.uid] || null; }); } else { COLAB_ERR = rpcMsg(r); COLAB = COLAB || { owner: false, collabs: [] }; }
+  const [r, cd, cl] = await Promise.all([sbApi('/rest/v1/rpc/collab_panel', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_code_stats', { method: 'POST', body: {} }).catch(() => ({})), sbApi('/rest/v1/rpc/collab_collection_stats', { method: 'POST', body: {} }).catch(() => ({}))]);
+  if (r.ok && r.data && Array.isArray(r.data.collabs)) { COLAB = r.data; COLAB_ERR = ''; const cm = {}; if (cd.ok && Array.isArray(cd.data)) cd.data.forEach(y => { cm[y.uid] = y; }); const lm = {}; if (cl.ok && Array.isArray(cl.data)) cl.data.forEach(y => { lm[y.uid] = y; }); COLAB.collabs.forEach(c => { c.cd = cm[c.uid] || null; c.cl = lm[c.uid] || null; }); } else { COLAB_ERR = rpcMsg(r); COLAB = COLAB || { owner: false, collabs: [] }; }
   if (/^#\/settings\/colab/.test(location.hash)) { KEEP = true; render(); }
   return COLAB;
 }
 const colabOn = () => cloud() && !isGuest() && (isOwner() || isCollab());
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const colabMes = m => { const [y, mo] = String(m).split('-'); return `${t(MES[(+mo || 1) - 1])} ${y}`; };
+/** Colecciones de colaboración: ventas y lo que le corresponde a la creadora (sin saber quién compró) */
+function colabCols(c) {
+  const d = c.cl, row = (a, b) => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${a}</b></span><span class="colab-n">${b}</span></div>`;
+  if (!d || !(d.cols || []).length) return `<h3 class="set-group">${t('Colecciones')}</h3><p class="helper">${t('Todavía no tienes colecciones. Se configuran con la dueña de Auri.')}</p>`;
+  return `<h3 class="set-group">${t('Colecciones')}</h3>
+    <p class="helper">${t('{n} ventas · te corresponden ${s}', { n: fmtN(d.units || 0), s: Number(d.share || 0).toFixed(2) })}</p>
+    <div class="set-list">${d.cols.map(x => row(esc(x.title), `${fmtN(x.units || 0)} · $${Number(x.usd).toFixed(2)} · ${x.pct}%`)).join('')}</div>
+    ${(d.months || []).length ? `<div class="set-list">${d.months.map(m => row(esc(colabMes(m.m)), `${fmtN(m.units)} · $${Number(m.share).toFixed(2)}`)).join('')}</div>` : ''}
+    <p class="helper">${t('Cada fila: ventas · lo que te corresponde (porcentaje del neto después de la comisión de PayPal). No se muestra quién compró.')}</p>`;
+}
 /** Código de creadora: se elige aquí y se ve cuánta gente lo usa (sin saber quién) */
 function colabCode(c) {
   const d = c.cd || {}, row = (a, b) => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${a}</b></span><span class="colab-n">${b}</span></div>`;
@@ -8409,7 +8444,7 @@ function colabBody() {
     <button type="button" class="button" data-act="colab-save">${t('Guardar crédito')}</button>
     <h3 class="set-group">${t('Tus artículos')}</h3>
     ${(c.items || []).length ? `<div class="set-list">${c.items.map(i => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${esc(names[i.sku] || i.sku)}</b><small>${esc(i.cat)}${i.active ? '' : ' · ' + t('oculto')}</small></span></div>`).join('')}</div>` : `<p class="helper">${t('Todavía no tienes artículos asignados.')}</p>`}
-    ${colabCode(c)}</section>`;
+    ${colabCols(c)}${colabCode(c)}</section>`;
   const l = COLAB.collabs || [];
   return (COLAB_ERR ? `<p class="helper">${esc(COLAB_ERR)}</p>` : '') + (l.length ? l.map(card).join('') : `<section class="panel set-sec"><p class="helper">${COLAB.owner ? t('Todavía no hay cuentas colaboradoras. Actívalas desde el menú de moderación de cada cuenta.') : t('No se encontró tu panel.')}</p></section>`);
 }

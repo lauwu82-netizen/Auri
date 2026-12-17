@@ -82,6 +82,26 @@ async function run(req: Request, env: Env): Promise<Response> {
     return json({ id: oj.id });
   }
 
+  if (body.action === 'create' && body.kind === 'coleccion') {
+    if (body.consent !== true) return json({ error: 'consent' }, 400);
+    if (body.gift_to) return json({ error: 'gift_user', detail: 'Las colecciones de colaboración todavía no se pueden regalar.' }, 400);
+    const cid = String(body.collection || '');
+    const day = new Date(Date.now() - 4 * 3600 * 1000).toISOString().slice(0, 10);   // fecha en Caracas (UTC-4)
+    const cq = await fetch(`${URL_}/rest/v1/collab_collections?id=eq.${encodeURIComponent(cid)}&active=eq.true&starts=lte.${day}&ends=gte.${day}&select=id,title,usd,grants`, { headers: H });
+    const col = cq.ok ? ((await cq.json())[0] || null) : null; if (!col) return json({ error: 'collection' }, 404);
+    const have: string[] = prof.items || [];
+    if ((col.grants as string[]).every(k => have.includes(k))) return json({ error: 'owned' }, 409);
+    const usdC = Number(col.usd);
+    const tk = await token(env, base); if (!tk) return json({ error: 'paypal', detail: LAST }, 502);
+    const o = await fetch(base + '/v2/checkout/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ amount: { currency_code: 'USD', value: usdC.toFixed(2) }, description: `Auri: Colección ${col.title}`.slice(0, 120) }] }) });
+    if (!o.ok) { const tx = await o.text(); console.error('paypal create', o.status, tx); return json({ error: 'paypal', detail: `orden ${o.status}` }, 502); }
+    const oj = await o.json();
+    const ins = await fetch(URL_ + '/rest/v1/payments', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ order_id: oj.id, uid: user.id, kind: 'coleccion', usd: usdC, amount: 1, item: col.id, consent_at: new Date().toISOString() }) });
+    if (!ins.ok) { console.error('payments insert', ins.status, await ins.text()); return json({ error: 'db' }, 500); }
+    return json({ id: oj.id });
+  }
+
   if (body.action === 'create') {
     const isVip = body.kind === 'vip', plan = isVip ? VIP[String(body.plan || '')] : null;
     const kind = isVip ? 'vip' : body.kind === 'monedas' ? 'monedas' : body.kind === 'gemas' ? 'gemas' : '', usd = isVip && plan ? plan.usd : Number(body.usd), pack = isVip ? null : PACKS[usd];
@@ -115,7 +135,7 @@ async function run(req: Request, env: Env): Promise<Response> {
       console.error('paypal capture', c.status, JSON.stringify(cj).slice(0, 400));
       return json({ error: 'not_completed' }, 402);
     }
-    if (cap && cap.id) await fetch(`${URL_}/rest/v1/payments?order_id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ capture_id: String(cap.id) }) });   // para poder reembolsar luego
+    if (cap && cap.id) await fetch(`${URL_}/rest/v1/payments?order_id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ capture_id: String(cap.id), fee: Number((cap.seller_receivable_breakdown && cap.seller_receivable_breakdown.paypal_fee && cap.seller_receivable_breakdown.paypal_fee.value) || 0) }) });   // para poder reembolsar luego
     const r = await fetch(`${URL_}/rest/v1/rpc/pay_credit`, { method: 'POST', headers: H, body: JSON.stringify({ p_order: id }) });
     const rj = r.ok ? await r.json().catch(() => null) : null;
     if (!rj || !rj.ok) { console.error('pay_credit', r.status, JSON.stringify(rj)); return json({ error: 'credit' }, 500); }
