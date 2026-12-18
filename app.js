@@ -6127,7 +6127,7 @@ function profileHero(e, own, acts = '', corner = '', tagExtra = '') {
 </div>
     </div>
   <div class="pf-stats-row">${stat(followers(e).length, t('Seguidores'), 'pf-list', 'followers')}${stat(following(e).length, t('Seguidos'), 'pf-list', 'following')}${stat(pubs.length, t('Libros publicados'), 'pf-works')}${stat(likesReceived(e), t('Likes'))}</div>
-  ${bioBlock(e, u, own)}${badgesBlock(e)}
+  ${bioBlock(e, u, own)}${linksBlock(e, own)}${badgesBlock(e)}
   <div class="pf-tab" id="pf-works"><span>${ICON.books} ${t('Libros publicados')}</span></div></section>`;
 }
 /** Lista de seguidores o de seguidos (al tocar la cifra) */
@@ -6326,6 +6326,56 @@ function badgeModal(keys, one) {
   m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-no]')) m.remove(); });
   document.body.appendChild(m);
 }
+/* --- Enlaces de perfil: compartir el perfil y hasta 5 enlaces de redes (solo mayores de edad y colaboradores) --- */
+const LNK = {};                                                  // uuid → lista de enlaces (null = cargando)
+const uidOf = e => (getUsers()[e] || {}).uid || '';
+const canLinks = e => cloud() && !!uidOf(e) && (ageGroup(e) === 'adult' || isCollab(e));
+const profileURL = e => location.origin + location.pathname + '#/user/' + encodeURIComponent(remoteKey(uidOf(e)));
+async function linksLoad(e) {
+  const u = uidOf(e); if (!u || !cloud() || !sbSes() || LNK[u] !== undefined || !canLinks(e) || !canLinks(S.user)) return; LNK[u] = null;
+  const r = await sbApi('/rest/v1/rpc/profile_links_get', { method: 'POST', body: { p_uid: u } });
+  LNK[u] = r.ok && Array.isArray(r.data) ? r.data : [];
+  if (LNK[u].length && (location.hash === '#/profile' || location.hash === '#/user/' + encodeURIComponent(e))) { KEEP = true; render(); }
+}
+const linksBlock = (e, own) => {
+  if (!canLinks(e) || isGuest() || !S.user) return '';
+  if (!own && !canLinks(S.user)) return '';
+  linksLoad(e); const l = LNK[uidOf(e)] || [];
+  const chips = l.map((x, i) => `<button type="button" class="pf-lk" data-act="ext-link" data-id="${esc(uidOf(e))}" data-i="${i}">${esc(x.n)}</button>`).join('');
+  return `<section class="pf-links" aria-label="${esc(t('Enlaces'))}">${chips}<button type="button" class="pf-lk pf-lk-sh" data-act="prof-share" data-id="${esc(e)}">${SH_ICO.replace('width="22" height="22"', 'width="15" height="15"')}<span>${t('Compartir perfil')}</span></button></section>`;
+};
+function openExtLink(uid, i) {
+  const x = (LNK[uid] || [])[i]; if (!x) return;
+  const m = document.createElement('div'); m.className = 'modal sheet';
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><h2>${t('Vas a salir de Auri')}</h2><p class="helper">${t('Este enlace lo puso la persona y Auri no lo controla. Abre solo enlaces en los que confíes y no compartas datos privados.')}</p><p class="lk-url">${esc(x.u)}</p>
+  <div class="row-btns"><a class="button" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer nofollow ugc" data-go>${t('Abrir enlace')}</a><button type="button" class="button ghost" data-no>${t('Cancelar')}</button></div></div>`;
+  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-no]') || ev.target.closest('[data-go]')) m.remove(); });
+  document.body.appendChild(m);
+}
+function openShareProfile(e) {
+  const url = profileURL(e), m = document.createElement('div'); m.className = 'modal sheet';
+  m.innerHTML = `<div class="modal-box sh-box" role="dialog" aria-modal="true" aria-label="${esc(t('Compartir perfil'))}"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Compartir perfil')}</h2>
+  <div class="sh-book">${framedAvatar(e, 'sm')}<span><b>${esc(uName(e))}</b>${(getUsers()[e] || {}).username ? `<small>@${esc(getUsers()[e].username)}</small>` : ''}</span></div>
+  <p class="lk-url">${esc(url)}</p>
+  <div class="sh-opts">${navigator.share ? `<button type="button" class="sh-opt" data-o="native"><span class="sh-ic">${SH_ICO}</span><span><b>${t('Compartir con otras apps')}</b><small>${t('WhatsApp, mensajes, redes…')}</small></span></button>` : ''}<button type="button" class="sh-opt" data-o="copy"><span class="sh-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg></span><span><b>${t('Copiar enlace')}</b><small>${t('Para pegarlo en créditos, redes o donde quieras')}</small></span></button></div></div>`;
+  m.addEventListener('click', async ev => {
+    if (ev.target === m || ev.target.closest('[data-no]')) return m.remove();
+    const b = ev.target.closest('[data-o]'); if (!b) return;
+    if (b.dataset.o === 'native') { try { await navigator.share({ title: uName(e), text: t('Mira el perfil de {x} en Auri', { x: uName(e) }), url }); } catch (er) { /* se canceló */ } return; }
+    const ok = await copyText(url); toast(t(ok ? 'Enlace copiado' : 'No se pudo copiar el enlace'));
+  });
+  document.body.appendChild(m);
+}
+function openLinksEdit() {
+  const cur = (LNK[uidOf(S.user)] || []).slice(0, 5), rows = Array.from({ length: 5 }, (_, i) => cur[i] || { n: '', u: '' });
+  formModal('Mis enlaces', `<p class="helper">${t('Hasta 5 enlaces (tu juego, tus redes, tu tienda…). Solo los ven otras personas mayores de edad. Deben empezar con https://')}</p>${rows.map((x, i) => `<div class="lk-row"><input class="field" data-ln="${i}" maxlength="24" placeholder="${esc(t('Nombre (ej. Mi juego)'))}" value="${esc(x.n)}"><input class="field" data-lu="${i}" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="https://" value="${esc(x.u)}"></div>`).join('')}`, 'Guardar',
+    async m => {
+      const v = []; for (let i = 0; i < 5; i++) { const n = m.querySelector(`[data-ln="${i}"]`).value.trim(), u = m.querySelector(`[data-lu="${i}"]`).value.trim(); if (!n && !u) continue; if (!n || !u) return t('Cada enlace necesita un nombre y una dirección.'); if (!/^https:\/\/[^\s]+\.[^\s]+$/i.test(u)) return t('Cada enlace debe empezar con https:// y ser una dirección válida.'); v.push({ n, u }); }
+      const r = await sbApi('/rest/v1/rpc/profile_links_set', { method: 'POST', body: { p_links: v } });
+      if (!r.ok) return String((r.data && r.data.message) || t('No se pudo guardar. Inténtalo de nuevo.'));
+      LNK[uidOf(S.user)] = v; toast(t('Enlaces guardados')); KEEP = true; render(); return '';
+    });
+}
 const bioBlock = (e, u, own) => {                         // biografía: bloque suave bajo las cifras, con "Ver más" si es larga
   const b = String(u.bio || '').trim();
   if (!b) return own ? `<a class="pf-bio-add" href="#/profile/edit" data-dir="next">${t('Añadir una biografía')}</a>` : '';
@@ -6369,6 +6419,7 @@ function editProfileView() {
     <div class="ep-card"><label for="pf-un"><span class="ep-ico">${EPI.user}</span>${t('Nombre de usuario')}</label><input id="pf-un" class="ep-input" maxlength="20" autocapitalize="none" spellcheck="false" value="${esc(u.username || '')}" placeholder="${esc(t('ejemplo: luna_23'))}"></div>
     <div class="ep-card"><label for="pf-bio"><span class="ep-ico">${EPI.feather}</span>${t('Biografía')}<small id="pf-cnt">${bio.length}/500</small></label><textarea id="pf-bio" class="ep-input" maxlength="500" rows="5" placeholder="${esc(t('Cuéntales algo sobre ti…'))}">${esc(bio)}</textarea></div>
     ${look}
+    ${canLinks(S.user) ? `<button type="button" class="ep-row" data-act="links-edit"><span><b>${t('Enlaces')}</b><small>${(LNK[uidOf(S.user)] || []).length ? tn((LNK[uidOf(S.user)] || []).length, '{n} enlace', '{n} enlaces') : t('Tu juego, tus redes…')}</small></span><i aria-hidden="true">›</i></button>` : ''}
     <button type="button" class="ep-row" data-act="mbti"><span><b>MBTI</b><small>${mbtiOf(S.user) ? `${mbtiOf(S.user)} · ${t(mbtiGroup(mbtiOf(S.user))[1])}` : t('Elige tu tipo de personalidad')}</small></span><i aria-hidden="true">›</i></button>
     <h3 class="ep-h">${EPI.frame}<span>${t('Insignias y adornos')}</span></h3>
     <button type="button" class="ep-row" data-act="frames"><span><b>${t('Marcos')}</b><small>${frameLine}</small></span><i aria-hidden="true">›</i></button>
@@ -6619,9 +6670,11 @@ function openLook() {
 }
 let PFF = null;                                        // perfil con el menú «Dejar de seguir» abierto
 let PFM = null;                                        // perfil con el menú «⋯» abierto
+const USEEK = {};
 function userView(e) {
   const u = getUsers()[e]; sbPres(e);
-  if (!u) return `<main class="page">${empty('Perfil no encontrado', 'Esta persona no existe en este dispositivo.', '<a class="button" href="#/">' + t('Volver') + '</a>')}</main>`;
+  if (!u && cloud() && sbSes() && /^u-[0-9a-f-]{36}@cloud\.auri$/i.test(e) && !USEEK[e]) { USEEK[e] = 1; sbKnow([e.slice(2, -11)]).then(() => { if (location.hash === '#/user/' + encodeURIComponent(e)) { KEEP = true; render(); } }); return `<main class="page">${empty('Cargando perfil…', '', '')}</main>`; }
+    if (!u) return `<main class="page">${empty('Perfil no encontrado', 'Esta persona no existe en este dispositivo.', '<a class="button" href="#/">' + t('Volver') + '</a>')}</main>`;
   const works = publishedStories().filter(s => s.owner === e && matureOK(s)), fl = following(S.user).includes(e);
   const ENV = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 6 8-6"/></svg>', ml = t('Mensaje');
   const pu = getUsers()[e] || {}, mi = (act, txt, cls = '', extra = '') => `<button type="button" role="menuitem" class="${cls}" data-act="${act}" data-id="${esc(e)}"${extra}>${txt}</button>`;
@@ -7281,13 +7334,14 @@ function render() {
   if (a === 'moderation' && b === 'pagos' && isOwner()) sbPayments().then(ch => ch && softRender());
   if (a === 'moderation' && b === 'bugs' && isOwner()) { BUG_LAST = Date.now(); sbBugs().then(ch => ch && softRender()); }
   if (nav) { if (a === 'shop' && !String(from).startsWith('/shop')) SHP.t = Date.now(); if (a === 'shop' && b === 'comprar' && from && (!String(from).startsWith('/shop') || String(from).startsWith('/shop/cosmeticos'))) SHOP_BACK = from; PFEDIT = false; EPD = null; SHOWC = !!HLC; LASTP = path; NAVDIR = ''; NOTIF_OPEN = false; SETDEEP = a === 'settings' && !!b && from === '/settings'; }
+  if (!S.user && a === 'user' && b) LS.set('auri.next', { p: path, t: Date.now() });
   if (!S.user && a === 'story' && b) LS.set('auri.next', { p: path, t: Date.now() });                // quien llega por un enlace sin cuenta: se recuerda a qué libro iba, para llevarlo ahí al entrar
   if (!S.user && !['login', 'register', 'signup', 'welcome', 'start'].includes(a)) return go(LS.get('auri.intro', false) ? '/start' : '/welcome');
-  if (S.user && !a) { const nx = LS.get('auri.next', null); if (nx) { LS.set('auri.next', null); if (nx.p && Date.now() - nx.t < 864e5 && /^\/story\/[^/?]+$/.test(nx.p)) return go(nx.p); } }
+  if (S.user && !a) { const nx = LS.get('auri.next', null); if (nx) { LS.set('auri.next', null); if (nx.p && Date.now() - nx.t < 864e5 && /^\/(story|user)\/[^/?]+$/.test(nx.p)) return go(nx.p); } }
   if (S.user && (a === 'welcome' || a === 'start' || (!isGuest() && (a === 'login' || a === 'register' || a === 'signup')))) return go('/');
   if (a === 'signup' && !QZ) return go('/register');
   if (S.user && activeBan(S.user)) { app.innerHTML = bannedView(); return; }                   // cuenta suspendida: solo ve el aviso
-  if (a === 'user' && decodeURIComponent(b || '') === S.user) return go('/profile');
+  if (a === 'user') { const k = decodeURIComponent(b || ''), me = (getUsers()[S.user] || {}).uid; if (k === S.user || (me && k === remoteKey(me))) return go('/profile'); }
   if (a === 'character') return go('/profile');                    // los personajes ahora viven en Mi Perfil
   if (nav && dir !== 'swipe') ghostOut(app);
   if (a === 'welcome') app.innerHTML = welcomeView();
@@ -7487,6 +7541,7 @@ document.addEventListener('click', e => {
       w.querySelector('[data-f]').addEventListener('change', ev => { const f = ev.target.files[0]; if (!f || !f.type.startsWith('image/')) return; const r = new FileReader(); r.onload = () => { w.remove(); dmBgOpen(to, r.result); }; r.readAsDataURL(f); });
       document.body.appendChild(w); },
     'dm-mute': () => { const on = !dmMuteOn(id); dmMuteSet(id, on); toast(on ? t('Mensajes silenciados. No verás avisos de esta conversación; los leerás al abrir el chat.') : t('Dejaste de silenciar esta conversación.')); KEEP = true; render(); },
+    'ext-link': () => openExtLink(el.dataset.id, +el.dataset.i), 'prof-share': () => openShareProfile(id), 'links-edit': () => { linksLoad(S.user); openLinksEdit(); },
     'dm-more': () => { const k = el.dataset.id; if (DM_OPEN.has(k)) DM_OPEN.delete(k); else DM_OPEN.add(k); paintDm(decodeURIComponent((location.hash.match(/^#\/messages\/(.+)$/) || [])[1] || ''), true); }, 'dm-why': () => toast(dmWhy(S.user, id) || 'Ya pueden escribirse.'),
     'wl-next': () => { WLI = Math.min(WLI + 1, WL_SLIDES.length - 1); KEEP = true; render(); }, 'wl-prev': () => { WLI = Math.max(WLI - 1, 0); KEEP = true; render(); },
     'wl-go': () => { WLI = +el.dataset.i || 0; KEEP = true; render(); }, 'wl-done': () => { LS.set('auri.intro', true); WLI = 0; go('/start'); },

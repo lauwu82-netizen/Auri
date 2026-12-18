@@ -6397,3 +6397,11 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .stm-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 10px}
 .stm-det{margin:8px 0}.stm-det summary{cursor:pointer;padding:6px 0}
 .stm-det small{color:hsl(var(--muted-foreground))}
+/* Enlaces de perfil */
+.pf-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 22px 2px}
+.pf-lk{display:inline-flex;align-items:center;gap:6px;border:1px solid hsl(var(--border));background:hsl(var(--card));color:var(--title);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}
+.pf-lk:active{transform:scale(.98)}
+.pf-lk-sh{color:var(--soft)}
+.lk-url{word-break:break-all;font-size:13px;color:var(--soft);background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;padding:10px 12px;margin:8px 0}
+.lk-row{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:8px}
+@media(max-width:420px){.lk-row{grid-template-columns:1fr}}
