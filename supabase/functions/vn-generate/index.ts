@@ -265,6 +265,90 @@ function normEmo(v: unknown, emos: string[]): string {
   const a = EMO_ALIAS[k];
   return a && emos.includes(a) ? a : 'neutral';
 }
+/** Formato compacto: la IA ya NO reescribe el texto (eso eran miles de palabras de salida y la llamada tardaba minutos).
+ *  Se le manda el bloque como líneas numeradas y responde UNA línea corta de etiquetas por línea: N|quien|emo|escena|otros|lugar|dentro|hora|ocultos */
+function toLines(text: string): string[] {
+  const out: string[] = [];
+  for (const p of text.split(/\n\s*\n/)) {
+    const para = p.replace(/\s+/g, ' ').trim(); if (!para) continue;
+    if (para.length <= 240) { out.push(para); continue; }
+    let cur = '';
+    for (const sn of para.split(/(?<=[.!?…»”"])\s+/)) { if (cur && (cur + ' ' + sn).length > 240) { out.push(cur); cur = sn; } else cur += (cur ? ' ' : '') + sn; }
+    if (cur) out.push(cur);
+  }
+  return out;
+}
+function slugPlace(room: unknown, inside: unknown, time: unknown): string {
+  return String(room || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) +
+    (inside === true ? '-interior' : '-exterior') + '-' + (['day', 'evening', 'night'].includes(String(time)) ? String(time) : 'day');
+}
+function linesPrompt(lines: string[], cast: string[], emos: string[], conSprite: string[], aliases: Record<string, string> = {}, ctx = ''): string {
+  const pref = emos.filter(k => conSprite.includes(k)), otras = emos.filter(k => !conSprite.includes(k)), hint = emos.filter(k => EMO_HINT[k]).map(k => `  · ${k}: ${EMO_HINT[k]}`).join('\n');
+  return `Eres un etiquetador de ficción para una app de novela visual. No resumes, no reescribes, no censuras. Recibes líneas numeradas y respondes UNA línea de etiquetas por cada línea numerada, en el mismo orden, SIN copiar el texto.
+
+Personajes: ${cast.join(', ') || '(ninguno)'}.${Object.keys(aliases).length ? '\nApodos: ' + Object.entries(aliases).map(([n, a]) => `«${a}» = ${n}`).join('; ') + '. Usa siempre el nombre completo.' : ''}
+
+EMOCIONES CON ARTE (úsalas por defecto): ${pref.join(', ') || '(ninguna)'}.
+EMOCIONES SIN ARTE (solo si encajan con claridad): ${otras.join(', ') || '(ninguna)'}.${hint ? '\nCuándo usar las especiales:\n' + hint : ''}
+Escribe la clave exacta, en minúsculas y en masculino singular: "feliz", no "Feliz" ni "alegre".
+
+Formato de cada línea de respuesta: 9 campos separados por | , en una sola línea:
+N|quien|emo|escena|otros|lugar|dentro|hora|ocultos
+- N: el número de la línea.
+- quien: quien habla; vacío si es narración. Un nombre dentro del diálogo es a quien le hablan.
+- emo: lo que siente quien habla (en narración, el tono de la escena).
+- escena: personajes presentes y visibles, separados por coma. Mencionado, recordado o ausente NO cuenta.
+- otros: emoción de los demás presentes como Nombre:emoción, separados por coma. Nadie presente queda sin emoción: quien escucha una confesión también reacciona.
+- lugar: el lugar exacto, en inglés, minúsculas con guiones, sin el momento del día (p. ej. university-classroom, bedroom, beach). Déjalo vacío si no cambia desde la línea anterior. El lugar es el que dice el texto, no el que supongas.
+- dentro: 1 si están dentro de un edificio, 0 al aire libre. Vacío si el lugar no cambia.
+- hora: day, evening o night. Vacío si no cambia.
+- ocultos: de los de escena, los que siguen sin identificarse.
+
+Reglas:
+- Prohibido "neutral" por comodidad: solo cuando de verdad no hay tono. En un capítulo con diálogo, como máximo 3 de cada 10 líneas pueden ser neutrales. Si dudas entre neutral y otra, elige la otra.
+- Gritar, chillar, saltar o hablar muy rápido DE EMOCIÓN o de alegría es "feliz" (o "emocionado" si existe), nunca "asustado". "asustado" y "panico" son solo para miedo real o peligro. Mira lo que pasa y el tono de la historia antes de elegir.
+- La emoción sale del tono real, no de las palabras sueltas: "no pasa nada" con los dientes apretados es enojado, no neutral.
+- "TN" es quien lee. En el texto puede venir como TN, tn, T/N o [TN]; en la salida siempre "TN".
+
+Ejemplo.
+Entrada:
+1. La habitación estaba en silencio.
+2. —No me digas que otra vez llegaste tarde —dijo Mio.
+3. —Lo siento. El tren se paró.
+Respuesta:
+1||neutral|TN||bedroom|1|night|
+2|Mio|enojado|Mio,TN|TN:culpable|school-hallway|1|evening|
+3|TN|culpable|Mio,TN|Mio:enojado|||
+
+Responde SOLO con las líneas de respuesta, sin explicaciones.
+${ctx ? '\n' + ctx + '\n' : ''}
+LÍNEAS:
+${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}
+RESPUESTA:
+`;
+}
+function parseLines(raw: string, lines: string[], cast: string[], emos: string[], prev: { place?: string; stage?: string[] } = {}): { segs: Array<Record<string, unknown>>; labeled: number } {
+  const canon = (n: unknown) => cast.find(c => c.toLowerCase() === String(n).toLowerCase().trim()) || '';
+  const by = new Map<number, string[]>();
+  for (const ln of raw.split(/\r?\n/)) { const f = ln.split('|').map(x => x.trim()); const n = parseInt(f[0]); if (!(n >= 1 && n <= lines.length) || f.length < 3 || by.has(n)) continue; by.set(n, f); }
+  let room = '', inside = false, time = 'day', stage: string[] = prev.stage || [], place = prev.place || '', labeled = 0;
+  const segs: Array<Record<string, unknown>> = [];
+  lines.forEach((t, i) => {
+    const f = by.get(i + 1);
+    if (!f) { segs.push({ t, who: '', emo: 'neutral', emos: {}, stage, hid: [], place }); return; }
+    labeled++;
+    const who = canon(f[1]), emo = normEmo(f[2], emos);
+    const st = (f[3] || '').split(',').map(canon).filter(Boolean).slice(0, 3); stage = st.length ? st : (who ? [who] : stage);
+    if (f[5]) { room = f[5]; inside = /^(1|true|in|dentro|si|sí|yes)/i.test(f[6] || ''); const tm = (f[7] || '').toLowerCase(); time = ['day', 'evening', 'night'].includes(tm) ? tm : time; place = slugPlace(room, inside, time); }
+    else if (f[6] || f[7]) { if (f[6]) inside = /^(1|true|in|dentro|si|sí|yes)/i.test(f[6]); const tm = (f[7] || '').toLowerCase(); if (['day', 'evening', 'night'].includes(tm)) time = tm; if (room) place = slugPlace(room, inside, time); }
+    const emoMap: Record<string, string> = {}; if (who) emoMap[who] = emo;
+    for (const pair of (f[4] || '').split(',')) { const [k, v] = pair.split(':'); const n = canon(k); if (n && v && Object.keys(emoMap).length < 3) emoMap[n] = normEmo(v, emos); }
+    const hid = (f[8] || '').split(',').map(canon).filter((n: string) => n && n !== 'TN' && stage.includes(n)).slice(0, 3);
+    segs.push({ t, who, emo, emos: emoMap, stage, hid, place, lab: true });
+  });
+  return { segs, labeled };
+}
+
 function parseScript(raw: string, cast: string[], emos: string[]): Array<Record<string, unknown>> | null {
   const arr = jsonArr(raw); if (!arr || !arr.length) return null;
   const out = []; for (const x of arr as Array<Record<string, unknown>>) {
@@ -552,33 +636,36 @@ async function run(req: Request, env: Env): Promise<Response> {
       // El capítulo se manda por bloques de hasta 6000 caracteres (tope de 8): enviarlo entero cortaba la respuesta y el cliente caía al respaldo por regex, casi todo neutral.
       type Seg = Record<string, unknown>;
       const neutralRate = (g: Seg[]) => { const w = g.filter(x => x.who); return { n: w.length, bad: w.filter(x => x.emo === 'neutral').length }; };
-      const cover = (g: Seg[], part: string) => g.reduce((a, x) => a + String(x.t || '').length, 0) / Math.max(1, part.length);        // qué parte del texto llegó en la respuesta
-      // Un bloque: prueba la cadena de modelos; si uno falla o sale demasiado neutral pasa al siguiente. Si todos fallan la compuerta, se queda con el mejor.
-      const labelPart = async (part: string, ctx: string): Promise<Seg[] | { stop: Response } | null> => {
-        let best: Seg[] | null = null, bestBad = 2;
+      type Lab = { segs: Seg[]; cov: number; nl: number };
+      // Un bloque: prueba la cadena de modelos; si uno falla, responde a medias o sale demasiado neutral pasa al siguiente. Si todos fallan la compuerta, se queda con el mejor.
+      const labelPart = async (part: string, ctx: string, prev: { place?: string; stage?: string[] } = {}): Promise<Lab | { stop: Response } | null> => {
+        const lines = toLines(part); if (!lines.length) return null;
+        let best: Lab | null = null, bestBad = 2;
         for (const m of models) {
           const b = await budget(); if (b) return { stop: b };
-          let got: Seg[] | null = null;
+          let got: Lab | null = null, rawIni = '';
           try {
-            const out = await replicate(m, { prompt: scriptPrompt(part, cast, emos, conSprite, aliasMap, storyInfo + (ctx ? '\n' + ctx : '')), max_tokens: 4096, temperature: 0.4 }, TOKEN);
-            const raw = Array.isArray(out) ? out.join('') : String(out); got = parseScript(raw, cast, emos);
-            (rep.bloques as unknown[]).push({ modelo: m, leyo: !!got, tramos: got ? got.length : 0, neutral: got ? (() => { const q = neutralRate(got); return q.n ? Math.round(q.bad / q.n * 100) + '%' : 'n/a'; })() : '-', respuesta_inicio: got ? '' : raw.slice(0, 160) });
+            const out = await replicate(m, { prompt: linesPrompt(lines, cast, emos, conSprite, aliasMap, storyInfo + (ctx ? '\n' + ctx : '')), max_tokens: Math.min(3500, 150 + lines.length * 45), temperature: 0.3 }, TOKEN);
+            const raw = Array.isArray(out) ? out.join('') : String(out); rawIni = raw.slice(0, 160);
+            const r = parseLines(raw, lines, cast, emos, prev); got = r.labeled ? { segs: r.segs, cov: r.labeled / lines.length, nl: lines.length } : null;
+            (rep.bloques as unknown[]).push({ modelo: m, leyo: !!got, lineas: lines.length, etiquetadas: r.labeled, neutral: got ? (() => { const q = neutralRate(got.segs); return q.n ? Math.round(q.bad / q.n * 100) + '%' : 'n/a'; })() : '-', respuesta_inicio: got ? '' : rawIni });
             await spend('analysis', num('VN_COST_TEXT', 0.01), (got ? 'LEYÓ · ' : 'NO SIRVIÓ (se negó o respondió mal) · ') + m.slice(0, 120));   // así se ve en vn_usage qué modelo sí leyó
           } catch (e) { console.error('texto', m, e); (rep.bloques as unknown[]).push({ modelo: m, error: String((e as Error).message || e).slice(0, 160) }); await spend('retry', 0.002, ('ERROR · ' + m.slice(0, 60) + ' · ' + String((e as Error).message || e)).slice(0, 240)); }
           if (!got) continue;
-          const q = neutralRate(got), rate = q.n ? q.bad / q.n : 0;
-          if (rate < bestBad) { best = got; bestBad = rate; }
+          const q = neutralRate(got.segs), rate = q.n ? q.bad / q.n : 0;
+          if (!best || got.cov > best.cov + 0.05 || (Math.abs(got.cov - best.cov) <= 0.05 && rate < bestBad)) { best = got; bestBad = rate; }
+          if (got.cov < 0.8) { await spend('retry', 0.002, 'respuesta incompleta, se reintenta · ' + m.slice(0, 100)); continue; }
           if (q.n >= 5 && rate > 0.6) { await spend('retry', 0.002, 'demasiado neutral, se reintenta · ' + m.slice(0, 100)); continue; }   // compuerta de calidad
           return got;
         }
         return best;
       };
-      // Si la respuesta de un bloque llegó incompleta (se cortó), el bloque se parte por la mitad y se vuelve a pedir
-      const labelCovered = async (part: string, ctx: string, depth = 0): Promise<Seg[] | { stop: Response } | null> => {
-        const r = await labelPart(part, ctx); if (!r || 'stop' in r) return r;
-        if (cover(r, part) >= 0.8 || part.length < 1500 || depth >= 2) return r;
-        const halves = chunkText(part, Math.ceil(part.length / 2) + 300), out: Seg[] = []; let c2 = ctx;
-        for (const h of halves) { const g = await labelCovered(h, c2, depth + 1); if (!g || 'stop' in g) return g; out.push(...g); const l = g[g.length - 1]; if (l) c2 = ctxOf(l, g); }
+      // Si la respuesta de un bloque llegó incompleta, el bloque se parte por la mitad y se vuelve a pedir
+      const labelCovered = async (part: string, ctx: string, depth = 0, prev: { place?: string; stage?: string[] } = {}): Promise<Seg[] | { stop: Response } | null> => {
+        const r = await labelPart(part, ctx, prev); if (!r || 'stop' in r) return r;
+        if (r.cov >= 0.8 || r.nl < 12 || depth >= 2) return r.segs;
+        const ls = toLines(part), mid = Math.ceil(ls.length / 2), out: Seg[] = []; let c2 = ctx, pv = prev;
+        for (const h of [ls.slice(0, mid).join('\n\n'), ls.slice(mid).join('\n\n')]) { const g = await labelCovered(h, c2, depth + 1, pv); if (!g || 'stop' in g) return g; out.push(...g); const l = g[g.length - 1]; if (l) { c2 = ctxOf(l, g); pv = { place: String(l.place || ''), stage: (l.stage as string[]) || [] }; } }
         return out;
       };
       const ctxOf = (last: Seg, prev: Seg[] = []) => 'Contexto de la parte anterior del capítulo (solo para dar continuidad, NO lo repitas ni lo etiquetes): último lugar "' + String(last.place || '') + '"; en escena: ' + ((last.stage as string[]) || []).join(', ') + '. Cómo venía la escena (emoción entre paréntesis): ' +
@@ -596,6 +683,7 @@ async function run(req: Request, env: Env): Promise<Response> {
         if (!g || !g.length) { ok = false; break; }
         all.push(...g);
       }
+      for (const x of all) delete x.lab;
       if (ok && all.length) {
         script = all;
         // segunda pasada de emociones con el primer modelo de la lista
