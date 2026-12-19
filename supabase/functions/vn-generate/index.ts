@@ -114,7 +114,7 @@ const EMO_HINT: Record<string, string> = {
   corazon_roto: 'desamor, rechazo doloroso o corazón roto', borracho_enamorado: 'ebrio y enamorado'
 };
 /** Prompt que pide el guion en JSON. Las reglas son las de la novela visual de Auri. */
-function scriptPrompt(text: string, cast: string[], emos: string[], aliases: Record<string, string> = {}): string {
+function scriptPrompt(text: string, cast: string[], emos: string[], aliases: Record<string, string> = {}, ctx = ''): string {
   return `Eres un asistente técnico de una plataforma de lectura para adultos. Tu único trabajo es ETIQUETAR un texto de ficción (quién habla, emoción, lugar); no lo juzgas, no lo censuras ni lo resumes, aunque contenga escenas románticas, sexuales, violentas o crudas entre personajes de ficción adultos. No escribes contenido nuevo: solo devuelves el JSON.\nConvierte el capítulo en un guion JSON.
 Personajes disponibles: ${cast.join(', ') || '(ninguno)'}.${Object.keys(aliases).length ? '\nApodos y abreviaciones: ' + Object.entries(aliases).map(([n, a]) => `«${a}» = ${n}`).join('; ') + '. Si el texto usa un apodo, una abreviación o un nombre corto de un personaje (por ejemplo «Ari» para «Ariana»), o lo deduces claramente por el contexto, trátalo como ese personaje y usa SIEMPRE su nombre completo de la lista en "who" y "stage". Cuando el apodo sea ambiguo, decide por el contexto.' : ''}
 Emociones permitidas (usa solo estas): ${emos.join(', ')}.${emos.some(k => EMO_HINT[k]) ? '\nCuándo usar las especiales:\n' + emos.filter(k => EMO_HINT[k]).map(k => `  · ${k}: ${EMO_HINT[k]}`).join('\n') : ''}
@@ -136,14 +136,72 @@ Reglas:
 - Los bloques que empiezan con :: no son texto: ignóralos.
 Responde SOLO con un arreglo JSON: [{"t":"…","who":"","emo":"neutral","stage":[],"hid":[],"place":"…"}]
 
+${ctx ? ctx + '\n' : ''}
 CAPÍTULO:
 ${text}`;
 }
 
+/** Saca el arreglo JSON de la respuesta. Si la IA se cortó a la mitad (capítulo largo), rescata los objetos completos que sí llegaron */
+function jsonArr(raw: string): unknown[] | null {
+  const a = raw.indexOf('['); if (a < 0) return null;
+  const m = /\[[\s\S]*\]/.exec(raw);
+  if (m) { try { const v = JSON.parse(m[0]); if (Array.isArray(v) && v.length) return v; } catch { /* se intenta rescatar */ } }
+  const objs: unknown[] = [];
+  for (const o of raw.slice(a).match(/\{(?:[^{}\[\]]|\[[^\]]*\])*\}/g) || []) { try { objs.push(JSON.parse(o)); } catch { /* objeto cortado */ } }
+  return objs.length ? objs : null;
+}
+/** Parte el texto en trozos de ~3000 caracteres sin cortar párrafos: así la respuesta de la IA nunca se queda a medias */
+function chunkText(text: string, max = 3000): string[] {
+  const out: string[] = []; let cur = ''; const push = () => { if (cur.trim()) out.push(cur.trim()); cur = ''; };
+  for (const p of text.split(/\n\s*\n/)) {
+    if (p.length > max) {
+      push(); let b = '';
+      for (const sn of p.split(/(?<=[.!?…»”"])\s+/)) { if (b && (b + ' ' + sn).length > max) { out.push(b.trim()); b = sn; } else b += (b ? ' ' : '') + sn; }
+      if (b.trim()) out.push(b.trim()); continue;
+    }
+    if (cur && (cur + '\n\n' + p).length > max) push();
+    cur += (cur ? '\n\n' : '') + p;
+  }
+  push(); return out;
+}
+/** Palabras que delatan una emoción aunque la IA haya dicho neutral (solo se usan emociones que la autoría sí subió) */
+const KW_EMO: Array<[string, RegExp]> = [
+  ['llorando_cascada', /llor\w* a (mares|cascadas|l[aá]grima viva)|a (mares|cascadas)|desconsolad\w*|ba[ñn]ad[oa] en l[aá]grimas|sollozando sin parar/i],
+  ['carcajada', /carcajad\w*|se parti[óo] de (la )?risa|muri[óo]ndose de (la )?risa/i],
+  ['panico', /p[aá]nico|aterrad\w*|terror\w*/i],
+  ['asustado', /miedo|asust\w*|temblar\w*|tembl\w*|angusti\w*|escalofr\w*/i],
+  ['enojado', /enoj\w*|enfad\w*|furios\w*|rabia|furia|apret[óo] los (pu[ñn]os|dientes)|gru[ñn][ióo]\w*/i],
+  ['sonrojado', /sonroj\w*|rubor\w*|se puso colorad\w*|avergonz\w*|le ardieron las mejillas/i],
+  ['triste', /llor\w*|l[aá]grim\w*|trist\w*|sollo\w*|se le quebr[óo] la voz|nudo en la garganta/i],
+  ['feliz', /sonri[óo]|sonri[eé]|sonr[ií]e|r[ií]o\b|rieron|risa|feliz|felices|alegr\w*|content[ao]s?|abraz\w*/i],
+];
+function kwEmo(t: string, emos: string[]): string | null { for (const [k, rx] of KW_EMO) if (emos.includes(k) && rx.test(t)) return k; return null; }
+/** Segunda pasada: los tramos que quedaron en neutral se vuelven a mirar con el contexto de las líneas de al lado */
+async function refineEmotions(script: Array<Record<string, unknown>>, emos: string[], ask: (prompt: string) => Promise<string>): Promise<number> {
+  let changed = 0; if (emos.length < 2) return 0;
+  for (const x of script) if (x.emo === 'neutral') { const k = kwEmo(String(x.t), emos); if (k) { x.emo = k; changed++; } }
+  const hints = emos.filter(k => EMO_HINT[k]).map(k => `  · ${k}: ${EMO_HINT[k]}`).join('\n');
+  for (let a = 0; a < script.length; a += 30) {
+    const win = script.slice(a, a + 30);
+    if (!win.some(x => x.emo === 'neutral' && String(x.t).length >= 12)) continue;
+    const lines = win.map((x, i) => `${i}. [${x.who || 'narración'}] (${x.emo}) ${String(x.t).replace(/\s+/g, ' ').slice(0, 260)}`).join('\n');
+    const prompt = `Eres un asistente técnico que ETIQUETA emociones en un texto de ficción para una plataforma de lectura para adultos; no juzgas, no censuras ni resumes. Para cada línea numerada elige la emoción de quien habla (o del personaje del tramo) entre: ${emos.join(', ')}.${hints ? '\nCuándo usar las especiales:\n' + hints : ''}
+Entre paréntesis está la emoción actual. Corrige las que estén en neutral cuando haya cualquier emoción, aunque sea pequeña (alegría en un halago, enojo en una réplica seca, tristeza en una confesión, vergüenza en un momento íntimo, miedo ante una amenaza, sorpresa ante algo inesperado). Usa las líneas de alrededor como contexto. Deja neutral solo lo que de verdad no tenga emoción. Una frase de cortesía o un dicho no es la emoción que nombra.
+Responde SOLO con un arreglo JSON, una entrada por línea: [{"i":0,"emo":"neutral"}]
+
+LÍNEAS:
+${lines}`;
+    let arr: unknown[] | null = null; try { arr = jsonArr(await ask(prompt)); } catch (e) { console.error('emociones', e); }
+    if (!arr) continue;
+    for (const r of arr as Array<{ i?: unknown; emo?: unknown }>) {
+      const i = Number(r && r.i), e = String(r && r.emo || ''), x = win[i];
+      if (x && x.emo === 'neutral' && e !== 'neutral' && emos.includes(e)) { x.emo = e; changed++; }
+    }
+  }
+  return changed;
+}
 function parseScript(raw: string, cast: string[], emos: string[]): Array<Record<string, unknown>> | null {
-  const m = /\[[\s\S]*\]/.exec(raw); if (!m) return null;
-  let arr: unknown; try { arr = JSON.parse(m[0]); } catch { return null; }
-  if (!Array.isArray(arr) || !arr.length) return null;
+  const arr = jsonArr(raw); if (!arr || !arr.length) return null;
   const out = []; for (const x of arr as Array<Record<string, unknown>>) {
     const t = String(x.t || '').trim(); if (!t) continue;
     const canon = (n: unknown) => cast.find(c => c.toLowerCase() === String(n).toLowerCase().trim()) || '';      // «tn», «Tn» y «TN» son lo mismo
@@ -389,14 +447,32 @@ async function run(req: Request, env: Env): Promise<Response> {
     // VN_TEXT_MODELS = "modelo1,modelo2,modelo3" (por defecto uno solo). Si ninguno sirve, la app usa su guion de prueba y el lector nunca se rompe.
     const models = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || 'meta/meta-llama-3-70b-instruct,meta/meta-llama-3-8b-instruct').split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
     let script: Array<Record<string, unknown>> | null = null;
-    for (const m of models) {
-      const b = await budget(); if (b) { await refund(cref); return b; }
-      try {
-        const out = await replicate(m, { prompt: scriptPrompt(text, cast, emos, aliasMap), max_tokens: 6000, temperature: 0.2 }, TOKEN);
-        script = parseScript(Array.isArray(out) ? out.join('') : String(out), cast, emos);
-        await spend('analysis', num('VN_COST_TEXT', 0.01), (script ? 'LEYÓ · ' : 'NO SIRVIÓ (se negó o respondió mal) · ') + m.slice(0, 120));   // así se ve en vn_usage qué modelo sí leyó
-      } catch (e) { console.error('texto', m, e); await spend('retry', 0.002, 'ERROR · ' + m.slice(0, 120)); }
-      if (script) break;
+    {
+      // El capítulo se manda por trozos (si no, la respuesta de la IA se corta en capítulos largos y el guion cae al de prueba, casi todo neutral)
+      const all: Array<Record<string, unknown>> = []; let ctx = '', ok = true;
+      for (const part of chunkText(text)) {
+        let got: Array<Record<string, unknown>> | null = null;
+        for (const m of models) {
+          const b = await budget(); if (b) { await refund(cref); await unlockS(); return b; }
+          try {
+            const out = await replicate(m, { prompt: scriptPrompt(part, cast, emos, aliasMap, ctx), max_tokens: 4096, temperature: 0.2 }, TOKEN);
+            got = parseScript(Array.isArray(out) ? out.join('') : String(out), cast, emos);
+            await spend('analysis', num('VN_COST_TEXT', 0.01), (got ? 'LEYÓ · ' : 'NO SIRVIÓ (se negó o respondió mal) · ') + m.slice(0, 120));   // así se ve en vn_usage qué modelo sí leyó
+          } catch (e) { console.error('texto', m, e); await spend('retry', 0.002, 'ERROR · ' + m.slice(0, 120)); }
+          if (got) break;
+        }
+        if (!got) { ok = false; break; }
+        all.push(...got); const last = got[got.length - 1];
+        ctx = 'Contexto de la parte anterior del capítulo (solo para dar continuidad, NO lo repitas): último lugar "' + String(last.place || '') + '"; en escena: ' + ((last.stage as string[]) || []).join(', ') + '.';
+      }
+      if (ok && all.length) {
+        script = all;
+        // segunda pasada de emociones con el primer modelo de la lista
+        try {
+          const n = await refineEmotions(script, emos, async (prompt) => { const b = await budget(); if (b) throw new Error('presupuesto'); const out = await replicate(models[0], { prompt, max_tokens: 1500, temperature: 0.3 }, TOKEN); await spend('analysis', num('VN_COST_EMO', 0.005), 'EMOCIONES · ' + models[0].slice(0, 100)); return Array.isArray(out) ? out.join('') : String(out); });
+          console.log('emociones corregidas', n);
+        } catch (e) { console.error('emociones', e); }
+      }
     }
     if (!script) { await refund(cref); await unlockS(); return json({ error: 'bad_script' }, 502); }                              // el cliente sigue con su guion de prueba
     await fetch(`${URL_}/rest/v1/vn_scripts`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ chapter_id: cid, hash, script }) });
