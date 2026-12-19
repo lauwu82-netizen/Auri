@@ -9882,12 +9882,33 @@ function vnrAdjust(el) {
     <label>${t('Izquierda / derecha')}<input type="range" min="-40" max="40" step="1" value="${a.x}" data-k="x"></label>
     <label>${t('Altura')}<input type="range" min="-10" max="70" step="1" value="${a.y}" data-k="y"></label>
     <label>${t('Tamaño')}<input type="range" min="50" max="200" step="2" value="${Math.round(a.s * 100)}" data-k="s"></label>
-    ${VNR.s && VNR.s.owner === S.user && cu0() ? `<div class="row-btns"><button type="button" class="button ghost sm" data-newbg>${t('Otra versión del fondo')}</button></div>` : ''}
+    ${(VNR.s && VNR.s.owner === S.user || isOwner()) && cu0() ? `<div class="row-btns">${VNR.s && VNR.s.owner === S.user ? `<button type="button" class="button ghost sm" data-newbg>${t('Otra versión del fondo')}</button>` : ''}<button type="button" class="button ghost sm" data-aireport>${t('Informe de IA')}</button></div>` : ''}
     <div class="row-btns"><button type="button" class="button ghost sm" data-reset>${t('Restablecer')}</button><button type="button" class="button sm" data-done>${t('Listo')}</button></div></div>`; };
   const save = () => { const all = vnrAll(); all[VNR.sid] = VNR.adj; LS.set(uk('vnadj'), all); };
   p.hidden = false; draw();
   p.oninput = ev => { const r = ev.target.closest('input[data-k]'); if (!r) return; const a = vnrAdjOf(cur), v = r.dataset.k === 's' ? r.value / 100 : +r.value; VNR.adj[cur] = vnAdjOk({ ...a, [r.dataset.k]: v }); save(); vnrDraw(); };
-  p.onclick = ev => { const c = ev.target.closest('[data-c]'); if (c) { cur = c.dataset.c; draw(); } if (ev.target.closest('[data-newbg]')) vnrNewBg(ev.target.closest('[data-newbg]')); if (ev.target.closest('[data-reset]')) { delete VNR.adj[cur]; save(); draw(); vnrDraw(); } if (ev.target.closest('[data-done]')) p.hidden = true; };
+  p.onclick = ev => { const c = ev.target.closest('[data-c]'); if (c) { cur = c.dataset.c; draw(); } if (ev.target.closest('[data-newbg]')) vnrNewBg(ev.target.closest('[data-newbg]')); if (ev.target.closest('[data-aireport]')) vnrReport(); if (ev.target.closest('[data-reset]')) { delete VNR.adj[cur]; save(); draw(); vnrDraw(); } if (ev.target.closest('[data-done]')) p.hidden = true; };
+}
+/** Informe de IA (autoría y Owner): lo que hizo el servidor al preparar el capítulo + lo que ve el lector, en un texto que se puede copiar y pegar para analizarlo */
+async function vnrReport() {
+  const v = VNR; if (!v) return; let rows = []; try { const r = await sbApi('/rest/v1/vn_assets?chapter_id=eq.' + v.cu + '&key=like.rp:*&select=key,url,created_at&order=created_at.desc&limit=4'); if (r && r.ok && Array.isArray(r.data)) rows = r.data; } catch (e) { rows = []; }
+  const srv = {}; rows.forEach(x => { if (!srv[x.key]) { try { srv[x.key] = JSON.parse(x.url); } catch (e) { /* ignorar */ } } });
+  const segs = v.script.filter(b => !b.sep && !b.chat && !b.cg), cnt = k => segs.reduce((a, b) => { const x = String(b[k] || '-'); a[x] = (a[x] || 0) + 1; return a; }, {});
+  const L = []; L.push('INFORME DE NOVELA VISUAL', 'App ' + APP_VERSION + ' · ' + new Date().toISOString(), 'Libro: ' + ((v.s && v.s.title) || '') + ' · capítulo ' + v.n + ' · id ' + v.cu, '');
+  L.push('== LO QUE HIZO EL SERVIDOR ==');
+  if (!Object.keys(srv).length) L.push('(sin informe del servidor: el capítulo se preparó antes de esta función, o lo leyó el guion básico; vuelve a generarlo)');
+  Object.keys(srv).sort().forEach(k => L.push('[' + k + '] ' + JSON.stringify(srv[k], null, 1)));
+  L.push('', '== LO QUE VE EL LECTOR ==', 'Tramos: ' + segs.length + ' · con IA: ' + (v.aiN || (v.more ? 0 : segs.length)) + (v.more ? ' (la segunda parte aún no llega)' : ''), 'Emociones del tramo: ' + JSON.stringify(cnt('emo')), 'Lugares: ' + JSON.stringify(cnt('place')));
+  const bl = {}; segs.forEach(b => { if (b.place && !bl[b.place]) { const u = v.bgs && v.bgs[b.place]; bl[b.place] = u ? ((v.bgAdj && v.bgAdj[u] ? 'GALERÍA DE LA AUTORÍA' : 'IA o guardado') + ' · ' + String(u).slice(-50)) : 'SIN FONDO'; } });
+  L.push('Fondo de cada lugar: ' + JSON.stringify(bl, null, 1));
+  L.push('Sprites por personaje: ' + JSON.stringify(Object.fromEntries(Object.entries(v.cast || {}).map(([n, c]) => [n, Object.keys((c && c.sprites) || {}).join(',')]))));
+  L.push('', 'Tramos (n | quien | emo | emos | lugar | texto):');
+  segs.slice(0, 80).forEach((b, i) => L.push((i + 1) + ' | ' + (b.who || '-') + ' | ' + (b.emo || '-') + ' | ' + JSON.stringify(b.emos || {}) + ' | ' + (b.place || '-') + ' | ' + String(b.text || '').replace(/\s+/g, ' ').slice(0, 80)));
+  if (segs.length > 80) L.push('… (' + (segs.length - 80) + ' tramos más)');
+  const txt = L.join('\n'), m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><h2>${t('Informe de IA')}</h2><textarea class="textarea" readonly rows="14" style="font-size:12px;width:100%">${esc(txt)}</textarea><div class="modal-actions"><button type="button" class="button ghost" data-no>${t('Cerrar')}</button><button type="button" class="button" data-copy>${t('Copiar informe')}</button></div></div>`;
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-no]')) return m.remove(); if (e.target.closest('[data-copy]')) { const ta = m.querySelector('textarea'); ta.select(); try { navigator.clipboard.writeText(txt).then(() => toast(t('Informe copiado.')), () => { document.execCommand && document.execCommand('copy'); toast(t('Informe copiado.')); }); } catch (er) { try { document.execCommand('copy'); toast(t('Informe copiado.')); } catch (e2) { /* ya está seleccionado */ } } } });
+  document.body.appendChild(m);
 }
 /** «Otra versión del fondo»: la autoría pide otro fondo para el lugar de la página actual (el servidor borra el guardado y lo crea de nuevo). */
 async function vnrNewBg(btn) {
