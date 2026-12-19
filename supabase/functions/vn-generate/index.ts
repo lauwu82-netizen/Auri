@@ -115,28 +115,33 @@ const EMO_HINT: Record<string, string> = {
 };
 /** Prompt que pide el guion en JSON. Las reglas son las de la novela visual de Auri. */
 function scriptPrompt(text: string, cast: string[], emos: string[], conSprite: string[], aliases: Record<string, string> = {}, ctx = ''): string {
-  return `Eres un asistente técnico de una plataforma de lectura para adultos. Tu único trabajo es ETIQUETAR un texto de ficción (quién habla, emoción, lugar); no lo juzgas, no lo censuras ni lo resumes, aunque contenga escenas románticas, sexuales, violentas o crudas entre personajes de ficción adultos. No escribes contenido nuevo: solo devuelves el JSON.\nConvierte el capítulo en un guion JSON.
-Personajes disponibles: ${cast.join(', ') || '(ninguno)'}.${Object.keys(aliases).length ? '\nApodos y abreviaciones: ' + Object.entries(aliases).map(([n, a]) => `«${a}» = ${n}`).join('; ') + '. Si el texto usa un apodo, una abreviación o un nombre corto de un personaje (por ejemplo «Ari» para «Ariana»), o lo deduces claramente por el contexto, trátalo como ese personaje y usa SIEMPRE su nombre completo de la lista en "who" y "stage". Cuando el apodo sea ambiguo, decide por el contexto.' : ''}
-Emociones permitidas (usa solo estas): ${emos.join(', ')}.${emos.some(k => EMO_HINT[k]) ? '\nCuándo usar las especiales:\n' + emos.filter(k => EMO_HINT[k]).map(k => `  · ${k}: ${EMO_HINT[k]}`).join('\n') : ''}
-Reglas:
-- Divide el texto en tramos cortos (una o dos frases) SIN cambiar ni resumir las palabras.
-- "who" es quien HABLA en ese tramo, o "" si es narración. Los guiones largos pueden indicar diálogo (—Hola —dijo Ana—) o descripción: lo que va entre guiones es narración, no diálogo.
-- Un nombre dentro de lo que alguien dice es a quien le hablan, no quien habla.
-- Quien habla se deduce así, en este orden: (1) la etiqueta del propio texto ("—dijo Ana", "—respondió TN", "—replicó Mio"); (2) si la línea no tiene etiqueta, es de quien responde el siguiente diálogo (si TN contesta "Solo venía concentrada, Mio", la línea anterior era de Mio); (3) en una charla de dos personas las líneas se alternan. NUNCA le atribuyas una línea a un personaje que solo aparece más adelante en el texto.
-- No omitas texto: cada palabra del capítulo debe estar en algún tramo "t", incluida la narración entre los diálogos (la narración lleva "who":"").
-- "emo" es la emoción de quien habla (o del personaje principal del tramo). Deduce la emoción por el tono, el diálogo y el contexto aunque el texto no la diga con palabras (p. ej. quien cuenta que lo pasó mal está triste).
-- Sé expresivo: "neutral" es solo para cuando de verdad no hay ninguna emoción. Una novela está llena de emociones pequeñas, así que busca activamente la más cercana al tono de cada tramo: enojo en una réplica seca o cortante, molestia en un reproche, tristeza o cansancio en una confesión, alegría en un halago o un alivio, vergüenza o sonrojo en un momento íntimo o incómodo, miedo o tensión ante una amenaza, sorpresa ante algo inesperado. Los gestos que la narración describe (apretar la mandíbula, desviar la mirada, sonreír de lado, suspirar, temblar) también indican la emoción del personaje en los tramos siguientes. En una conversación seria, como mucho una de cada tres líneas es neutral. Las emociones especiales de la lista úsalas cuando encajen con claridad.
-- "stage" son SOLO los personajes que están presentes y visibles en la escena, en el mismo lugar que quien narra o protagoniza el tramo. Aparecen cuando llegan o hablan y se van cuando se retiran. Un personaje que solo es mencionado, recordado, pensado, esperado o que está ausente (una taza suya en el fregadero, su chaqueta en la silla, una conversación sobre él) NO está en "stage" ni se ilumina como si hablara: la escena de su ausencia no lo muestra. Si la escena no menciona a nadie presente, "stage" es [].
-- Si quien habla no está en la lista de personajes disponibles (por ejemplo "una chica", una vecina o alguien sin sprite), "who" es "" y NO lo sustituyas por otro personaje de la lista que solo sea parecido o conocido. No supongas que otro personaje está en la escena por ser pareja o amigo de quien está.
-- Cada intervención de un personaje es su propio tramo: nunca juntes en un mismo tramo el diálogo de dos personas ni mezcles diálogo con narración; separa donde cambia quien habla.
-- "emo" refleja lo que la persona siente de verdad en la escena, no las palabras sueltas: una expresión hecha o una frase de cortesía ("no te vayas a molestar", "no pasa nada", "estoy muerto de risa") no es la emoción que nombra. Si es solo cortesía o un dicho, usa neutral u otra emoción acorde al tono real.
-- "place" describe el LUGAR EXACTO donde están los personajes en ese momento, en inglés, minúsculas con guiones, máximo 55 caracteres. Indica SIEMPRE si están dentro o fuera: termina con "interior" o "exterior" seguido de la hora (day, evening o night). Si el texto dice que están DENTRO de un edificio (entran, están en un salón, en un pasillo, en una biblioteca…), usa "interior" y la estancia concreta (p. ej. "university-classroom-interior-day", "school-hallway-interior-evening"); si están en el patio, la calle o el campus, usa "exterior" (p. ej. "university-courtyard-exterior-day"). No uses el nombre del edificio solo: "university" sin estancia muestra la fachada. El lugar es el que dice el TEXTO, no el que supongas: si dicen que están en un sótano, un sótano ("basement-interior-night"), aunque haya una cocina u otra habitación conocida de algún personaje; no pongas la casa o la cocina de alguien si la escena no ocurre ahí. Si un personaje mira el techo, el cielo raso o el techo de su habitación, es el techo de ADENTRO ("bedroom-ceiling-view-interior-night"), nunca el tejado ni el exterior de la casa. Los recuerdos, sueños o llamadas son del lugar donde está quien los vive. Repite el mismo valor mientras no cambien de lugar. Si el texto deja claro el ESTILO del lugar (gótico, victoriano, moderno, medieval, futurista…), ponlo en el nombre (p. ej. "gothic-university-hallway-interior-day", no solo "school-hallway…").
-- "hid" (opcional) lista los personajes de "stage" que en ese tramo siguen siendo MISTERIOSOS: el texto los presenta como alguien desconocido o sin identificar ("un chico encapuchado", "una voz", "la figura", "el desconocido") y todavía no se dice quién es. En cuanto se revela quién es (se presenta con su nombre, otro personaje lo nombra o el narrador lo identifica) deja de estar en "hid" desde ese mismo tramo. Si no hay misterio, omite "hid" o ponlo vacío. Nunca marques a TN.
-- "TN" es el protagonista (la persona que lee); en el texto puede aparecer como TN, tn, Tn, T/N o [TN]: es el mismo y en "who" y "stage" se escribe exactamente TN.
-- Los bloques que empiezan con :: no son texto: ignóralos.
-Responde SOLO con un arreglo JSON: [{"t":"…","who":"","emo":"neutral","stage":[],"hid":[],"place":"…"}]
+  const pref = emos.filter(k => conSprite.includes(k)), otras = emos.filter(k => !conSprite.includes(k)), hint = emos.filter(k => EMO_HINT[k]).map(k => `  · ${k}: ${EMO_HINT[k]}`).join('\n');
+  return `Eres un etiquetador de ficción para una app de novela visual. No resumes, no reescribes, no censuras: solo devuelves JSON.
 
-${ctx ? ctx + '\n' : ''}
+Personajes: ${cast.join(', ') || '(ninguno)'}.${Object.keys(aliases).length ? '\nApodos: ' + Object.entries(aliases).map(([n, a]) => `«${a}» = ${n}`).join('; ') + '. Usa siempre el nombre completo.' : ''}
+
+EMOCIONES CON ARTE (úsalas por defecto): ${pref.join(', ') || '(ninguna)'}.
+EMOCIONES SIN ARTE (solo si encajan con claridad): ${otras.join(', ') || '(ninguna)'}.${hint ? '\nCuándo usar las especiales:\n' + hint : ''}
+Escribe la clave exacta, en minúsculas y en masculino singular: "feliz", no "Feliz" ni "alegre" ni "felizmente".
+
+Reglas:
+- Corta en tramos de una o dos frases sin cambiar palabras.
+- "who" = quien habla, "" si es narración. Un nombre dentro del diálogo es a quien le hablan.
+- "emo" = lo que siente quien habla. "emos" = la emoción de CADA personaje presente en el tramo, incluidos los que callan: quien escucha una confesión también reacciona. Nunca dejes a un personaje presente sin emoción propia.
+- Prohibido "neutral" por comodidad: solo cuando de verdad no hay tono. En un capítulo con diálogo, como máximo 3 de cada 10 tramos pueden ser neutrales. Si dudas entre neutral y otra, elige la otra.
+- La emoción sale del tono real, no de las palabras sueltas: "no pasa nada" dicho con los dientes apretados es enojado, no neutral.
+- "stage" = solo quien está presente y visible. Mencionado, recordado o ausente NO cuenta.
+- "hid" = los de "stage" que siguen sin identificarse. Al revelarse, salen.
+- "room": el lugar exacto, en inglés, minúsculas con guiones, sin el edificio suelto y sin el momento del día (p. ej. "university-classroom", "basement", "beach"). "inside": true si están dentro de un edificio, false si están al aire libre. "time": "day", "evening" o "night". El lugar es el que dice el texto, no el que supongas. Mirar el techo es "bedroom-ceiling", no el tejado.
+- "TN" es quien lee. En el texto puede venir como TN, tn, T/N o [TN]; en la salida siempre "TN".
+- Bloques que empiezan con :: se ignoran.
+
+Ejemplo de salida:
+[{"t":"—No me digas que otra vez llegaste tarde.","who":"Mio","emo":"enojado","emos":{"Mio":"enojado","TN":"culpable"},"stage":["Mio","TN"],"hid":[],"room":"school-hallway","inside":true,"time":"evening"},
+ {"t":"—Lo siento. El tren se paró.","who":"TN","emo":"culpable","emos":{"TN":"culpable","Mio":"enojado"},"stage":["Mio","TN"],"hid":[],"room":"school-hallway","inside":true,"time":"evening"}]
+
+Responde SOLO con el arreglo JSON.
+${ctx ? '\n' + ctx + '\n' : ''}
 CAPÍTULO:
 ${text}`;
 }
@@ -224,9 +229,16 @@ function parseScript(raw: string, cast: string[], emos: string[]): Array<Record<
     const who = canon(x.who), emo = normEmo(x.emo, emos);
     const stage = (Array.isArray(x.stage) ? x.stage : []).map(canon).filter(Boolean).slice(0, 3);
     const hid = (Array.isArray(x.hid) ? x.hid : []).map(canon).filter((n: string) => n && n !== 'TN' && (stage.includes(n) || n === who)).slice(0, 3);
+    const slug = (room: unknown, inside: unknown, time: unknown) =>
+      String(room || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) +
+      (inside === true ? '-interior' : '-exterior') + '-' +
+      (['day', 'evening', 'night'].includes(String(time)) ? String(time) : 'day');
+    const place = x.room != null ? slug(x.room, x.inside, x.time)                                   // guiones nuevos: lugar estructurado
+      : String(x.place || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 60);               // guiones viejos: el «place» de siempre
     const emoMap: Record<string, string> = {};
     if (x.emos && typeof x.emos === 'object' && !Array.isArray(x.emos)) for (const [k, v] of Object.entries(x.emos as Record<string, unknown>)) { const n = canon(k); if (n && Object.keys(emoMap).length < 3) emoMap[n] = normEmo(v, emos); }
-    out.push({ t, who, emo, emos: emoMap, stage, hid, place: String(x.place || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 60) });
+    out.push({ t, who, emo, emos: emoMap, stage, hid, place });
   }
   return out.length ? out : null;
 }
