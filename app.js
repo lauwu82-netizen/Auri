@@ -9366,21 +9366,48 @@ function vnrPaginate(el) {
   return merged;
 }
 /** Lugares que se detectan en el texto sin IA (por palabras): sirven de respaldo si el guion de la IA no llegó. */
+/** Lugares que se detectan en el texto sin IA (por palabras): solo cuentan si van precedidos de una preposición de lugar («en la cocina», «dentro de la casa»), así «clase de piano» o «la arena» ya no cambian el fondo.
+ *  Orden: de lo específico a lo general; «casa» va al final. */
 const VN_PLACES = [
-  [/\b(cafeter[ií]a|caf[eé])\b/i, 'cozy-cafe'], [/\b(biblioteca)\b/i, 'library'], [/\b(taller)\b/i, 'workshop'], [/\b(pasillo|corredor)\b/i, 'school-hallway'],
-  [/\b(aula|sal[oó]n de clases?|clase|escuela|colegio|instituto|academia)\b/i, 'school-classroom'], [/\b(universidad)\b[^.]{0,80}\b(dentro|adentro|entr[oó]|entraron|aula|sal[oó]n|pasillo)\b|\b(dentro|adentro|entr[oó]|entraron)\b[^.]{0,80}\b(universidad)\b/i, 'university-classroom-interior-day'], [/\b(universidad|campus)\b/i, 'university-campus'],
-  [/\b(habitaci[oó]n|cuarto|dormitorio|cama)\b/i, 'bedroom'], [/\b(cocina)\b/i, 'kitchen'], [/\b(sala de estar|sof[aá]|living)\b/i, 'living-room'],
-  [/\b(parque|banca)\b/i, 'park'], [/\b(calle|acera|avenida)\b/i, 'city-street-evening'], [/\b(playa|arena|mar)\b/i, 'beach'], [/\b(bosque|sendero)\b/i, 'forest'],
-  [/\b(iglesia|catedral|capilla)\b/i, 'gothic-church'], [/\b(hospital|enfermer[ií]a)\b/i, 'hospital-room'], [/\b(azotea|terraza|techo)\b/i, 'rooftop'],
-  [/\b(club|bar|discoteca|escenario)\b/i, 'nightclub-stage'], [/\b(oficina)\b/i, 'office'], [/\b(jard[ií]n)\b/i, 'garden'], [/\b(cementerio)\b/i, 'cemetery'],
-  [/\b(tren|estaci[oó]n)\b/i, 'train-station'], [/\b(castillo|mansi[oó]n)\b/i, 'mansion-interior'], [/\b(casa|hogar)\b/i, 'home-interior']
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:biblioteca)\b/i, 'library'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:cafeter[ií]a|caf[eé])\b/i, 'cozy-cafe'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:taller)\b/i, 'workshop'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:pasillo|corredor)\b/i, 'school-hallway'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:aula|sal[oó]n de clases?|clase)\b/i, 'school-classroom'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:escuela|colegio|instituto|preparatoria|academia)\b/i, 'school-classroom'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:sal[oó]n de la universidad|universidad)\b/i, 'university-classroom'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:habitaci[oó]n|cuarto|dormitorio)\b/i, 'bedroom'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:cocina)\b/i, 'kitchen'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:sala de estar|sala|living)\b/i, 'living-room'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:parque)\b/i, 'park'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:calle|acera|avenida)\b/i, 'city-street-evening'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:playa)\b/i, 'beach'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:bosque|sendero)\b/i, 'forest'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:iglesia|catedral|capilla)\b/i, 'gothic-church'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:hospital|enfermer[ií]a)\b/i, 'hospital-room'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:azotea|terraza|techo)\b/i, 'rooftop'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:club|bar|discoteca|escenario)\b/i, 'nightclub-stage'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:oficina)\b/i, 'office'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:jard[ií]n)\b/i, 'garden'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:cementerio)\b/i, 'cemetery'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:tren|estaci[oó]n)\b/i, 'train-station'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:castillo|mansi[oó]n)\b/i, 'mansion-interior'],
+  [/\b(?:en|dentro de|adentro de|al|a la|a el|desde la|desde el|hacia la|hacia el|por la|por el|de la|del)\s+(?:la\s+|el\s+|una\s+|un\s+)?(?:casa|hogar)\b/i, 'home-interior']
 ];
 const VN_DEFAULT_BG = ['quiet-city-street-at-night', 'misty-forest-path', 'starry-night-sky-over-hills', 'cozy-room-with-warm-lamp', 'rainy-window-evening', 'sunset-over-city-rooftops'];
-function vnrPlaces(script, seed) {
-  let cur = '', def = VN_DEFAULT_BG[[...String(seed || '')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % VN_DEFAULT_BG.length];     // si no se detecta ningún lugar, se usa un fondo ambiental fijo para ese capítulo
+/** Fondo neutro por género de la historia cuando no se detectó ningún lugar. */
+const VN_GENRE_BG = [[/terror|horror|miedo|suspenso/i, 'misty-forest-path'], [/romance|amor/i, 'sunset-over-city-rooftops'], [/misterio|thriller|crimen/i, 'quiet-city-street-at-night'], [/fantas[ií]a|aventura/i, 'starry-night-sky-over-hills']];
+function vnDefaultBg(script, seed, genre) {
+  const cnt = {}; (script || []).forEach(b => { if (b.sep || b.chat || b.cg) return; VN_PLACES.forEach(([r, k]) => { if (r.test(b.text || '')) cnt[k] = (cnt[k] || 0) + 1; }); });
+  const best = Object.entries(cnt).sort((x, y) => y[1] - x[1])[0]; if (best) return best[0];                      // el lugar con más menciones en el capítulo
+  const g = VN_GENRE_BG.find(([r]) => r.test(String(genre || ''))); if (g) return g[1];
+  return VN_DEFAULT_BG[[...String(seed || '')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % VN_DEFAULT_BG.length];
+}
+function vnrPlaces(script, seed, genre) {
+  let cur = '', def = null;                                                                                    // el fondo de respaldo se calcula una sola vez y solo si hace falta
   script.forEach(b => {
     if (b.sep || b.chat || b.cg) return;
-    if (!b.place) { const m = VN_PLACES.find(([rx]) => rx.test(b.text || '')); if (m) cur = m[1]; b.place = cur || def; } else cur = b.place;
+    if (!b.place) { const m = VN_PLACES.find(([rx]) => rx.test(b.text || '')); if (m) cur = m[1]; b.place = cur || (def = def || vnDefaultBg(script, seed, genre)); } else cur = b.place;
   });
   return script;
 }
@@ -9640,7 +9667,7 @@ async function vnrBoot(sid, n) {
     if (sv.script) { script = sv.script; bgs = sv.assets; }
     if (sv.script && !isOwner()) { const pd = LS.get(uk('vnpaid'), {}); pd[cu] = 1; LS.set(uk('vnpaid'), pd); }
   }
-  script = vnrPlaces(script, cu || sid + ':' + n);
+  script = vnrPlaces(script, cu || sid + ':' + n, s && s.genre);
   VNR = { sid, n: +n, ch, s, cast, script, bgs, cgs: {}, pages: [], i: 0, order: [], next: s.chapters.find(c => c.idx === ch.idx + 1), adj: (vnLocalAdj()[sid] || {}) };
   VNR.pages = vnrPaginate(el);
   { const tx1 = el.querySelector('.vnr-box .vnr-text'), say = (d, n) => { const x = (curEl() || el).querySelector('.vnr-box .vnr-text'); if (x && VNR && VNR.sid === sid && !VNR.started) x.textContent = t('Preparando los fondos…') + (n ? ' ' + d + '/' + n : ''); };
