@@ -549,7 +549,7 @@ async function run(req: Request, env: Env): Promise<Response> {
             const raw = Array.isArray(out) ? out.join('') : String(out); got = parseScript(raw, cast, emos);
             (rep.bloques as unknown[]).push({ modelo: m, leyo: !!got, tramos: got ? got.length : 0, neutral: got ? (() => { const q = neutralRate(got); return q.n ? Math.round(q.bad / q.n * 100) + '%' : 'n/a'; })() : '-', respuesta_inicio: got ? '' : raw.slice(0, 160) });
             await spend('analysis', num('VN_COST_TEXT', 0.01), (got ? 'LEYÓ · ' : 'NO SIRVIÓ (se negó o respondió mal) · ') + m.slice(0, 120));   // así se ve en vn_usage qué modelo sí leyó
-          } catch (e) { console.error('texto', m, e); (rep.bloques as unknown[]).push({ modelo: m, error: String((e as Error).message || e).slice(0, 160) }); await spend('retry', 0.002, 'ERROR · ' + m.slice(0, 120)); }
+          } catch (e) { console.error('texto', m, e); (rep.bloques as unknown[]).push({ modelo: m, error: String((e as Error).message || e).slice(0, 160) }); await spend('retry', 0.002, ('ERROR · ' + m.slice(0, 60) + ' · ' + String((e as Error).message || e)).slice(0, 240)); }
           if (!got) continue;
           const q = neutralRate(got), rate = q.n ? q.bad / q.n : 0;
           if (rate < bestBad) { best = got; bestBad = rate; }

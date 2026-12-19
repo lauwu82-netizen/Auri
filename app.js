@@ -9605,8 +9605,10 @@ function vnrCutLocal(local, frac) {
   for (let i = 0; i < local.length; i++) { if (acc >= frac * tot) return i; acc += local[i].text ? String(local[i].text).length : 0; }
   return local.length;
 }
+let VN_LAST = null;     // última respuesta del servidor al pedir el guion (para el informe de IA)
 async function vnrServer(cu, local, ocName, useOc, ch, names, rawText, part) {
   let r = null; try { r = await sbApi('/functions/v1/vn-generate', { method: 'POST', body: { action: 'script', chapter_id: cu, ...(part === 2 ? { part: 2 } : {}) } }); } catch (e) { r = null; }
+  if (part !== 2) VN_LAST = r ? { status: r.status, ok: !!r.ok, red: !!r.net, error: String((r.data && (r.data.error || r.data.message)) || ''), detalle: String((r.data && (r.data.detail || r.data.reason || r.data.why)) || '').slice(0, 200), con_guion: !!(r.data && Array.isArray(r.data.script)) } : { sin_respuesta: true };
   if (part === 2 && r && r.ok && r.data && r.data.failed) return { failed: true };
   if (r && r.status === 402) return { pay: true };
   if (r && r.ok && r.data && r.data.busy) return { busy: true };                 // otra persona lo está preparando: se espera sin pagar
@@ -9659,7 +9661,7 @@ async function vnrBoot(sid, n) {
   VN_SPR = { rows, oc: oc || { sprites: {} } }; VN_WORDS = vnWords(ch.text);
   const text = s.useReaderCharacter ? fillHE(fillTN(ch.text, ocName || t('Lectora')), S.character) : ch.text, rawParas = paraSplit(ch.text);
   const cast = {}; rows.forEach(c => { cast[c.name] = c; }); if (ocName && !cast[ocName]) cast[ocName] = { name: ocName, sprites: (oc && oc.sprites) || {}, adult: true, me: true };
-  let script = vnMock(text, Object.keys(cast), rawParas), bgs = {}, aiN = 0, more = null;
+  let script = vnMock(text, Object.keys(cast), rawParas), bgs = {}, aiN = 0, more = null, why = !vnOn() ? 'la IA de novela visual está apagada (vnOn=false)' : s.mature ? 'libro +18: nunca se manda a la IA' : '';
   const cu = s.mature ? '' : cUuid(sid, ch.id);                  // libros +18: nunca se mandan a la IA; se leen con el guion local, gratis
   if (vnOn() && cu) {                                           // guion preparado por la IA (con lugar de cada escena) y fondos; si algo falla se lee con el guion local
     if (!(await vnrAsk(el, cu, s.useReaderCharacter ? rows : null, oc))) return;
@@ -9673,11 +9675,12 @@ async function vnrBoot(sid, n) {
     } finally { VN_BUSY = false; stopWait(); }
     el = curEl(); if (!el) return;
     if (sv.pay) { toast(t('No te alcanzan las gemas cian. Puedes conseguirlas en Recompensas.')); return go('/story/' + sid); }
+    if (!sv.script) why = 'el servidor no devolvió guion: ' + JSON.stringify(VN_LAST || {});
     if (sv.script) { script = sv.script; bgs = sv.assets; if (sv.more) { aiN = script.length; more = sv.more; script = script.concat(sv.more.localB); } }
     if (sv.script && !isOwner()) { const pd = LS.get(uk('vnpaid'), {}); pd[cu] = 1; LS.set(uk('vnpaid'), pd); }
   }
   script = vnrPlaces(script, cu || sid + ':' + n, s && s.genre);
-  VNR = { aiN, more: more && { ...more, ocName, useOc: !!s.useReaderCharacter, hc: S.character, names: Object.keys(cast).filter(k => k !== ocName), raw: ch.text }, sid, n: +n, ch, cu, s, cast, script, bgs, cgs: {}, pages: [], i: 0, order: [], next: s.chapters.find(c => c.idx === ch.idx + 1), adj: (vnLocalAdj()[sid] || {}) };
+  VNR = { why, aiN, more: more && { ...more, ocName, useOc: !!s.useReaderCharacter, hc: S.character, names: Object.keys(cast).filter(k => k !== ocName), raw: ch.text }, sid, n: +n, ch, cu, s, cast, script, bgs, cgs: {}, pages: [], i: 0, order: [], next: s.chapters.find(c => c.idx === ch.idx + 1), adj: (vnLocalAdj()[sid] || {}) };
   VNR.pages = vnrPaginate(el);
   { const tx1 = el.querySelector('.vnr-box .vnr-text'), say = (d, n) => { const x = (curEl() || el).querySelector('.vnr-box .vnr-text'); if (x && VNR && VNR.sid === sid && !VNR.started) x.textContent = t('Preparando los fondos…') + (n ? ' ' + d + '/' + n : ''); };
     if (tx1) tx1.textContent = t('Preparando los fondos…');
@@ -9898,7 +9901,7 @@ async function vnrReport() {
   L.push('== LO QUE HIZO EL SERVIDOR ==');
   if (!Object.keys(srv).length) L.push('(sin informe del servidor: el capítulo se preparó antes de esta función, o lo leyó el guion básico; vuelve a generarlo)');
   Object.keys(srv).sort().forEach(k => L.push('[' + k + '] ' + JSON.stringify(srv[k], null, 1)));
-  L.push('', '== LO QUE VE EL LECTOR ==', 'Tramos: ' + segs.length + ' · con IA: ' + (v.aiN || (v.more ? 0 : segs.length)) + (v.more ? ' (la segunda parte aún no llega)' : ''), 'Emociones del tramo: ' + JSON.stringify(cnt('emo')), 'Lugares: ' + JSON.stringify(cnt('place')));
+  L.push('', '== LO QUE VE EL LECTOR ==', 'Guion: ' + (v.why ? 'BÁSICO (sin IA) · motivo: ' + v.why : 'de la IA') + ' · tramos: ' + segs.length + (v.more ? ' (la segunda parte aún no llega)' : ''), 'Emociones del tramo: ' + JSON.stringify(cnt('emo')), 'Lugares: ' + JSON.stringify(cnt('place')));
   const bl = {}; segs.forEach(b => { if (b.place && !bl[b.place]) { const u = v.bgs && v.bgs[b.place]; bl[b.place] = u ? ((v.bgAdj && v.bgAdj[u] ? 'GALERÍA DE LA AUTORÍA' : 'IA o guardado') + ' · ' + String(u).slice(-50)) : 'SIN FONDO'; } });
   L.push('Fondo de cada lugar: ' + JSON.stringify(bl, null, 1));
   L.push('Sprites por personaje: ' + JSON.stringify(Object.fromEntries(Object.entries(v.cast || {}).map(([n, c]) => [n, Object.keys((c && c.sprites) || {}).join(',')]))));
