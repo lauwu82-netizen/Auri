@@ -9352,7 +9352,7 @@ function vnrPaginate(el) {
     sg.text.split(' ').forEach(w => { const tr = cur ? cur + ' ' + w : w; if (cur && lines(tr) > 5) { flush(); cur = w; off = words; } else cur = tr; words++; });
     flush();
   });
-  const merged = []; pages.forEach(p => { const q = merged[merged.length - 1]; if (q && !p.sep && !q.sep && !p.chat && !q.chat && !p.cg && !q.cg && q.who === p.who && q.emo === p.emo && q.focus === p.focus && lines(q.text + ' ' + p.text) <= 5) { q.text += ' ' + p.text; q.stage = p.stage; } else merged.push(p); });
+  const merged = []; pages.forEach(p => { const q = merged[merged.length - 1]; if (q && !p.sep && !q.sep && !p.chat && !q.chat && !p.cg && !q.cg && q.who === p.who && q.emo === p.emo && JSON.stringify(q.emos || {}) === JSON.stringify(p.emos || {}) && q.focus === p.focus && lines(q.text + ' ' + p.text) <= 5) { q.text += ' ' + p.text; q.stage = p.stage; } else merged.push(p); });
   return merged;
 }
 /** Lugares que se detectan en el texto sin IA (por palabras): sirven de respaldo si el guion de la IA no llegó. */
@@ -9570,7 +9570,8 @@ async function vnrServer(cu, local, ocName, useOc, ch, names, rawText) {
   const texts = d.script.map(x => {
     const st = (x.stage || []).map(nm).filter(Boolean), who = nm(x.who); if (x.place) place = x.place;
     const fc = nm(x.focus); for (const w of [who, fc]) if (w && !st.includes(w)) { if (st.length >= 3) st.pop(); st.push(w); }      // quien habla (o de quien trata la frase) siempre se ve, aunque la IA no lo haya puesto en escena
-    return { text: useOc ? fillHE(fillTN(String(x.t), ocName || t('Lectora')), ch) : String(x.t), who, emo: x.emo || 'neutral', stage: st, hid: (x.hid || []).map(nm).filter(Boolean), focus: who || fc || st[0] || '', place };
+    const emo = x.emo || 'neutral', emos = {}; Object.entries(x.emos && typeof x.emos === 'object' ? x.emos : {}).forEach(([k, v]) => { const kk = nm(k); if (kk && v) emos[kk] = String(v); }); if (who) emos[who] = emo;      // emoción de cada personaje presente; quien habla siempre lleva la del tramo
+    return { text: useOc ? fillHE(fillTN(String(x.t), ocName || t('Lectora')), ch) : String(x.t), who, emo, emos, stage: st, hid: (x.hid || []).map(nm).filter(Boolean), focus: who || fc || st[0] || '', place };
   });
   const lt = local.filter(b => !b.sep && !b.chat && !b.cg).length, out = []; let seen = 0, ti = 0;
   local.forEach(b => { if (b.sep || b.chat || b.cg) { const upto = lt ? Math.round(seen / lt * texts.length) : texts.length; while (ti < upto) out.push(texts[ti++]); out.push(b); } else seen++; });
@@ -9776,9 +9777,11 @@ function vnrDraw() {
   const xs = vnrXs(VNR.order.length), have = new Map([...stage.children].map(c => [c.dataset.n, c]));
   have.forEach((c, n) => { if (!VNR.order.includes(n)) c.remove(); });
   VNR.order.forEach((n, k) => {
-    let c = have.get(n); const a = vnrAdjOf(n), src = vnrSprite(VNR.cast[n], n === pg.focus ? pg.emo : 'neutral');
+    let c = have.get(n); const a = vnrAdjOf(n), emoOfChar = (g, q) => (g.emos && g.emos[q]) || (q === g.focus ? g.emo : '') || '', emo = emoOfChar(pg, n), src = vnrSprite(VNR.cast[n], emo);
     if (!c) { c = document.createElement('div'); c.className = 'vnr-ch'; c.dataset.n = n; c.innerHTML = '<div class="vnr-fig"></div>'; stage.appendChild(c); }
     c.classList.toggle('on', n === pg.focus); c.classList.toggle('sil', (pg.hid || []).includes(n)); c.style.left = (xs[k] + a.x) + '%';
+    [...c.classList].filter(q => q.startsWith('vnr-emo-')).forEach(q => c.classList.remove(q)); if (emo) c.classList.add('vnr-emo-' + emo); c.dataset.emo = emo;   // marca la emoción pedida aunque falte su sprite (entonces se ve el neutral)
+    c.dataset.fb = emo && !((VNR.cast[n] && VNR.cast[n].sprites) || {})[emo] ? '1' : '';
     const fig = c.firstChild; fig.style.transform = `translateY(${a.y}%) scale(${a.s})`;
     const cur = fig.dataset.src || ''; if (cur !== src) { fig.dataset.src = src; fig.innerHTML = src ? `<img src="${esc(src)}" alt="${esc(n)}" draggable="false">` : `<span class="vnr-ini">${esc([...n][0].toUpperCase())}</span>`; const im = fig.querySelector('img'); if (im) im.addEventListener('load', () => vnrLay(stage)); }
   });
