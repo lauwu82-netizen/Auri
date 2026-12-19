@@ -93,8 +93,17 @@ const STYLE_HINTS: Array<[RegExp, string]> = [
   [/kawaii|pastel/i, 'soft kawaii pastel colors, cute and bright atmosphere'],
   [/escuela|colegio|instituto|preparatoria|secundaria|bachillerato/i, 'modern school, clean hallways, large windows, soft daylight'],
 ];
-function styleHint(text: string): string {
-  return STYLE_HINTS.filter(([re]) => re.test(text)).slice(0, 2).map(h => h[1]).join(', ');   // se acumulan las coincidencias (máx. 2): «gótica» + «escuela» da una escuela gótica
+/** Lugares donde cada estilo tiene sentido: un estilo gótico no debe ir a una playa, un parque ni una cocina */
+const STYLE_PLACES: Array<[RegExp, RegExp]> = [
+  [/g[oó]tic/i, /school|class|hallway|library|church|mansion|castle|cemetery|university|stage|nightclub|hospital|office|workshop|basement|ceiling/i],
+  [/cyberpunk|futurist/i, /street|rooftop|club|office|station|city|stage|nightclub|workshop|hospital/i],
+  [/medieval/i, /castle|mansion|forest|garden|church|cemetery|village|tavern|stage/i],
+  [/cozy countryside/i, /garden|forest|park|home|kitchen|living|bedroom|farm|village/i],
+];
+function styleHint(text: string, place = ''): string {
+  // Solo se mira el libro (título, sinopsis, etiquetas), nunca el texto del capítulo: una sola palabra suelta («vitral», «magia») no define el mundo entero
+  const hits = STYLE_HINTS.filter(([re, h]) => re.test(text) && (!place || (STYLE_PLACES.find(([k]) => k.test(h)) || [null, /./])[1].test(place))).slice(0, 2);
+  return hits.map(h => h[1]).join(', ');
 }
 /** Crea UN fondo (sin personas). Por defecto Flux Schnell (oficial, barato, 16:9); VN_BG_MODEL puede cambiarlo. Devuelve la URL temporal de Replicate. */
 async function genBgUrl(env: Env, TOKEN: string, scene: string, style = ''): Promise<string> {
@@ -172,20 +181,27 @@ function chunkText(text: string, max = 3000): string[] {
 }
 /** Palabras que delatan una emoción aunque la IA haya dicho neutral (solo se usan emociones que la autoría sí subió) */
 const KW_EMO: Array<[string, RegExp]> = [
-  ['llorando_cascada', /llor\w* a (mares|cascadas|l[aá]grima viva)|a (mares|cascadas)|desconsolad\w*|ba[ñn]ad[oa] en l[aá]grimas|sollozando sin parar/i],
-  ['carcajada', /carcajad\w*|se parti[óo] de (la )?risa|muri[óo]ndose de (la )?risa/i],
-  ['panico', /p[aá]nico|aterrad\w*|terror\w*/i],
+  ['llorando_cascada', /llor\w* a (mares|cascadas|c[aá]ntaros|moco tendido|l[aá]grima viva)|a (mares|cascadas|c[aá]ntaros)|desconsolad\w*|ba[ñn]ad[oa] en l[aá]grimas|sollozando sin parar|ri[oó]s de l[aá]grimas|rompi[oó] a llorar|😭/i],
+  ['carcajada', /😂|🤣|carcajad\w*|se parti[óo] de (la )?risa|muri[óo]ndose de (la )?risa/i],
+  ['panico', /😱|p[aá]nico|aterrad\w*|terror\w*/i],
   ['asustado', /miedo|asust\w*|temblar\w*|tembl\w*|angusti\w*|escalofr\w*/i],
-  ['enojado', /enoj\w*|enfad\w*|furios\w*|rabia|furia|apret[óo] los (pu[ñn]os|dientes)|gru[ñn][ióo]\w*/i],
-  ['sonrojado', /sonroj\w*|rubor\w*|se puso colorad\w*|avergonz\w*|le ardieron las mejillas/i],
-  ['triste', /llor\w*|l[aá]grim\w*|trist\w*|sollo\w*|se le quebr[óo] la voz|nudo en la garganta/i],
-  ['feliz', /sonri[óo]|sonri[eé]|sonr[ií]e|r[ií]o\b|rieron|risa|feliz|felices|alegr\w*|content[ao]s?|abraz\w*/i],
+  ['enojado', /😡|🤬|enoj\w*|enfad\w*|furios\w*|rabia|furia|apret[óo] los (pu[ñn]os|dientes)|gru[ñn][ióo]\w*/i],
+  ['sonrojado', /😳|🥺|sonroj\w*|rubor\w*|se puso colorad\w*|avergonz\w*|le ardieron las mejillas/i],
+  ['triste', /😢|😞|💔|llor\w*|l[aá]grim\w*|trist\w*|sollo\w*|se le quebr[óo] la voz|nudo en la garganta/i],
+  ['feliz', /😊|😄|😁|🥰|sonri[óo]|sonri[eé]|sonr[ií]e|r[ií]o\b|rieron|risa|feliz|felices|alegr\w*|content[ao]s?|abraz\w*/i],
 ];
 function kwEmo(t: string, emos: string[]): string | null { for (const [k, rx] of KW_EMO) if (emos.includes(k) && rx.test(t)) return k; return null; }
 /** Segunda pasada: los tramos que quedaron en neutral se vuelven a mirar con el contexto de las líneas de al lado */
 async function refineEmotions(script: Array<Record<string, unknown>>, emos: string[], ask: (prompt: string) => Promise<string>): Promise<number> {
   let changed = 0; if (emos.length < 2) return 0;
   for (const x of script) if (x.emo === 'neutral') { const k = kwEmo(String(x.t), emos); if (k) { x.emo = k; changed++; } }
+  // Señales fuertes («llorar a mares», 😭, carcajadas, pánico): mandan sobre una emoción más suave que la IA haya puesto (triste, feliz, asustado…)
+  const soft: Record<string, string[]> = { llorando_cascada: ['neutral', 'triste', 'sonrojado'], carcajada: ['neutral', 'feliz'], panico: ['neutral', 'asustado'] };
+  for (const x of script) for (const k of Object.keys(soft)) {
+    if (!emos.includes(k) || !String(x.t).match((KW_EMO.find(e => e[0] === k) as [string, RegExp])[1]) || !soft[k].includes(String(x.emo))) continue;
+    const em = (x.emos && typeof x.emos === 'object' ? x.emos : (x.emos = {})) as Record<string, string>, w = String(x.who || '');
+    x.emo = k; if (w) em[w] = k; changed++; break;
+  }
   const hints = emos.filter(k => EMO_HINT[k]).map(k => `  · ${k}: ${EMO_HINT[k]}`).join('\n');
   for (let a = 0; a < script.length; a += 30) {
     const win = script.slice(a, a + 30);
@@ -440,7 +456,7 @@ async function run(req: Request, env: Env): Promise<Response> {
     const unlockB = async () => { if (lkb === true) await rpc('vn_lock_release', { p_chapter: cid, p_key: lkKey, p_uid: user.id }); };
     const stop = await budget(); if (stop) { await unlockB(); return stop; }
     try {
-      const st0 = ch.stories || {}, u = await genBgUrl(env, TOKEN, pl.replace(/-/g, ' '), styleHint([ch.title, st0.title, st0.synopsis, (st0.tags || []).join(' '), String(ch.text || '').slice(0, 6000)].join(' ')));
+      const st0 = ch.stories || {}, u = await genBgUrl(env, TOKEN, pl.replace(/-/g, ' '), styleHint([st0.title, st0.synopsis, (st0.tags || []).join(' '), st0.genre].join(' '), pl));
       if (!u) { await unlockB(); return json({ failed: true, why: 'sin imagen' }); }
       await spend('background', num('VN_COST_BG', 0.004), pl);
       const pu = await persist(URL_, H, u, `ai/bg/${String(cid).slice(0, 8)}-${hash.slice(0, 12)}-${pk}${forced ? '-' + Date.now() : ''}`);

@@ -9228,11 +9228,11 @@ const VN_USER_IC = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" 
 const VNF = {};                                          // libros marcados como compatibles (para los que aún no traen vn del servidor)
 const vnReadBtn = (s, next) => vnOn() && s.mode !== 'chat' ? `<a class="button secondary" data-dir="next" style="width:100%;max-width:420px;margin-top:8px" href="#/vnr/${esc(s.id)}/${next.idx + 1}">${t('Leer en novela visual')}</a>` : '';
 const VN_KW = {
-  feliz: /\b(sonri[óo]|sonri[eé]|sonr[ií]e|r[ií]o|rieron|rio|reír|risa|feliz|felices|alegr\w*|content[ao]s?|abraz\w*|emocionad\w*|carcajad\w*)/i,
-  triste: /\b(llor\w*|l[aá]grim\w*|trist\w*|sollo\w*|dolor\w*|apenad\w*|suspir\w*|melanc\w*|extra[ñn]\w*)/i,
+  feliz: /😊|😄|🥰|\b(sonri[óo]|sonri[eé]|sonr[ií]e|r[ií]o|rieron|rio|reír|risa|feliz|felices|alegr\w*|content[ao]s?|abraz\w*|emocionad\w*|carcajad\w*)/i,
+  triste: /😭|😢|💔|\b(llor\w*|l[aá]grim\w*|trist\w*|sollo\w*|dolor\w*|apenad\w*|suspir\w*|melanc\w*|extra[ñn]\w*)/i,
   sonrojado: /\b(sonroj\w*|rubor\w*|mejillas|colorad[ao]s?|avergonz\w*|nervios\w*|tartamude\w*)/i,
-  asustado: /\b(preocupad\w*|angusti\w*|miedo|asust\w*|temblar\w*|tembl\w*|p[aá]nico|grit[óo]|aterrad\w*|terror\w*|horror\w*|escalofr\w*)/i,
-  enojado: /\b(enoj\w*|enfad\w*|irritad\w*|furios\w*|rabia|ira|gru[ñn][ióo]\w*|apret[óo] los (pu[ñn]os|dientes)|furia|molest\w*|maldit\w*)/i
+  asustado: /😱|\b(preocupad\w*|angusti\w*|miedo|asust\w*|temblar\w*|tembl\w*|p[aá]nico|grit[óo]|aterrad\w*|terror\w*|horror\w*|escalofr\w*)/i,
+  enojado: /😡|🤬|\b(enoj\w*|enfad\w*|irritad\w*|furios\w*|rabia|ira|gru[ñn][ióo]\w*|apret[óo] los (pu[ñn]os|dientes)|furia|molest\w*|maldit\w*)/i
 };
 /** Emoción de una frase por palabras clave: gana la que más coincidencias tiene (no la que va primero) */
 function vnEmoKw(x) {
