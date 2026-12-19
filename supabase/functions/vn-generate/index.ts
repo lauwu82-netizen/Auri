@@ -207,7 +207,7 @@ const KW_EMO: Array<[string, RegExp]> = [
 ];
 function kwEmo(t: string, emos: string[]): string | null { for (const [k, rx] of KW_EMO) if (emos.includes(k) && rx.test(t)) return k; return null; }
 /** Segunda pasada: los tramos que quedaron en neutral se vuelven a mirar con el contexto de las líneas de al lado */
-async function refineEmotions(script: Array<Record<string, unknown>>, emos: string[], ask: (prompt: string) => Promise<string>): Promise<number> {
+async function refineEmotions(script: Array<Record<string, unknown>>, emos: string[], ask: (prompt: string) => Promise<string>, maxCalls = 99): Promise<number> {
   let changed = 0; if (emos.length < 2) return 0;
   for (const x of script) if (x.emo === 'neutral') { const k = kwEmo(String(x.t), emos); if (k) { x.emo = k; changed++; } }
   // Euforia mal leída como miedo: gritos de emoción ≠ asustado. Si el tramo no trae palabras de miedo y su entorno (o el propio texto) es alegre, pasa a feliz/emocionado
@@ -228,9 +228,11 @@ async function refineEmotions(script: Array<Record<string, unknown>>, emos: stri
     x.emo = k; if (w) em[w] = k; changed++; break;
   }
   const hints = emos.filter(k => EMO_HINT[k]).map(k => `  · ${k}: ${EMO_HINT[k]}`).join('\n');
+  let calls = 0;
   for (let a = 0; a < script.length; a += 30) {
     const win = script.slice(a, a + 30);
     if (!win.some(x => x.emo === 'neutral' && String(x.t).length >= 12)) continue;
+    if (calls++ >= maxCalls) break;
     const lines = win.map((x, i) => `${i}. [${x.who || 'narración'}] (${x.emo}) ${String(x.t).replace(/\s+/g, ' ').slice(0, 260)}`).join('\n');
     const prompt = `Eres un asistente técnico que ETIQUETA emociones en un texto de ficción para una plataforma de lectura para adultos; no juzgas, no censuras ni resumes. Para cada línea numerada elige la emoción de quien habla (o del personaje del tramo) entre: ${emos.join(', ')}.${hints ? '\nCuándo usar las especiales:\n' + hints : ''}
 Entre paréntesis está la emoción actual. Corrige las que estén en neutral cuando haya cualquier emoción, aunque sea pequeña (alegría en un halago, enojo en una réplica seca, tristeza en una confesión, vergüenza en un momento íntimo, miedo ante una amenaza, sorpresa ante algo inesperado). Usa las líneas de alrededor como contexto. Deja neutral solo lo que de verdad no tenga emoción. Una frase de cortesía o un dicho no es la emoción que nombra.
@@ -492,17 +494,18 @@ async function run(req: Request, env: Env): Promise<Response> {
 
   if (body.action === 'script') {
     if (ch.stories?.mature) return json({ error: 'mature' }, 403);                // nada de capítulos +18 hacia la IA (protege la cuenta de Replicate)
-    const cref = 'chapter:' + cid + ':' + hash, xref = cref + ':x', pn = Number(body.part) === 2 ? 2 : 1;
-    // Capítulos largos: la parte 1 (~12 000 caracteres) se entrega pronto y la parte 2 se genera mientras la persona lee (se cobran 2 gemas más de una vez; si la parte 2 falla se devuelven)
+    const cref = 'chapter:' + cid + ':' + hash, xref = cref + ':x';
+    // El capítulo se prepara por partes: una parte = un bloque de ~3500 caracteres = una llamada a la función (así ninguna llamada se pasa de los recursos de Supabase: el error 546 salía al hacer todos los bloques juntos).
+    // La parte 1 se entrega pronto y las demás se piden mientras se lee. Capítulos largos (>15 000 caracteres): 2 gemas extra una sola vez; si una parte falla se devuelven.
     const fullText = String(ch.text || '').split(/\n\s*\n/).filter((p: string) => !/^\s*::(chat|sep|cg)/.test(p)).join('\n\n').slice(0, 48000);
-    const long = fullText.length > 15000;
-    const cutAt = (() => { if (!long) return fullText.length; const k = fullText.lastIndexOf('\n\n', 12000); return k >= 6000 ? k : 12000; })();
-    const restFrom = long ? fullText.slice(cutAt).trim().slice(0, 60) : '';
+    const blocksAll = chunkText(fullText, 3500).slice(0, 14), nb = Math.max(1, blocksAll.length), multi = nb > 1, long = fullText.length > 15000;
+    const pn = Math.max(1, Math.min(nb, Math.floor(Number(body.part)) || 1));
+    const totalLen = Math.max(1, blocksAll.reduce((a, b) => a + b.length, 0)); let acc0 = 0; const cuts = blocksAll.map(b => +((acc0 += b.length) / totalLen).toFixed(4));
     const spGet = async (k: string) => { const r = await fetch(`${URL_}/rest/v1/vn_assets?chapter_id=eq.${cid}&hash=eq.${hash}&key=eq.${k}&select=url`, { headers: H }), d = r.ok ? (await r.json())[0] : null; try { return d && d.url && d.url !== '-' ? JSON.parse(d.url) : null; } catch { return null; } };
     const spPut = async (k: string, v: unknown) => { await fetch(`${URL_}/rest/v1/vn_assets`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ chapter_id: cid, hash, key: k, url: JSON.stringify(v) }) }); };
     let sp1: Array<Record<string, unknown>> = [];
     // candado: si el guion ya existe se entrega normal; si otra persona lo está preparando, esta espera SIN pagar todavía; si nadie lo prepara, esta lo toma
-    const lkS = (pn === 2 ? 'script2:' : 'script:') + hash.slice(0, 16); let lockedS = false;
+    const lkS = (pn > 1 ? 'script' + pn + ':' : 'script:') + hash.slice(0, 16); let lockedS = false;
     const unlockS = async () => { if (lockedS) { lockedS = false; await rpc('vn_lock_release', { p_chapter: cid, p_key: lkS, p_uid: user.id }); } };
     let variant = 0;
     if (pn === 1) {
@@ -519,14 +522,15 @@ async function run(req: Request, env: Env): Promise<Response> {
     } catch (e) { console.error('variante', e); }
     const got = await fetch(`${URL_}/rest/v1/vn_scripts?chapter_id=eq.${cid}&hash=eq.${hash}&select=script`, { headers: H });
     const have = got.ok ? (await got.json())[0] : null; if (have) { await unlockS(); return json({ script: have.script, assets: {}, variant, cached: true }); }
-    if (long) { const p1 = await spGet('sp:1'); if (p1) { await unlockS(); return json({ script: p1, assets: {}, variant, more: true, rest_from: restFrom, cut_frac: cutAt / Math.max(1, fullText.length) }); } }     // la parte 1 ya la preparó otra persona     // ya preparado por la primera persona que lo leyó
+    if (multi) { const p1 = await spGet('sp:1'); if (p1) { await unlockS(); return json({ script: p1, assets: {}, variant, more: true, nb, cuts }); } }     // la parte 1 ya la preparó otra persona     // ya preparado por la primera persona que lo leyó
     { const stop = await budget(); if (stop) { await refund(cref); if (long) await refund(xref); await unlockS(); return stop; } }
     } else {
-      if (!long) return json({ error: 'no_part2' }, 400);
-      const p2 = await spGet('sp:2'); if (p2) return json({ script: p2, part: 2, cached: true });
-      sp1 = (await spGet('sp:1')) || []; if (!sp1.length) return json({ error: 'part1' }, 409);
+      if (!multi) return json({ error: 'no_part' }, 400);
+      const pdone = await spGet('sp:' + pn); if (pdone) return json({ script: pdone, part: pn, nb, cached: true });
+      if (!(await spGet('sp:1'))) return json({ error: 'part1' }, 409);
+      sp1 = (await spGet('sp:' + (pn - 1))) || [];
       const lk2 = await rpc('vn_lock_take', { p_chapter: cid, p_key: lkS, p_uid: user.id }); if (lk2 === false) return json({ busy: true }); lockedS = lk2 === true;
-      const stop2 = await budget(); if (stop2) { await refund(xref); await unlockS(); return stop2; }
+      const stop2 = await budget(); if (stop2) { if (long) await refund(xref); await unlockS(); return stop2; }
     }
     const cs = await fetch(`${URL_}/rest/v1/vn_characters?story_id=eq.${ch.story_id}&select=name,aliases`, { headers: H }), csRows = (cs.ok ? await cs.json() : []) as Array<{ name: string; aliases?: string | null }>, cast = csRows.map(c => c.name), aliasMap: Record<string, string> = {}; csRows.forEach(c => { if (c.aliases && c.aliases.trim()) aliasMap[c.name] = c.aliases.trim(); }); if (!cast.includes('TN')) cast.push('TN');   // TN = la persona que lee (la app lo cambia por el nombre de su OC)
     const es = await fetch(`${URL_}/rest/v1/vn_emotions?select=key`, { headers: H }), allEmos = (es.ok ? await es.json() : []).map((e: { key: string }) => e.key);
@@ -534,7 +538,7 @@ async function run(req: Request, env: Env): Promise<Response> {
     const sr = await fetch(`${URL_}/rest/v1/vn_characters?story_id=eq.${ch.story_id}&select=sprites`, { headers: H }), used = new Set<string>(['neutral']);
     for (const c of (sr.ok ? await sr.json() : []) as Array<{ sprites?: Record<string, string> }>) for (const [k, v] of Object.entries(c.sprites || {})) if (/^https:\/\//.test(String(v || ''))) used.add(k);
     const emos = allEmos as string[], conSprite = allEmos.filter((k: string) => used.has(k)) as string[];      // la IA conoce todas las emociones; las que tienen arte subido se prefieren
-    const text = pn === 2 ? fullText.slice(cutAt).trim() : long ? fullText.slice(0, cutAt) : fullText.slice(0, 24000);
+    const text = blocksAll[pn - 1] || fullText.slice(0, 3500);
     // Cadena de modelos: si uno se niega (contenido fuerte) o devuelve algo que no es el guion, se prueba el siguiente.
     // VN_TEXT_MODELS = "modelo1,modelo2,modelo3" (por defecto uno solo). Si ninguno sirve, la app usa su guion de prueba y el lector nunca se rompe.
     const models = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || 'meta/meta-llama-3-70b-instruct,meta/meta-llama-3-8b-instruct').split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
@@ -579,7 +583,7 @@ async function run(req: Request, env: Env): Promise<Response> {
       };
       const ctxOf = (last: Seg, prev: Seg[] = []) => 'Contexto de la parte anterior del capítulo (solo para dar continuidad, NO lo repitas ni lo etiquetes): último lugar "' + String(last.place || '') + '"; en escena: ' + ((last.stage as string[]) || []).join(', ') + '. Cómo venía la escena (emoción entre paréntesis): ' +
         prev.slice(-6).map(x => '[' + String(x.who || 'narración') + '] (' + String(x.emo || 'neutral') + ') ' + String(x.t || '').replace(/\s+/g, ' ').slice(0, 140)).join(' / ') + '.' + (text.length > 6000 ? ' Resumen del inicio del capítulo: ' + text.slice(0, 500).replace(/\s+/g, ' ') + '…' : '');
-      const all: Seg[] = []; let ctx = pn === 2 && sp1.length ? ctxOf(sp1[sp1.length - 1], sp1) : '', ok = true;
+      const all: Seg[] = []; let ctx = pn > 1 && sp1.length ? ctxOf(sp1[sp1.length - 1], sp1) : '', ok = true;
       // Bloques de ~3500 caracteres (así la respuesta cabe en max_tokens) lanzados en paralelo, escalonados para no pasar el límite de Replicate: el capítulo tarda lo de un bloque, no la suma.
       // Cada bloque recibe como contexto el final del texto anterior (sin esperar a que se etiquete).
       const blocks = chunkText(text, 3500).slice(0, 10), ctx0 = ctx;
@@ -588,7 +592,7 @@ async function run(req: Request, env: Env): Promise<Response> {
         return labelCovered(bt, idx === 0 ? ctx0 : 'El texto justo antes de este bloque termina así (solo para entender la escena, NO lo etiquetes): «' + blocks[idx - 1].slice(-350).replace(/\s+/g, ' ') + '»');
       }));
       for (const g of res) {
-        if (g && 'stop' in g) { await refund(pn === 2 ? xref : cref); if (pn === 1 && long) await refund(xref); await unlockS(); return g.stop; }
+        if (g && 'stop' in g) { if (pn === 1) await refund(cref); if (long) await refund(xref); await unlockS(); return g.stop; }
         if (!g || !g.length) { ok = false; break; }
         all.push(...g);
       }
@@ -596,19 +600,21 @@ async function run(req: Request, env: Env): Promise<Response> {
         script = all;
         // segunda pasada de emociones con el primer modelo de la lista
         try {
-          const n = await refineEmotions(script, conSprite.length > 1 ? conSprite : emos, async (prompt) => { const b = await budget(); if (b) throw new Error('presupuesto'); const out = await replicate(models[0], { prompt, max_tokens: 1500, temperature: 0.3 }, TOKEN); await spend('analysis', num('VN_COST_EMO', 0.005), 'EMOCIONES · ' + models[0].slice(0, 100)); return Array.isArray(out) ? out.join('') : String(out); });
+          const n = await refineEmotions(script, conSprite.length > 1 ? conSprite : emos, async (prompt) => { const b = await budget(); if (b) throw new Error('presupuesto'); const out = await replicate(models[0], { prompt, max_tokens: 1500, temperature: 0.3 }, TOKEN); await spend('analysis', num('VN_COST_EMO', 0.005), 'EMOCIONES · ' + models[0].slice(0, 100)); return Array.isArray(out) ? out.join('') : String(out); }, 2);
           console.log('emociones corregidas', n); rep.refinadas = n;
         } catch (e) { console.error('emociones', e); }
       }
     }
-    if (!script) { rep.fallo = true; await spPut('rp:' + pn, rep); await refund(pn === 2 ? xref : cref); if (pn === 1 && long) await refund(xref); await unlockS(); return pn === 2 ? json({ failed: true, part: 2 }) : json({ error: 'bad_script' }, 502); }                              // el cliente sigue con su guion de prueba
+    if (!script) { rep.fallo = true; await spPut('rp:' + pn, rep); if (pn === 1) await refund(cref); if (long) await refund(xref); await unlockS(); return pn > 1 ? json({ failed: true, part: pn }) : json({ error: 'bad_script' }, 502); }                              // el cliente sigue con su guion de prueba
     { const hist = (k: string) => script!.reduce((a: Record<string, number>, x) => { const v = String(x[k] || '-'); a[v] = (a[v] || 0) + 1; return a; }, {}); rep.tramos = script.length; rep.emociones_usadas = hist('emo'); rep.lugares = hist('place'); await spPut('rp:' + pn, rep); }
-    if (pn === 2) {
-      await spPut('sp:2', script);
-      await fetch(`${URL_}/rest/v1/vn_scripts`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ chapter_id: cid, hash, script: [...sp1, ...script] }) });      // desde aquí, quien lea el capítulo lo recibe completo
-      await unlockS(); return json({ script, part: 2 });
+    if (pn > 1) {
+      await spPut('sp:' + pn, script);
+      const done: Array<Array<Record<string, unknown>>> = [];                    // cuando ya están todas las partes, el capítulo completo se guarda y quien lo lea después lo recibe entero
+      for (let q = 1; q <= nb; q++) { const g = q === pn ? script : await spGet('sp:' + q); if (!g) break; done.push(g as Array<Record<string, unknown>>); }
+      if (done.length === nb) await fetch(`${URL_}/rest/v1/vn_scripts`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ chapter_id: cid, hash, script: done.flat() }) });
+      await unlockS(); return json({ script, part: pn, nb });
     }
-    if (long) { await spPut('sp:1', script); await unlockS(); return json({ script, assets: {}, variant, more: true, rest_from: restFrom, cut_frac: cutAt / Math.max(1, fullText.length) }); }
+    if (multi) { await spPut('sp:1', script); await unlockS(); return json({ script, assets: {}, variant, more: true, nb, cuts }); }
     await fetch(`${URL_}/rest/v1/vn_scripts`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ chapter_id: cid, hash, script }) });
     await unlockS();
     return json({ script, assets: {}, variant });                                                                  // los fondos se piden aparte, uno por uno (action 'bg')

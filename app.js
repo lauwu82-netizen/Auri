@@ -9607,15 +9607,19 @@ function vnrCutLocal(local, frac) {
 }
 let VN_LAST = null;     // última respuesta del servidor al pedir el guion (para el informe de IA)
 async function vnrServer(cu, local, ocName, useOc, ch, names, rawText, part) {
-  let r = null; try { r = await sbApi('/functions/v1/vn-generate', { method: 'POST', body: { action: 'script', chapter_id: cu, ...(part === 2 ? { part: 2 } : {}) } }); } catch (e) { r = null; }
-  if (part !== 2) VN_LAST = r ? { status: r.status, ok: !!r.ok, red: !!r.net, error: String((r.data && (r.data.error || r.data.message)) || ''), detalle: String((r.data && (r.data.detail || r.data.reason || r.data.why)) || '').slice(0, 200), con_guion: !!(r.data && Array.isArray(r.data.script)) } : { sin_respuesta: true };
-  if (part === 2 && r && r.ok && r.data && r.data.failed) return { failed: true };
+  const pk = part > 1 ? part : 1;      // el capítulo se prepara por partes (un bloque por llamada); la 1 llega primero y las demás se piden mientras se lee
+  let r = null; try { r = await sbApi('/functions/v1/vn-generate', { method: 'POST', body: { action: 'script', chapter_id: cu, ...(pk > 1 ? { part: pk } : {}) } }); } catch (e) { r = null; }
+  if (pk === 1 || !r || !r.ok || (r.data && r.data.failed)) VN_LAST = r ? { parte: pk, status: r.status, ok: !!r.ok, red: !!r.net, error: String((r.data && (r.data.error || r.data.message)) || ''), detalle: String((r.data && (r.data.detail || r.data.reason || r.data.why)) || '').slice(0, 200), con_guion: !!(r.data && Array.isArray(r.data.script)) } : { parte: pk, sin_respuesta: true };
+  if (pk > 1 && r && r.ok && r.data && r.data.failed) return { failed: true };
   if (r && r.status === 402) return { pay: true };
   if (r && r.ok && r.data && r.data.busy) return { busy: true };                 // otra persona lo está preparando: se espera sin pagar
   if (r && r.ok && !isOwner()) { try { walletLoad(); } catch (e) { /* ignorar */ } }        // ya se cobró: actualiza el saldo que se ve
   const d = r && r.ok && r.data || {}; VN_VAR = Math.max(0, Math.floor(Number(d.variant) || 0)); if (!Array.isArray(d.script) || !d.script.length) return {};
   let more = null;
-  if (d.more && part !== 2) { const cut = vnrCutLocal(local, Math.min(0.95, Math.max(0.05, Number(d.cut_frac) || 0.5))); more = { localB: local.slice(cut) }; local = local.slice(0, cut); }      // capítulo largo: esta respuesta solo trae la parte 1
+  if (d.more && pk === 1 && Array.isArray(d.cuts) && d.cuts.length > 1) {      // capítulo en varias partes: esta respuesta solo trae la primera
+    const idx = d.cuts.map(c => vnrCutLocal(local, Math.min(1, Math.max(0, Number(c) || 0)))), locals = idx.map((e, q) => local.slice(q ? idx[q - 1] : 0, q === idx.length - 1 ? local.length : e));
+    more = { nb: d.cuts.length, locals }; local = locals[0];
+  }
   d.script = vnSplitLines(vnFixText(d.script, rawText, names));
   vnFixWho(d.script, rawText, names);
   const nm = n => String(n || '').toUpperCase() === 'TN' ? (useOc ? ocName : '') : n || '';
@@ -9661,7 +9665,7 @@ async function vnrBoot(sid, n) {
   VN_SPR = { rows, oc: oc || { sprites: {} } }; VN_WORDS = vnWords(ch.text);
   const text = s.useReaderCharacter ? fillHE(fillTN(ch.text, ocName || t('Lectora')), S.character) : ch.text, rawParas = paraSplit(ch.text);
   const cast = {}; rows.forEach(c => { cast[c.name] = c; }); if (ocName && !cast[ocName]) cast[ocName] = { name: ocName, sprites: (oc && oc.sprites) || {}, adult: true, me: true };
-  let script = vnMock(text, Object.keys(cast), rawParas), bgs = {}, aiN = 0, more = null, why = !vnOn() ? 'la IA de novela visual está apagada (vnOn=false)' : s.mature ? 'libro +18: nunca se manda a la IA' : '';
+  let script = vnMock(text, Object.keys(cast), rawParas), bgs = {}, pieces = null, more = null, why = !vnOn() ? 'la IA de novela visual está apagada (vnOn=false)' : s.mature ? 'libro +18: nunca se manda a la IA' : '';
   const cu = s.mature ? '' : cUuid(sid, ch.id);                  // libros +18: nunca se mandan a la IA; se leen con el guion local, gratis
   if (vnOn() && cu) {                                           // guion preparado por la IA (con lugar de cada escena) y fondos; si algo falla se lee con el guion local
     if (!(await vnrAsk(el, cu, s.useReaderCharacter ? rows : null, oc))) return;
@@ -9676,16 +9680,16 @@ async function vnrBoot(sid, n) {
     el = curEl(); if (!el) return;
     if (sv.pay) { toast(t('No te alcanzan las gemas cian. Puedes conseguirlas en Recompensas.')); return go('/story/' + sid); }
     if (!sv.script) why = 'el servidor no devolvió guion: ' + JSON.stringify(VN_LAST || {});
-    if (sv.script) { script = sv.script; bgs = sv.assets; if (sv.more) { aiN = script.length; more = sv.more; script = script.concat(sv.more.localB); } }
+    if (sv.script) { script = sv.script; bgs = sv.assets; if (sv.more) { more = sv.more; pieces = [{ ai: true, segs: sv.script }, ...sv.more.locals.slice(1).map(l => ({ ai: false, segs: l }))]; script = pieces.flatMap(q => q.segs); } }
     if (sv.script && !isOwner()) { const pd = LS.get(uk('vnpaid'), {}); pd[cu] = 1; LS.set(uk('vnpaid'), pd); }
   }
   script = vnrPlaces(script, cu || sid + ':' + n, s && s.genre);
-  VNR = { why, aiN, more: more && { ...more, ocName, useOc: !!s.useReaderCharacter, hc: S.character, names: Object.keys(cast).filter(k => k !== ocName), raw: ch.text }, sid, n: +n, ch, cu, s, cast, script, bgs, cgs: {}, pages: [], i: 0, order: [], next: s.chapters.find(c => c.idx === ch.idx + 1), adj: (vnLocalAdj()[sid] || {}) };
+  VNR = { why, pieces, more: more && { ...more, ocName, useOc: !!s.useReaderCharacter, hc: S.character, names: Object.keys(cast).filter(k => k !== ocName), raw: ch.text }, sid, n: +n, ch, cu, s, cast, script, bgs, cgs: {}, pages: [], i: 0, order: [], next: s.chapters.find(c => c.idx === ch.idx + 1), adj: (vnLocalAdj()[sid] || {}) };
   VNR.pages = vnrPaginate(el);
   { const tx1 = el.querySelector('.vnr-box .vnr-text'), say = (d, n) => { const x = (curEl() || el).querySelector('.vnr-box .vnr-text'); if (x && VNR && VNR.sid === sid && !VNR.started) x.textContent = t('Preparando los fondos…') + (n ? ' ' + d + '/' + n : ''); };
     if (tx1) tx1.textContent = t('Preparando los fondos…');
     await Promise.race([vnrBgQueue(cu, say), new Promise(r => setTimeout(r, 90000))]); el = curEl(); if (!el || !VNR || VNR.sid !== sid) return; VNR.started = true; }
-  if (VNR.more) vnrMore(VNR, el);          // capítulo largo: la IA prepara la segunda parte mientras se lee la primera
+  if (VNR.more) vnrMore(VNR);          // la IA prepara las demás partes mientras se lee la primera
   try { if (AST.getItem('auri.vnHint') === '1') el.querySelector('.vnr-hint').hidden = true; } catch (e) { /* ignorar */ }
   el.querySelector('.vnr-tap').addEventListener('click', ev => { if (ev.target.closest('[data-vnchat]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.key) chatOpen(pg.key); return; } if (ev.target.closest('[data-vncg]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.cg === 'intro') vnrCgBuy(pg); return; } const r = el.getBoundingClientRect(), left = ev.clientX - r.left < r.width * 0.28; vnrGo(left ? -1 : 1); try { AST.setItem('auri.vnHint', '1'); } catch (e) { /* ignorar */ } el.querySelector('.vnr-hint').hidden = true; });
   el.querySelector('[data-vnadj]').onclick = () => vnrAdjust(el);
@@ -9695,21 +9699,32 @@ async function vnrBoot(sid, n) {
   window.addEventListener('resize', re);
   await vnpPull(); el = curEl() || el; vnpRestore(el); vnrDraw();
 }
-/** Segunda parte de un capítulo largo: se pide a la IA en segundo plano y reemplaza el guion básico del resto sin mover la lectura */
-async function vnrMore(v, el) {
-  const m = v.more; if (!m || m.run) return; m.run = true; let sv = null;
-  for (let k = 0; k < 80; k++) {
+/** Cambia el guion básico de una parte por el de la IA sin mover la lectura */
+function vnrSwapPiece(v, idx, segs) {
+  const old = v.pieces[idx].segs; let start = 0; for (let q = 0; q < idx; q++) start += v.pieces[q].segs.length;
+  const cur = v.pages[v.i] || { si: 0, off: 0 }; let si = cur.si | 0;
+  v.pieces[idx] = { ai: true, segs }; v.script = v.pieces.flatMap(q => q.segs); vnrPlaces(v.script, v.cu || v.sid + ':' + v.n, v.s && v.s.genre);
+  if (si >= start + old.length) si += segs.length - old.length; else if (si >= start) si = start + Math.min(segs.length - 1, Math.round((si - start) / Math.max(1, old.length) * segs.length));
+  const off = si === (cur.si | 0) ? (cur.off | 0) : 0, box = document.querySelector('.vnr'); if (!box) return;
+  v.pages = vnrPaginate(box); let j = 0; v.pages.forEach((p, k) => { if (p.si < si || (p.si === si && (p.off | 0) <= off)) j = k; });
+  v.i = Math.min(j, v.pages.length - 1); vnrDraw();
+}
+/** Partes 2..N de un capítulo: se piden a la IA de una en una en segundo plano y reemplazan el guion básico de esa parte */
+async function vnrMore(v) {
+  const m = v.more; if (!m || m.run) return; m.run = true; let fails = 0;
+  for (let k = 2; k <= m.nb && fails < 2; k++) {
+    let sv = null;
+    for (let w = 0; w < 80; w++) {
+      if (VNR !== v) return;
+      sv = await vnrServer(v.cu, m.locals[k - 1], m.ocName, m.useOc, m.hc, m.names, m.raw, k);
+      if (!(sv && sv.busy)) break; await new Promise(res => setTimeout(res, 6000));
+    }
     if (VNR !== v) return;
-    sv = await vnrServer(v.cu, m.localB, m.ocName, m.useOc, m.hc, m.names, m.raw, 2);
-    if (!(sv && sv.busy)) break; await new Promise(res => setTimeout(res, 6000));
+    if (sv && sv.script && sv.script.length) vnrSwapPiece(v, k - 1, sv.script); else fails++;
   }
   if (VNR !== v) return; v.more = null;
-  if (!sv || !sv.script || !sv.script.length) { toast(isOwner() ? t('No se pudo preparar la segunda parte con la IA. Se lee con el guion básico.') : t('No se pudo preparar la segunda parte con la IA. Se lee con el guion básico y se te devuelven las 2 gemas extra.')); try { walletLoad(); } catch (e) { /* ignorar */ } return; }
-  const cur = v.pages[v.i] || { si: 0, off: 0 };
-  v.script.splice(v.aiN, v.script.length - v.aiN, ...sv.script); vnrPlaces(v.script, v.cu || v.sid + ':' + v.n, v.s && v.s.genre);
-  const box = document.querySelector('.vnr'); if (!box) return; v.pages = vnrPaginate(box);
-  let j = 0; v.pages.forEach((p, k) => { if (p.si < cur.si || (p.si === cur.si && (p.off | 0) <= (cur.off | 0))) j = k; }); v.i = Math.min(j, v.pages.length - 1);
-  vnrDraw(); vnrBgQueue(v.cu, () => {});          // fondos de los lugares nuevos de la segunda parte
+  if (fails) { toast(isOwner() || String(m.raw || '').length <= 15000 ? t('No se pudo preparar la segunda parte con la IA. Se lee con el guion básico.') : t('No se pudo preparar la segunda parte con la IA. Se lee con el guion básico y se te devuelven las 2 gemas extra.')); try { walletLoad(); } catch (e) { /* ignorar */ } }
+  vnrBgQueue(v.cu, () => {});          // fondos de los lugares nuevos
 }
 /** Créditos de los recursos (sprites) de la novela: lo escrito por la autoría; si es un enlace https, se puede abrir */
 function vnrCredits(list) {
