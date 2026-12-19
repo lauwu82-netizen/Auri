@@ -90,14 +90,15 @@ const STYLE_HINTS: Array<[RegExp, string]> = [
   [/cyberpunk|ne[oó]n|distop|futurist|sci-?fi|ciencia ficci[oó]n|nave espacial/i, 'futuristic cyberpunk setting, neon lights, glowing holograms, sleek metal and glass, rainy night atmosphere'],
   [/medieval|castillo|reino|fantas[ií]a|dragon|drag[oó]n|magia|hechicer|elfo|espada/i, 'medieval fantasy setting, stone castle, torches, banners, rustic wood and iron'],
   [/pueblo|campo|granja|rural|cottagecore/i, 'cozy countryside setting, warm natural light, wood and stone, plants'],
-  [/kawaii|pastel|escuela normal|instituto|colegio|preparatoria|secundaria|bachillerato/i, 'bright modern Japanese school, clean hallways, large windows, soft daylight'],
+  [/kawaii|pastel/i, 'soft kawaii pastel colors, cute and bright atmosphere'],
+  [/escuela|colegio|instituto|preparatoria|secundaria|bachillerato/i, 'modern school, clean hallways, large windows, soft daylight'],
 ];
 function styleHint(text: string): string {
-  const hit = STYLE_HINTS.find(([re]) => re.test(text)); return hit ? hit[1] : '';
+  return STYLE_HINTS.filter(([re]) => re.test(text)).slice(0, 2).map(h => h[1]).join(', ');   // se acumulan las coincidencias (máx. 2): «gótica» + «escuela» da una escuela gótica
 }
 /** Crea UN fondo (sin personas). Por defecto Flux Schnell (oficial, barato, 16:9); VN_BG_MODEL puede cambiarlo. Devuelve la URL temporal de Replicate. */
 async function genBgUrl(env: Env, TOKEN: string, scene: string, style = ''): Promise<string> {
-  const model = env.VN_BG_MODEL || 'black-forest-labs/flux-schnell', inside = /interior|inside|indoor|dentro|classroom|hallway|library|bedroom|kitchen|living-room|office|hospital|church|cafe|workshop|basement|cellar|ceiling|apartment|attic|bathroom|dorm|garage/i.test(scene) && !/exterior|outside|outdoor|courtyard|campus|street|rooftop/i.test(scene), outside = /exterior|outside|outdoor|courtyard|campus|street|park|garden|beach|forest|rooftop/i.test(scene), where = inside ? 'indoors, the inside of the room with walls, ceiling, windows and furniture, NOT the building exterior' : outside ? 'outdoors, exterior view' : '', prompt = `anime visual novel background, ${scene}, ${style ? style + ', ' : ''}${where ? where + ', ' : ''}no people, detailed, wide scene, no text`;
+  const model = env.VN_BG_MODEL || 'black-forest-labs/flux-schnell', fixed = /-(interior|exterior)-(day|evening|night)$/.test(scene.replace(/ /g, '-')), inside = !fixed && /interior|inside|indoor|dentro|classroom|hallway|library|bedroom|kitchen|living-room|office|hospital|church|cafe|workshop|basement|cellar|ceiling|apartment|attic|bathroom|dorm|garage/i.test(scene) && !/exterior|outside|outdoor|courtyard|campus|street|rooftop/i.test(scene), outside = !fixed && /exterior|outside|outdoor|courtyard|campus|street|park|garden|beach|forest|rooftop/i.test(scene), where = fixed ? '' : inside ? 'indoors, the inside of the room with walls, ceiling, windows and furniture, NOT the building exterior' : outside ? 'outdoors, exterior view' : '', prompt = `anime visual novel background, ${scene}, ${style ? style + ', ' : ''}${where ? where + ', ' : ''}no people, detailed, wide scene, no text`;
   const input = /flux/i.test(model) ? { prompt, aspect_ratio: '16:9', num_outputs: 1, output_format: 'jpg' } : { prompt, negative_prompt: 'people, characters, text, watermark', width: 1024, height: 576 };
   return firstUrl(await replicate(model, input, TOKEN, 5));      // Replicate con poco saldo deja pocas peticiones por minuto: con solo 2 reintentos el 4.º fondo en ráfaga fallaba
 }
