@@ -466,22 +466,44 @@ async function run(req: Request, env: Env): Promise<Response> {
     const models = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || 'meta/meta-llama-3-70b-instruct,meta/meta-llama-3-8b-instruct').split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
     let script: Array<Record<string, unknown>> | null = null;
     {
-      // El capítulo se manda por trozos (si no, la respuesta de la IA se corta en capítulos largos y el guion cae al de prueba, casi todo neutral)
-      const all: Array<Record<string, unknown>> = []; let ctx = '', ok = true;
-      for (const part of chunkText(text)) {
-        let got: Array<Record<string, unknown>> | null = null;
+      // El capítulo se manda por bloques de hasta 6000 caracteres (tope de 8): enviarlo entero cortaba la respuesta y el cliente caía al respaldo por regex, casi todo neutral.
+      type Seg = Record<string, unknown>;
+      const neutralRate = (g: Seg[]) => { const w = g.filter(x => x.who); return { n: w.length, bad: w.filter(x => x.emo === 'neutral').length }; };
+      const cover = (g: Seg[], part: string) => g.reduce((a, x) => a + String(x.t || '').length, 0) / Math.max(1, part.length);        // qué parte del texto llegó en la respuesta
+      // Un bloque: prueba la cadena de modelos; si uno falla o sale demasiado neutral pasa al siguiente. Si todos fallan la compuerta, se queda con el mejor.
+      const labelPart = async (part: string, ctx: string): Promise<Seg[] | { stop: Response } | null> => {
+        let best: Seg[] | null = null, bestBad = 2;
         for (const m of models) {
-          const b = await budget(); if (b) { await refund(cref); await unlockS(); return b; }
+          const b = await budget(); if (b) return { stop: b };
+          let got: Seg[] | null = null;
           try {
-            const out = await replicate(m, { prompt: scriptPrompt(part, cast, emos, conSprite, aliasMap, ctx), max_tokens: 4096, temperature: 0.2 }, TOKEN);
+            const out = await replicate(m, { prompt: scriptPrompt(part, cast, emos, conSprite, aliasMap, ctx), max_tokens: 2600, temperature: 0.4 }, TOKEN);
             got = parseScript(Array.isArray(out) ? out.join('') : String(out), cast, emos);
             await spend('analysis', num('VN_COST_TEXT', 0.01), (got ? 'LEYÓ · ' : 'NO SIRVIÓ (se negó o respondió mal) · ') + m.slice(0, 120));   // así se ve en vn_usage qué modelo sí leyó
           } catch (e) { console.error('texto', m, e); await spend('retry', 0.002, 'ERROR · ' + m.slice(0, 120)); }
-          if (got) break;
+          if (!got) continue;
+          const q = neutralRate(got), rate = q.n ? q.bad / q.n : 0;
+          if (rate < bestBad) { best = got; bestBad = rate; }
+          if (q.n >= 5 && rate > 0.6) { await spend('retry', 0.002, 'demasiado neutral, se reintenta · ' + m.slice(0, 100)); continue; }   // compuerta de calidad
+          return got;
         }
-        if (!got) { ok = false; break; }
-        all.push(...got); const last = got[got.length - 1];
-        ctx = 'Contexto de la parte anterior del capítulo (solo para dar continuidad, NO lo repitas): último lugar "' + String(last.place || '') + '"; en escena: ' + ((last.stage as string[]) || []).join(', ') + '.';
+        return best;
+      };
+      // Si la respuesta de un bloque llegó incompleta (se cortó), el bloque se parte por la mitad y se vuelve a pedir
+      const labelCovered = async (part: string, ctx: string, depth = 0): Promise<Seg[] | { stop: Response } | null> => {
+        const r = await labelPart(part, ctx); if (!r || 'stop' in r) return r;
+        if (cover(r, part) >= 0.8 || part.length < 1500 || depth >= 2) return r;
+        const halves = chunkText(part, Math.ceil(part.length / 2) + 300), out: Seg[] = []; let c2 = ctx;
+        for (const h of halves) { const g = await labelCovered(h, c2, depth + 1); if (!g || 'stop' in g) return g; out.push(...g); const l = g[g.length - 1]; if (l) c2 = ctxOf(l); }
+        return out;
+      };
+      const ctxOf = (last: Seg) => 'Contexto de la parte anterior del capítulo (solo para dar continuidad, NO lo repitas): último lugar "' + String(last.place || '') + '"; en escena: ' + ((last.stage as string[]) || []).join(', ') + '.';
+      const all: Seg[] = []; let ctx = '', ok = true;
+      for (const part of chunkText(text, 6000).slice(0, 8)) {
+        const g = await labelCovered(part, ctx);
+        if (g && 'stop' in g) { await refund(cref); await unlockS(); return g.stop; }
+        if (!g || !g.length) { ok = false; break; }
+        all.push(...g); ctx = ctxOf(g[g.length - 1]);
       }
       if (ok && all.length) {
         script = all;
