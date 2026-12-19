@@ -142,6 +142,7 @@ Reglas:
 - "who" = quien habla, "" si es narración. Un nombre dentro del diálogo es a quien le hablan.
 - "emo" = lo que siente quien habla. "emos" = la emoción de CADA personaje presente en el tramo, incluidos los que callan: quien escucha una confesión también reacciona. Nunca dejes a un personaje presente sin emoción propia.
 - Prohibido "neutral" por comodidad: solo cuando de verdad no hay tono. En un capítulo con diálogo, como máximo 3 de cada 10 tramos pueden ser neutrales. Si dudas entre neutral y otra, elige la otra.
+- Gritar, chillar, saltar o hablar muy rápido DE EMOCIÓN o de alegría es "feliz" (o "emocionado" si existe), nunca "asustado". "asustado" y "panico" son solo para miedo real o peligro. Mira lo que pasa en la escena y el tono de la historia antes de elegir: unos gritos pueden ser de miedo, de euforia, de enojo o de celos.
 - La emoción sale del tono real, no de las palabras sueltas: "no pasa nada" dicho con los dientes apretados es enojado, no neutral.
 - "stage" = solo quien está presente y visible. Mencionado, recordado o ausente NO cuenta.
 - "hid" = los de "stage" que siguen sin identificarse. Al revelarse, salen.
@@ -198,6 +199,16 @@ function kwEmo(t: string, emos: string[]): string | null { for (const [k, rx] of
 async function refineEmotions(script: Array<Record<string, unknown>>, emos: string[], ask: (prompt: string) => Promise<string>): Promise<number> {
   let changed = 0; if (emos.length < 2) return 0;
   for (const x of script) if (x.emo === 'neutral') { const k = kwEmo(String(x.t), emos); if (k) { x.emo = k; changed++; } }
+  // Euforia mal leída como miedo: gritos de emoción ≠ asustado. Si el tramo no trae palabras de miedo y su entorno (o el propio texto) es alegre, pasa a feliz/emocionado
+  const FEAR = /miedo|asust|terror|p[aá]nico|socorro|auxilio|peligro|monstruo|sangre|muerte|morir|huir|huy[oó]|temblar|tembl/i, JOY = /emocion|feliz|felic|alegr|ilusi|encant|genial|incre[ií]ble|wow|chill|salt[oó] de|salta de|aplaud|no puedo creer|por fin|lo logr|sonri|r[ií]|😊|😄|😁|🥰|😍|✨|💖/i;
+  const joyEmo = emos.includes('emocionado') ? 'emocionado' : emos.includes('feliz') ? 'feliz' : '';
+  if (joyEmo) for (let i = 0; i < script.length; i++) {
+    const x = script[i]; if (x.emo !== 'asustado' && x.emo !== 'panico') continue;
+    const tx = String(x.t), nearEmo = [script[i - 1], script[i + 1]].filter(Boolean).map(o => String((o as Record<string, unknown>).emo));
+    if (FEAR.test(tx) || !(JOY.test(tx) || nearEmo.some(e => e === 'feliz' || e === 'emocionado'))) continue;
+    const em = (x.emos && typeof x.emos === 'object' ? x.emos : (x.emos = {})) as Record<string, string>, w = String(x.who || '');
+    x.emo = joyEmo; if (w) em[w] = joyEmo; changed++;
+  }
   // Señales fuertes («llorar a mares», 😭, carcajadas, pánico): mandan sobre una emoción más suave que la IA haya puesto (triste, feliz, asustado…)
   const soft: Record<string, string[]> = { llorando_cascada: ['neutral', 'triste', 'sonrojado'], carcajada: ['neutral', 'feliz'], panico: ['neutral', 'asustado'] };
   for (const x of script) for (const k of Object.keys(soft)) {
@@ -498,6 +509,8 @@ async function run(req: Request, env: Env): Promise<Response> {
     // Cadena de modelos: si uno se niega (contenido fuerte) o devuelve algo que no es el guion, se prueba el siguiente.
     // VN_TEXT_MODELS = "modelo1,modelo2,modelo3" (por defecto uno solo). Si ninguno sirve, la app usa su guion de prueba y el lector nunca se rompe.
     const models = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || 'meta/meta-llama-3-70b-instruct,meta/meta-llama-3-8b-instruct').split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
+    const sty = ch.stories || {}, storyInfo = 'CONTEXTO DE LA HISTORIA (úsalo para entender el tono; no lo repitas): título «' + String(sty.title || '').slice(0, 80) + '»' + (sty.genre ? '; género: ' + String(sty.genre).slice(0, 40) : '') +
+      ((sty.tags || []).length ? '; etiquetas: ' + (sty.tags as string[]).slice(0, 12).join(', ') : '') + (sty.synopsis ? '. Sinopsis: ' + String(sty.synopsis).replace(/\s+/g, ' ').slice(0, 500) : '') + '.';
     let script: Array<Record<string, unknown>> | null = null;
     {
       // El capítulo se manda por bloques de hasta 6000 caracteres (tope de 8): enviarlo entero cortaba la respuesta y el cliente caía al respaldo por regex, casi todo neutral.
@@ -511,7 +524,7 @@ async function run(req: Request, env: Env): Promise<Response> {
           const b = await budget(); if (b) return { stop: b };
           let got: Seg[] | null = null;
           try {
-            const out = await replicate(m, { prompt: scriptPrompt(part, cast, emos, conSprite, aliasMap, ctx), max_tokens: 2600, temperature: 0.4 }, TOKEN);
+            const out = await replicate(m, { prompt: scriptPrompt(part, cast, emos, conSprite, aliasMap, storyInfo + (ctx ? '\n' + ctx : '')), max_tokens: 2600, temperature: 0.4 }, TOKEN);
             got = parseScript(Array.isArray(out) ? out.join('') : String(out), cast, emos);
             await spend('analysis', num('VN_COST_TEXT', 0.01), (got ? 'LEYÓ · ' : 'NO SIRVIÓ (se negó o respondió mal) · ') + m.slice(0, 120));   // así se ve en vn_usage qué modelo sí leyó
           } catch (e) { console.error('texto', m, e); await spend('retry', 0.002, 'ERROR · ' + m.slice(0, 120)); }
