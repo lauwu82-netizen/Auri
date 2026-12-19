@@ -9234,6 +9234,16 @@ const VN_KW = {
   asustado: /\b(preocupad\w*|angusti\w*|miedo|asust\w*|temblar\w*|tembl\w*|p[aá]nico|grit[óo]|aterrad\w*|terror\w*|horror\w*|escalofr\w*)/i,
   enojado: /\b(enoj\w*|enfad\w*|irritad\w*|furios\w*|rabia|ira|gru[ñn][ióo]\w*|apret[óo] los (pu[ñn]os|dientes)|furia|molest\w*|maldit\w*)/i
 };
+/** Emoción de una frase por palabras clave: gana la que más coincidencias tiene (no la que va primero) */
+function vnEmoKw(x) {
+  const s = String(x || ''); let best = '', n = 0;
+  for (const k of Object.keys(VN_KW)) {
+    const m = s.match(new RegExp(VN_KW[k].source, 'gi'));
+    const c = m ? m.length : 0;
+    if (c > n) { n = c; best = k; }
+  }
+  return best || 'neutral';
+}
 const vnEsc = n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function vnSentences(p) { return p.replace(/\s+/g, ' ').trim().split(/(?<=[.!?…»”"])\s+(?=[—«“"¿¡A-ZÁÉÍÓÚÑ])/).filter(x => x.trim()); }
 const VN_TAGV = /\b(dij\w*|pregunt\w*|respond\w*|susurr\w*|grit\w*|murmur\w*|exclam\w*|contest\w*|a[ñn]adi\w*|replic\w*|musit\w*|coment\w*|explic\w*|sugiri\w*|insist\w*|admiti\w*|confes\w*|balbuce\w*|solt\w*|ironiz\w*|decl\w*|pens\w*|suspir\w*|sonri\w*|ri[óo]|asinti\w*)\b/i;
@@ -9244,7 +9254,7 @@ const VN_EXIT = /\b(se fue|se march[óo]|sali[óo]|se alej[óo]|se retir[óo]|hu
 function vnMock(text, names, rawParas) {
   const out = [], rx = names.map(n => [n, new RegExp('(^|[^\\p{L}])' + vnEsc(n) + '(?![\\p{L}])', 'iu')]), has = x => rx.filter(([, r]) => r.test(x)).map(([n]) => n);
   let last = '', lastTalk = '', prevTalk = false, stage = [], cgN = 0;
-  const emoOf = x => { for (const k of Object.keys(VN_KW)) if (VN_KW[k].test(x)) return k; return 'neutral'; };
+  const emoOf = vnEmoKw;
   const enter = n => { if (n) stage = [n, ...stage.filter(x => x !== n)].slice(0, 3); };
   const push = (txt, who, emo, focus) => out.push({ text: txt, who, emo, stage: stage.slice(), focus: focus || who });
   const pick = (tagNames, inSpeech) => {                // quién habla cuando no lo dice nadie claramente
@@ -9272,7 +9282,7 @@ function vnMock(text, names, rawParas) {
       const who = prefix || pick(tagNames, inSpeech), tagEmo = emoOf(tags.join(' '));
       if (who) enter(who);
       segs.forEach(x => {
-        if (x.speech) vnSentences(x.sg).forEach(sn => push(sn, who, tagEmo !== 'neutral' ? tagEmo : emoOf(sn), who));
+        if (x.speech) vnSentences(x.sg).forEach(sn => { const se = emoOf(sn); push(sn, who, se !== 'neutral' ? se : tagEmo, who); });      // manda la emoción de la frase; la etiqueta («—dijo, furioso—») solo si la frase no da ninguna
         else if (!(VN_TAGV.test(x.sg) && /^[a-záéíóúñ]/.test(x.sg))) vnSentences(x.sg).forEach(sn => push(sn, '', emoOf(sn), has(sn)[0] || who));   // narración suelta entre guiones
       });
       // el que habla entra a escena (se muestra al hablar); a quien solo nombran no
@@ -9523,7 +9533,12 @@ function vnSplitLines(script) {
       const parts = String(x.t || '').split(/\n+|(?<=[.!?…»”"])\s+(?=[—–]\s*[\p{L}¿¡])/u).map(p => p.trim()).filter(p => /[\p{L}\p{N}]/u.test(p));
       if (parts.length < 2) { out.push(x); continue; }
       const st = x.stage || [], other = st.length === 2 ? st.find(n => n !== x.who) || '' : '';
-      parts.forEach((p, k) => { const dlg = /^[—–"“«-]/.test(p); out.push({ ...x, t: p, who: k === 0 ? x.who : (dlg && x.who ? other : '') }); });
+      parts.forEach((p, k) => {
+        const dlg = /^[—–"“«-]/.test(p), who = k === 0 ? x.who : (dlg && x.who ? other : ''), kw = k === 0 ? '' : vnEmoKw(p);
+        const emo = k === 0 ? x.emo : kw !== 'neutral' ? kw : (who && x.emos && x.emos[who]) || 'neutral';        // el primer trozo conserva la emoción original; los demás se recalculan
+        const emos = x.emos && typeof x.emos === 'object' ? { ...x.emos } : null; if (emos && who) emos[who] = emo;
+        out.push({ ...x, t: p, who, emo, ...(emos ? { emos } : {}) });
+      });
     }
     return out.length >= script.length ? out : script;
   } catch (e) { return script; }
