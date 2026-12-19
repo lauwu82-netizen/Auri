@@ -3613,6 +3613,8 @@ window.I18N = { en: {
   "Creando otro fondo…": "Creating another background…",
   "Se alcanzó el límite de creación por ahora.": "The creation limit was reached for now.",
   "No se pudo crear otro fondo.": "Could not create another background.",
+  "No se pudo preparar la segunda parte con la IA. Se lee con el guion básico.": "Could not prepare the second part with the AI. It will be read with the basic script.",
+  "No se pudo preparar la segunda parte con la IA. Se lee con el guion básico y se te devuelven las 2 gemas extra.": "Could not prepare the second part with the AI. It will be read with the basic script and your 2 extra gems are refunded.",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",

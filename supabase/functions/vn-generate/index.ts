@@ -314,7 +314,7 @@ async function run(req: Request, env: Env): Promise<Response> {
   const ur = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: ANON, Authorization: auth } });
   if (!ur.ok) return json({ error: 'auth' }, 401);
   const user = await ur.json();
-  let body: { force?: boolean; action?: string; variant?: number; mode?: string; message?: string; text?: string; title?: string; synopsis?: string; genre?: string; hist?: Array<{ r?: string; c?: string }>; place?: string; list?: boolean; chapter_id?: string; story_id?: string; name?: string; emo?: string; slot?: number; desc?: string; ref?: string; me?: string; oc?: { name?: string; img?: string; hair?: string; eyes?: string } } = {}; try { body = await req.json(); } catch { /* vacío */ }
+  let body: { part?: number; force?: boolean; action?: string; variant?: number; mode?: string; message?: string; text?: string; title?: string; synopsis?: string; genre?: string; hist?: Array<{ r?: string; c?: string }>; place?: string; list?: boolean; chapter_id?: string; story_id?: string; name?: string; emo?: string; slot?: number; desc?: string; ref?: string; me?: string; oc?: { name?: string; img?: string; hair?: string; eyes?: string } } = {}; try { body = await req.json(); } catch { /* vacío */ }
   if (!['script', 'cg', 'sprite', 'bg', 'bglib', 'editor', 'whoami'].includes(String(body.action))) return json({ error: 'action' }, 400);
   if (!TOKEN) return json({ mock: true });                                            // sin llave: no se hace ni se gasta nada
   const H = { apikey: SVC, Authorization: 'Bearer ' + SVC, 'Content-Type': 'application/json' };
@@ -481,31 +481,49 @@ async function run(req: Request, env: Env): Promise<Response> {
 
   if (body.action === 'script') {
     if (ch.stories?.mature) return json({ error: 'mature' }, 403);                // nada de capítulos +18 hacia la IA (protege la cuenta de Replicate)
-    const cref = 'chapter:' + cid + ':' + hash;
+    const cref = 'chapter:' + cid + ':' + hash, xref = cref + ':x', part = Number(body.part) === 2 ? 2 : 1;
+    // Capítulos largos: la parte 1 (~12 000 caracteres) se entrega pronto y la parte 2 se genera mientras la persona lee (se cobran 2 gemas más de una vez; si la parte 2 falla se devuelven)
+    const fullText = String(ch.text || '').split(/\n\s*\n/).filter((p: string) => !/^\s*::(chat|sep|cg)/.test(p)).join('\n\n').slice(0, 48000);
+    const long = fullText.length > 15000;
+    const cutAt = (() => { if (!long) return fullText.length; const k = fullText.lastIndexOf('\n\n', 12000); return k >= 6000 ? k : 12000; })();
+    const restFrom = long ? fullText.slice(cutAt).trim().slice(0, 60) : '';
+    const spGet = async (k: string) => { const r = await fetch(`${URL_}/rest/v1/vn_assets?chapter_id=eq.${cid}&hash=eq.${hash}&key=eq.${k}&select=url`, { headers: H }), d = r.ok ? (await r.json())[0] : null; try { return d && d.url && d.url !== '-' ? JSON.parse(d.url) : null; } catch { return null; } };
+    const spPut = async (k: string, v: unknown) => { await fetch(`${URL_}/rest/v1/vn_assets`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ chapter_id: cid, hash, key: k, url: JSON.stringify(v) }) }); };
+    let sp1: Array<Record<string, unknown>> = [];
     // candado: si el guion ya existe se entrega normal; si otra persona lo está preparando, esta espera SIN pagar todavía; si nadie lo prepara, esta lo toma
-    const lkS = 'script:' + hash.slice(0, 16); let lockedS = false;
+    const lkS = (part === 2 ? 'script2:' : 'script:') + hash.slice(0, 16); let lockedS = false;
     const unlockS = async () => { if (lockedS) { lockedS = false; await rpc('vn_lock_release', { p_chapter: cid, p_key: lkS, p_uid: user.id }); } };
+    let variant = 0;
+    if (part === 1) {
     { const g0 = await fetch(`${URL_}/rest/v1/vn_scripts?chapter_id=eq.${cid}&hash=eq.${hash}&select=chapter_id`, { headers: H }), d0 = g0.ok ? await g0.json() : [];
       if (!d0.length) { const lk = await rpc('vn_lock_take', { p_chapter: cid, p_key: lkS, p_uid: user.id }); if (lk === false) return json({ busy: true }); lockedS = lk === true; } }
-    { const no = await charge('chapter', cref, false, 24); if (no) { await unlockS(); return no; } }          // todas las personas pagan el capítulo una vez (aunque el guion ya esté preparado)
+    { const no = await charge('chapter', cref, false, 24); if (no) { await unlockS(); return no; } }
+    if (long) { const nx = await charge('chapter_extra', xref, false, 8); if (nx) { await refund(cref); await unlockS(); return nx; } }          // capítulo largo: 2 gemas más, una sola vez          // todas las personas pagan el capítulo una vez (aunque el guion ya esté preparado)
     // Cada 100 lecturas el siguiente lector crea fondos nuevos y las 100 siguientes los reciben guardados.
     // Se cuenta con filas-marca en vn_assets (key "n:<id>"): sin SQL nuevo. Lectura #1..#100 -> variante 0; #101..#200 -> variante 1; etc.
-    let variant = 0;
-    try {
+        try {
       const cr = await fetch(`${URL_}/rest/v1/vn_assets?chapter_id=eq.${cid}&hash=eq.${hash}&key=like.n:*&select=key`, { method: 'HEAD', headers: { ...H, Prefer: 'count=exact' } });
       const tot = Number((cr.headers.get('content-range') || '').split('/')[1]); variant = Number.isFinite(tot) && tot >= 0 ? Math.floor(tot / 100) : 0;
       await fetch(`${URL_}/rest/v1/vn_assets`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ chapter_id: cid, hash, key: 'n:' + crypto.randomUUID(), url: '-' }) });
     } catch (e) { console.error('variante', e); }
     const got = await fetch(`${URL_}/rest/v1/vn_scripts?chapter_id=eq.${cid}&hash=eq.${hash}&select=script`, { headers: H });
-    const have = got.ok ? (await got.json())[0] : null; if (have) { await unlockS(); return json({ script: have.script, assets: {}, variant, cached: true }); }     // ya preparado por la primera persona que lo leyó
-    const stop = await budget(); if (stop) { await refund(cref); await unlockS(); return stop; }
+    const have = got.ok ? (await got.json())[0] : null; if (have) { await unlockS(); return json({ script: have.script, assets: {}, variant, cached: true }); }
+    if (long) { const p1 = await spGet('sp:1'); if (p1) { await unlockS(); return json({ script: p1, assets: {}, variant, more: true, rest_from: restFrom, cut_frac: cutAt / Math.max(1, fullText.length) }); } }     // la parte 1 ya la preparó otra persona     // ya preparado por la primera persona que lo leyó
+    { const stop = await budget(); if (stop) { await refund(cref); if (long) await refund(xref); await unlockS(); return stop; } }
+    } else {
+      if (!long) return json({ error: 'no_part2' }, 400);
+      const p2 = await spGet('sp:2'); if (p2) return json({ script: p2, part: 2, cached: true });
+      sp1 = (await spGet('sp:1')) || []; if (!sp1.length) return json({ error: 'part1' }, 409);
+      const lk2 = await rpc('vn_lock_take', { p_chapter: cid, p_key: lkS, p_uid: user.id }); if (lk2 === false) return json({ busy: true }); lockedS = lk2 === true;
+      const stop2 = await budget(); if (stop2) { await refund(xref); await unlockS(); return stop2; }
+    }
     const cs = await fetch(`${URL_}/rest/v1/vn_characters?story_id=eq.${ch.story_id}&select=name,aliases`, { headers: H }), csRows = (cs.ok ? await cs.json() : []) as Array<{ name: string; aliases?: string | null }>, cast = csRows.map(c => c.name), aliasMap: Record<string, string> = {}; csRows.forEach(c => { if (c.aliases && c.aliases.trim()) aliasMap[c.name] = c.aliases.trim(); }); if (!cast.includes('TN')) cast.push('TN');   // TN = la persona que lee (la app lo cambia por el nombre de su OC)
     const es = await fetch(`${URL_}/rest/v1/vn_emotions?select=key`, { headers: H }), allEmos = (es.ok ? await es.json() : []).map((e: { key: string }) => e.key);
     // emos = todas las emociones; conSprite = las que la autoría realmente subió en algún personaje (si falta el sprite, el lector cae al neutral o a su emoción base)
     const sr = await fetch(`${URL_}/rest/v1/vn_characters?story_id=eq.${ch.story_id}&select=sprites`, { headers: H }), used = new Set<string>(['neutral']);
     for (const c of (sr.ok ? await sr.json() : []) as Array<{ sprites?: Record<string, string> }>) for (const [k, v] of Object.entries(c.sprites || {})) if (/^https:\/\//.test(String(v || ''))) used.add(k);
     const emos = allEmos as string[], conSprite = allEmos.filter((k: string) => used.has(k)) as string[];      // la IA conoce todas las emociones; las que tienen arte subido se prefieren
-    const text = String(ch.text || '').split(/\n\s*\n/).filter((p: string) => !/^\s*::(chat|sep|cg)/.test(p)).join('\n\n').slice(0, 24000);
+    const text = part === 2 ? fullText.slice(cutAt).trim() : long ? fullText.slice(0, cutAt) : fullText.slice(0, 24000);
     // Cadena de modelos: si uno se niega (contenido fuerte) o devuelve algo que no es el guion, se prueba el siguiente.
     // VN_TEXT_MODELS = "modelo1,modelo2,modelo3" (por defecto uno solo). Si ninguno sirve, la app usa su guion de prueba y el lector nunca se rompe.
     const models = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || 'meta/meta-llama-3-70b-instruct,meta/meta-llama-3-8b-instruct').split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
@@ -546,10 +564,10 @@ async function run(req: Request, env: Env): Promise<Response> {
       };
       const ctxOf = (last: Seg, prev: Seg[] = []) => 'Contexto de la parte anterior del capítulo (solo para dar continuidad, NO lo repitas ni lo etiquetes): último lugar "' + String(last.place || '') + '"; en escena: ' + ((last.stage as string[]) || []).join(', ') + '. Cómo venía la escena (emoción entre paréntesis): ' +
         prev.slice(-6).map(x => '[' + String(x.who || 'narración') + '] (' + String(x.emo || 'neutral') + ') ' + String(x.t || '').replace(/\s+/g, ' ').slice(0, 140)).join(' / ') + '.' + (text.length > 6000 ? ' Resumen del inicio del capítulo: ' + text.slice(0, 500).replace(/\s+/g, ' ') + '…' : '');
-      const all: Seg[] = []; let ctx = '', ok = true;
+      const all: Seg[] = []; let ctx = part === 2 && sp1.length ? ctxOf(sp1[sp1.length - 1], sp1) : '', ok = true;
       for (const part of chunkText(text, 6000).slice(0, 8)) {
         const g = await labelCovered(part, ctx);
-        if (g && 'stop' in g) { await refund(cref); await unlockS(); return g.stop; }
+        if (g && 'stop' in g) { await refund(part === 2 ? xref : cref); if (part === 1 && long) await refund(xref); await unlockS(); return g.stop; }
         if (!g || !g.length) { ok = false; break; }
         all.push(...g); ctx = ctxOf(g[g.length - 1], g);
       }
@@ -562,7 +580,13 @@ async function run(req: Request, env: Env): Promise<Response> {
         } catch (e) { console.error('emociones', e); }
       }
     }
-    if (!script) { await refund(cref); await unlockS(); return json({ error: 'bad_script' }, 502); }                              // el cliente sigue con su guion de prueba
+    if (!script) { await refund(part === 2 ? xref : cref); if (part === 1 && long) await refund(xref); await unlockS(); return part === 2 ? json({ failed: true, part: 2 }) : json({ error: 'bad_script' }, 502); }                              // el cliente sigue con su guion de prueba
+    if (part === 2) {
+      await spPut('sp:2', script);
+      await fetch(`${URL_}/rest/v1/vn_scripts`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ chapter_id: cid, hash, script: [...sp1, ...script] }) });      // desde aquí, quien lea el capítulo lo recibe completo
+      await unlockS(); return json({ script, part: 2 });
+    }
+    if (long) { await spPut('sp:1', script); await unlockS(); return json({ script, assets: {}, variant, more: true, rest_from: restFrom, cut_frac: cutAt / Math.max(1, fullText.length) }); }
     await fetch(`${URL_}/rest/v1/vn_scripts`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ chapter_id: cid, hash, script }) });
     await unlockS();
     return json({ script, assets: {}, variant });                                                                  // los fondos se piden aparte, uno por uno (action 'bg')
