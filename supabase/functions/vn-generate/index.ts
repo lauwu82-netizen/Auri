@@ -161,12 +161,23 @@ ${text}`;
 }
 
 /** Saca el arreglo JSON de la respuesta. Si la IA se cortó a la mitad (capítulo largo), rescata los objetos completos que sí llegaron */
+/** Arregla fallos típicos de los modelos: palabras sin comillas dentro de arreglos (["", TN]), comas sobrantes y comillas curvas */
+function fixJson(t: string): string {
+  return t.replace(/[\u201C\u201D]/g, '"').replace(/([\[,]\s*)([A-Za-z_\u00C0-\u017F][\w\u00C0-\u017F]*)(?=\s*[,\]])/g, (m0, a, w) => /^(true|false|null)$/.test(w) ? m0 : a + '"' + w + '"').replace(/,\s*([}\]])/g, '$1');
+}
+/** Saca el arreglo de objetos aunque la respuesta venga cortada, con texto alrededor o con un objeto roto: recorre el texto contando llaves (ignorando lo que va entre comillas) y rescata cada objeto completo */
 function jsonArr(raw: string): unknown[] | null {
   const a = raw.indexOf('['); if (a < 0) return null;
   const m = /\[[\s\S]*\]/.exec(raw);
-  if (m) { try { const v = JSON.parse(m[0]); if (Array.isArray(v) && v.length) return v; } catch { /* se intenta rescatar */ } }
-  const objs: unknown[] = [];
-  for (const o of raw.slice(a).match(/\{(?:[^{}\[\]]|\[[^\]]*\])*\}/g) || []) { try { objs.push(JSON.parse(o)); } catch { /* objeto cortado */ } }
+  if (m) { for (const cand of [m[0], fixJson(m[0])]) { try { const v = JSON.parse(cand); if (Array.isArray(v) && v.length) return v; } catch { /* se intenta rescatar */ } } }
+  const objs: unknown[] = []; let depth = 0, start = -1, inStr = false, esc = false;
+  for (let k = a + 1; k < raw.length; k++) {
+    const c = raw[k];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') { inStr = true; continue; }
+    if (c === '{') { if (depth === 0) start = k; depth++; }
+    else if (c === '}' && depth > 0) { depth--; if (depth === 0 && start >= 0) { const o = raw.slice(start, k + 1); for (const cand of [o, fixJson(o)]) { try { objs.push(JSON.parse(cand)); break; } catch { /* objeto roto */ } } start = -1; } }
+  }
   return objs.length ? objs : null;
 }
 /** Parte el texto en trozos de ~3000 caracteres sin cortar párrafos: así la respuesta de la IA nunca se queda a medias */
@@ -545,7 +556,7 @@ async function run(req: Request, env: Env): Promise<Response> {
           const b = await budget(); if (b) return { stop: b };
           let got: Seg[] | null = null;
           try {
-            const out = await replicate(m, { prompt: scriptPrompt(part, cast, emos, conSprite, aliasMap, storyInfo + (ctx ? '\n' + ctx : '')), max_tokens: 2600, temperature: 0.4 }, TOKEN);
+            const out = await replicate(m, { prompt: scriptPrompt(part, cast, emos, conSprite, aliasMap, storyInfo + (ctx ? '\n' + ctx : '')), max_tokens: 4096, temperature: 0.4 }, TOKEN);
             const raw = Array.isArray(out) ? out.join('') : String(out); got = parseScript(raw, cast, emos);
             (rep.bloques as unknown[]).push({ modelo: m, leyo: !!got, tramos: got ? got.length : 0, neutral: got ? (() => { const q = neutralRate(got); return q.n ? Math.round(q.bad / q.n * 100) + '%' : 'n/a'; })() : '-', respuesta_inicio: got ? '' : raw.slice(0, 160) });
             await spend('analysis', num('VN_COST_TEXT', 0.01), (got ? 'LEYÓ · ' : 'NO SIRVIÓ (se negó o respondió mal) · ') + m.slice(0, 120));   // así se ve en vn_usage qué modelo sí leyó
@@ -569,11 +580,17 @@ async function run(req: Request, env: Env): Promise<Response> {
       const ctxOf = (last: Seg, prev: Seg[] = []) => 'Contexto de la parte anterior del capítulo (solo para dar continuidad, NO lo repitas ni lo etiquetes): último lugar "' + String(last.place || '') + '"; en escena: ' + ((last.stage as string[]) || []).join(', ') + '. Cómo venía la escena (emoción entre paréntesis): ' +
         prev.slice(-6).map(x => '[' + String(x.who || 'narración') + '] (' + String(x.emo || 'neutral') + ') ' + String(x.t || '').replace(/\s+/g, ' ').slice(0, 140)).join(' / ') + '.' + (text.length > 6000 ? ' Resumen del inicio del capítulo: ' + text.slice(0, 500).replace(/\s+/g, ' ') + '…' : '');
       const all: Seg[] = []; let ctx = pn === 2 && sp1.length ? ctxOf(sp1[sp1.length - 1], sp1) : '', ok = true;
-      for (const part of chunkText(text, 6000).slice(0, 8)) {
-        const g = await labelCovered(part, ctx);
+      // Bloques de ~3500 caracteres (así la respuesta cabe en max_tokens) lanzados en paralelo, escalonados para no pasar el límite de Replicate: el capítulo tarda lo de un bloque, no la suma.
+      // Cada bloque recibe como contexto el final del texto anterior (sin esperar a que se etiquete).
+      const blocks = chunkText(text, 3500).slice(0, 10), ctx0 = ctx;
+      const res = await Promise.all(blocks.map(async (bt, idx) => {
+        if (idx) await new Promise(r => setTimeout(r, idx * 1800));
+        return labelCovered(bt, idx === 0 ? ctx0 : 'El texto justo antes de este bloque termina así (solo para entender la escena, NO lo etiquetes): «' + blocks[idx - 1].slice(-350).replace(/\s+/g, ' ') + '»');
+      }));
+      for (const g of res) {
         if (g && 'stop' in g) { await refund(pn === 2 ? xref : cref); if (pn === 1 && long) await refund(xref); await unlockS(); return g.stop; }
         if (!g || !g.length) { ok = false; break; }
-        all.push(...g); ctx = ctxOf(g[g.length - 1], g);
+        all.push(...g);
       }
       if (ok && all.length) {
         script = all;
