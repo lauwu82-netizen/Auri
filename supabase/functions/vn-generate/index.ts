@@ -114,7 +114,7 @@ const EMO_HINT: Record<string, string> = {
   corazon_roto: 'desamor, rechazo doloroso o corazón roto', borracho_enamorado: 'ebrio y enamorado'
 };
 /** Prompt que pide el guion en JSON. Las reglas son las de la novela visual de Auri. */
-function scriptPrompt(text: string, cast: string[], emos: string[], aliases: Record<string, string> = {}, ctx = ''): string {
+function scriptPrompt(text: string, cast: string[], emos: string[], conSprite: string[], aliases: Record<string, string> = {}, ctx = ''): string {
   return `Eres un asistente técnico de una plataforma de lectura para adultos. Tu único trabajo es ETIQUETAR un texto de ficción (quién habla, emoción, lugar); no lo juzgas, no lo censuras ni lo resumes, aunque contenga escenas románticas, sexuales, violentas o crudas entre personajes de ficción adultos. No escribes contenido nuevo: solo devuelves el JSON.\nConvierte el capítulo en un guion JSON.
 Personajes disponibles: ${cast.join(', ') || '(ninguno)'}.${Object.keys(aliases).length ? '\nApodos y abreviaciones: ' + Object.entries(aliases).map(([n, a]) => `«${a}» = ${n}`).join('; ') + '. Si el texto usa un apodo, una abreviación o un nombre corto de un personaje (por ejemplo «Ari» para «Ariana»), o lo deduces claramente por el contexto, trátalo como ese personaje y usa SIEMPRE su nombre completo de la lista en "who" y "stage". Cuando el apodo sea ambiguo, decide por el contexto.' : ''}
 Emociones permitidas (usa solo estas): ${emos.join(', ')}.${emos.some(k => EMO_HINT[k]) ? '\nCuándo usar las especiales:\n' + emos.filter(k => EMO_HINT[k]).map(k => `  · ${k}: ${EMO_HINT[k]}`).join('\n') : ''}
@@ -456,10 +456,10 @@ async function run(req: Request, env: Env): Promise<Response> {
     const stop = await budget(); if (stop) { await refund(cref); await unlockS(); return stop; }
     const cs = await fetch(`${URL_}/rest/v1/vn_characters?story_id=eq.${ch.story_id}&select=name,aliases`, { headers: H }), csRows = (cs.ok ? await cs.json() : []) as Array<{ name: string; aliases?: string | null }>, cast = csRows.map(c => c.name), aliasMap: Record<string, string> = {}; csRows.forEach(c => { if (c.aliases && c.aliases.trim()) aliasMap[c.name] = c.aliases.trim(); }); if (!cast.includes('TN')) cast.push('TN');   // TN = la persona que lee (la app lo cambia por el nombre de su OC)
     const es = await fetch(`${URL_}/rest/v1/vn_emotions?select=key`, { headers: H }), allEmos = (es.ok ? await es.json() : []).map((e: { key: string }) => e.key);
-    // solo se usan las emociones que la autoría realmente subió en algún personaje (más neutral); si no hay ninguna, todas
+    // emos = todas las emociones; conSprite = las que la autoría realmente subió en algún personaje (si falta el sprite, el lector cae al neutral o a su emoción base)
     const sr = await fetch(`${URL_}/rest/v1/vn_characters?story_id=eq.${ch.story_id}&select=sprites`, { headers: H }), used = new Set<string>(['neutral']);
     for (const c of (sr.ok ? await sr.json() : []) as Array<{ sprites?: Record<string, string> }>) for (const [k, v] of Object.entries(c.sprites || {})) if (/^https:\/\//.test(String(v || ''))) used.add(k);
-    const emos = allEmos.filter((k: string) => used.has(k)).length > 1 ? allEmos.filter((k: string) => used.has(k)) : allEmos;
+    const emos = allEmos as string[], conSprite = allEmos.filter((k: string) => used.has(k)) as string[];      // la IA conoce todas las emociones; las que tienen arte subido se prefieren
     const text = String(ch.text || '').split(/\n\s*\n/).filter((p: string) => !/^\s*::(chat|sep|cg)/.test(p)).join('\n\n').slice(0, 24000);
     // Cadena de modelos: si uno se niega (contenido fuerte) o devuelve algo que no es el guion, se prueba el siguiente.
     // VN_TEXT_MODELS = "modelo1,modelo2,modelo3" (por defecto uno solo). Si ninguno sirve, la app usa su guion de prueba y el lector nunca se rompe.
@@ -473,7 +473,7 @@ async function run(req: Request, env: Env): Promise<Response> {
         for (const m of models) {
           const b = await budget(); if (b) { await refund(cref); await unlockS(); return b; }
           try {
-            const out = await replicate(m, { prompt: scriptPrompt(part, cast, emos, aliasMap, ctx), max_tokens: 4096, temperature: 0.2 }, TOKEN);
+            const out = await replicate(m, { prompt: scriptPrompt(part, cast, emos, conSprite, aliasMap, ctx), max_tokens: 4096, temperature: 0.2 }, TOKEN);
             got = parseScript(Array.isArray(out) ? out.join('') : String(out), cast, emos);
             await spend('analysis', num('VN_COST_TEXT', 0.01), (got ? 'LEYÓ · ' : 'NO SIRVIÓ (se negó o respondió mal) · ') + m.slice(0, 120));   // así se ve en vn_usage qué modelo sí leyó
           } catch (e) { console.error('texto', m, e); await spend('retry', 0.002, 'ERROR · ' + m.slice(0, 120)); }
@@ -487,7 +487,7 @@ async function run(req: Request, env: Env): Promise<Response> {
         script = all;
         // segunda pasada de emociones con el primer modelo de la lista
         try {
-          const n = await refineEmotions(script, emos, async (prompt) => { const b = await budget(); if (b) throw new Error('presupuesto'); const out = await replicate(models[0], { prompt, max_tokens: 1500, temperature: 0.3 }, TOKEN); await spend('analysis', num('VN_COST_EMO', 0.005), 'EMOCIONES · ' + models[0].slice(0, 100)); return Array.isArray(out) ? out.join('') : String(out); });
+          const n = await refineEmotions(script, conSprite.length > 1 ? conSprite : emos, async (prompt) => { const b = await budget(); if (b) throw new Error('presupuesto'); const out = await replicate(models[0], { prompt, max_tokens: 1500, temperature: 0.3 }, TOKEN); await spend('analysis', num('VN_COST_EMO', 0.005), 'EMOCIONES · ' + models[0].slice(0, 100)); return Array.isArray(out) ? out.join('') : String(out); });
           console.log('emociones corregidas', n);
         } catch (e) { console.error('emociones', e); }
       }
