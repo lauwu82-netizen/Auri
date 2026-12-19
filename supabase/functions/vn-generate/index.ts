@@ -100,8 +100,11 @@ const STYLE_PLACES: Array<[RegExp, RegExp]> = [
   [/medieval/i, /castle|mansion|forest|garden|church|cemetery|village|tavern|stage/i],
   [/cozy countryside/i, /garden|forest|park|home|kitchen|living|bedroom|farm|village/i],
 ];
-function styleHint(text: string, place = ''): string {
-  // Solo se mira el libro (título, sinopsis, etiquetas), nunca el texto del capítulo: una sola palabra suelta («vitral», «magia») no define el mundo entero
+const JAPAN_RX = /kawaii|jap[oó]n|tokio|tokyo|osaka|kioto|konbini|sakura|senpai|sensei|-chan|-kun|-san\b|yandere/i;
+function styleHint(text: string, place = '', chapter = ''): string {
+  // Solo se mira el libro (título, sinopsis, etiquetas), nunca una palabra suelta del capítulo. Única excepción: si el capítulo es claramente japonés (3 o más señales), manda el estilo kawaii/Japón.
+  const jp = JAPAN_RX.test(text) || (chapter.match(new RegExp(JAPAN_RX.source, 'gi')) || []).length >= 3;
+  if (jp) return 'Japan setting, cute kawaii shops, pastel colors, bright soft lighting, modern Japanese city, cozy and charming atmosphere, NOT gothic, NOT dark';
   const hits = STYLE_HINTS.filter(([re, h]) => re.test(text) && (!place || (STYLE_PLACES.find(([k]) => k.test(h)) || [null, /./])[1].test(place))).slice(0, 2);
   return hits.map(h => h[1]).join(', ');
 }
@@ -456,7 +459,7 @@ async function run(req: Request, env: Env): Promise<Response> {
     const unlockB = async () => { if (lkb === true) await rpc('vn_lock_release', { p_chapter: cid, p_key: lkKey, p_uid: user.id }); };
     const stop = await budget(); if (stop) { await unlockB(); return stop; }
     try {
-      const st0 = ch.stories || {}, u = await genBgUrl(env, TOKEN, pl.replace(/-/g, ' '), styleHint([st0.title, st0.synopsis, (st0.tags || []).join(' '), st0.genre].join(' '), pl));
+      const st0 = ch.stories || {}, u = await genBgUrl(env, TOKEN, pl.replace(/-/g, ' '), styleHint([st0.title, st0.synopsis, (st0.tags || []).join(' '), st0.genre].join(' '), pl, String(ch.text || '').slice(0, 6000)));
       if (!u) { await unlockB(); return json({ failed: true, why: 'sin imagen' }); }
       await spend('background', num('VN_COST_BG', 0.004), pl);
       const pu = await persist(URL_, H, u, `ai/bg/${String(cid).slice(0, 8)}-${hash.slice(0, 12)}-${pk}${forced ? '-' + Date.now() : ''}`);
