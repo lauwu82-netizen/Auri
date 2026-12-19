@@ -200,15 +200,33 @@ ${lines}`;
   }
   return changed;
 }
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z_]/g, '');
+const EMO_ALIAS: Record<string, string> = {
+  alegre: 'feliz', contento: 'feliz', contenta: 'feliz', felicidad: 'feliz',
+  tristeza: 'triste', melancolico: 'triste', melancolica: 'triste',
+  sonrojada: 'sonrojado', avergonzado: 'sonrojado', avergonzada: 'sonrojado', ruborizada: 'sonrojado', ruborizado: 'sonrojado',
+  asustada: 'asustado', miedo: 'asustado', sorprendido: 'asustado', sorprendida: 'asustado',
+  enojada: 'enojado', enfadado: 'enojado', enfadada: 'enojado', molesto: 'enojado', molesta: 'enojado', furioso: 'enojado', furiosa: 'enojado',
+  neutro: 'neutral', neutra: 'neutral',
+};
+/** Cualquier variación («Feliz», «alegre», «enojada») se lleva a la clave exacta; si no se reconoce, neutral */
+function normEmo(v: unknown, emos: string[]): string {
+  const k = fold(String(v || ''));
+  if (emos.includes(k)) return k;
+  const a = EMO_ALIAS[k];
+  return a && emos.includes(a) ? a : 'neutral';
+}
 function parseScript(raw: string, cast: string[], emos: string[]): Array<Record<string, unknown>> | null {
   const arr = jsonArr(raw); if (!arr || !arr.length) return null;
   const out = []; for (const x of arr as Array<Record<string, unknown>>) {
     const t = String(x.t || '').trim(); if (!t) continue;
     const canon = (n: unknown) => cast.find(c => c.toLowerCase() === String(n).toLowerCase().trim()) || '';      // «tn», «Tn» y «TN» son lo mismo
-    const who = canon(x.who), emo = emos.includes(String(x.emo)) ? String(x.emo) : 'neutral';
+    const who = canon(x.who), emo = normEmo(x.emo, emos);
     const stage = (Array.isArray(x.stage) ? x.stage : []).map(canon).filter(Boolean).slice(0, 3);
     const hid = (Array.isArray(x.hid) ? x.hid : []).map(canon).filter((n: string) => n && n !== 'TN' && (stage.includes(n) || n === who)).slice(0, 3);
-    out.push({ t, who, emo, stage, hid, place: String(x.place || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 60) });
+    const emoMap: Record<string, string> = {};
+    if (x.emos && typeof x.emos === 'object' && !Array.isArray(x.emos)) for (const [k, v] of Object.entries(x.emos as Record<string, unknown>)) { const n = canon(k); if (n && Object.keys(emoMap).length < 3) emoMap[n] = normEmo(v, emos); }
+    out.push({ t, who, emo, emos: emoMap, stage, hid, place: String(x.place || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 60) });
   }
   return out.length ? out : null;
 }
