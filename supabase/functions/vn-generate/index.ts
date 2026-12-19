@@ -541,16 +541,17 @@ async function run(req: Request, env: Env): Promise<Response> {
         const r = await labelPart(part, ctx); if (!r || 'stop' in r) return r;
         if (cover(r, part) >= 0.8 || part.length < 1500 || depth >= 2) return r;
         const halves = chunkText(part, Math.ceil(part.length / 2) + 300), out: Seg[] = []; let c2 = ctx;
-        for (const h of halves) { const g = await labelCovered(h, c2, depth + 1); if (!g || 'stop' in g) return g; out.push(...g); const l = g[g.length - 1]; if (l) c2 = ctxOf(l); }
+        for (const h of halves) { const g = await labelCovered(h, c2, depth + 1); if (!g || 'stop' in g) return g; out.push(...g); const l = g[g.length - 1]; if (l) c2 = ctxOf(l, g); }
         return out;
       };
-      const ctxOf = (last: Seg) => 'Contexto de la parte anterior del capítulo (solo para dar continuidad, NO lo repitas): último lugar "' + String(last.place || '') + '"; en escena: ' + ((last.stage as string[]) || []).join(', ') + '.';
+      const ctxOf = (last: Seg, prev: Seg[] = []) => 'Contexto de la parte anterior del capítulo (solo para dar continuidad, NO lo repitas ni lo etiquetes): último lugar "' + String(last.place || '') + '"; en escena: ' + ((last.stage as string[]) || []).join(', ') + '. Cómo venía la escena (emoción entre paréntesis): ' +
+        prev.slice(-6).map(x => '[' + String(x.who || 'narración') + '] (' + String(x.emo || 'neutral') + ') ' + String(x.t || '').replace(/\s+/g, ' ').slice(0, 140)).join(' / ') + '.' + (text.length > 6000 ? ' Resumen del inicio del capítulo: ' + text.slice(0, 500).replace(/\s+/g, ' ') + '…' : '');
       const all: Seg[] = []; let ctx = '', ok = true;
       for (const part of chunkText(text, 6000).slice(0, 8)) {
         const g = await labelCovered(part, ctx);
         if (g && 'stop' in g) { await refund(cref); await unlockS(); return g.stop; }
         if (!g || !g.length) { ok = false; break; }
-        all.push(...g); ctx = ctxOf(g[g.length - 1]);
+        all.push(...g); ctx = ctxOf(g[g.length - 1], g);
       }
       if (ok && all.length) {
         script = all;
