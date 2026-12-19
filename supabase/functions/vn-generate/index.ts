@@ -284,7 +284,7 @@ async function run(req: Request, env: Env): Promise<Response> {
   const ur = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: ANON, Authorization: auth } });
   if (!ur.ok) return json({ error: 'auth' }, 401);
   const user = await ur.json();
-  let body: { action?: string; variant?: number; mode?: string; message?: string; text?: string; title?: string; synopsis?: string; genre?: string; hist?: Array<{ r?: string; c?: string }>; place?: string; list?: boolean; chapter_id?: string; story_id?: string; name?: string; emo?: string; slot?: number; desc?: string; ref?: string; me?: string; oc?: { name?: string; img?: string; hair?: string; eyes?: string } } = {}; try { body = await req.json(); } catch { /* vacío */ }
+  let body: { force?: boolean; action?: string; variant?: number; mode?: string; message?: string; text?: string; title?: string; synopsis?: string; genre?: string; hist?: Array<{ r?: string; c?: string }>; place?: string; list?: boolean; chapter_id?: string; story_id?: string; name?: string; emo?: string; slot?: number; desc?: string; ref?: string; me?: string; oc?: { name?: string; img?: string; hair?: string; eyes?: string } } = {}; try { body = await req.json(); } catch { /* vacío */ }
   if (!['script', 'cg', 'sprite', 'bg', 'bglib', 'editor', 'whoami'].includes(String(body.action))) return json({ error: 'action' }, 400);
   if (!TOKEN) return json({ mock: true });                                            // sin llave: no se hace ni se gasta nada
   const H = { apikey: SVC, Authorization: 'Bearer ' + SVC, 'Content-Type': 'application/json' };
@@ -431,6 +431,8 @@ async function run(req: Request, env: Env): Promise<Response> {
     let vr = Math.max(0, Math.min(1000, Math.floor(Number(body.variant) || 0)));
     if (vr > 0) { const cr2 = await fetch(`${URL_}/rest/v1/vn_assets?chapter_id=eq.${cid}&hash=eq.${hash}&key=like.n:*&select=key`, { method: 'HEAD', headers: { ...H, Prefer: 'count=exact' } }), t2 = Number((cr2.headers.get('content-range') || '').split('/')[1]); if (!(Number.isFinite(t2) && vr <= Math.floor(t2 / 100))) vr = 0; }   // no se puede pedir una variante que todavía no toca
     const pk = vr > 0 ? `${pl}-v${vr}` : pl;
+    const forced = !!body.force && ch.stories?.owner === user.id;                          // «otra versión»: solo la autoría; borra el fondo guardado de este lugar y lo crea de nuevo
+    if (forced) await fetch(`${URL_}/rest/v1/vn_assets?chapter_id=eq.${cid}&hash=eq.${hash}&key=eq.${encodeURIComponent(pk)}`, { method: 'DELETE', headers: H });
     const have = (await cachedAssets())[pk]; if (have) return json({ url: have, cached: true });
     // candado: si otra persona ya está creando este fondo, esta espera y luego recibe el guardado (sin gastar IA dos veces); si el candado no existe aún (SQL sin correr), sigue como antes
     const lkKey = 'bg:' + pk + ':' + hash.slice(0, 8), lkb = await rpc('vn_lock_take', { p_chapter: cid, p_key: lkKey, p_uid: user.id });
@@ -441,7 +443,7 @@ async function run(req: Request, env: Env): Promise<Response> {
       const st0 = ch.stories || {}, u = await genBgUrl(env, TOKEN, pl.replace(/-/g, ' '), styleHint([ch.title, st0.title, st0.synopsis, (st0.tags || []).join(' '), String(ch.text || '').slice(0, 6000)].join(' ')));
       if (!u) { await unlockB(); return json({ failed: true, why: 'sin imagen' }); }
       await spend('background', num('VN_COST_BG', 0.004), pl);
-      const pu = await persist(URL_, H, u, `ai/bg/${String(cid).slice(0, 8)}-${hash.slice(0, 12)}-${pk}`);
+      const pu = await persist(URL_, H, u, `ai/bg/${String(cid).slice(0, 8)}-${hash.slice(0, 12)}-${pk}${forced ? '-' + Date.now() : ''}`);
       await fetch(`${URL_}/rest/v1/vn_assets`, { method: 'POST', headers: { ...H, Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ chapter_id: cid, hash, key: pk, url: pu }) });
       await unlockB(); return json({ url: pu });
     } catch (e) { console.error('fondo', pl, e); await unlockB(); await spend('retry', 0.002, ('fondo falló ' + pl + ': ' + (e && (e as Error).message || e)).slice(0, 240)); return json({ failed: true, why: String(e && (e as Error).message || e).slice(0, 160) }); }

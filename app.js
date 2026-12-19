@@ -9668,7 +9668,7 @@ async function vnrBoot(sid, n) {
     if (sv.script && !isOwner()) { const pd = LS.get(uk('vnpaid'), {}); pd[cu] = 1; LS.set(uk('vnpaid'), pd); }
   }
   script = vnrPlaces(script, cu || sid + ':' + n, s && s.genre);
-  VNR = { sid, n: +n, ch, s, cast, script, bgs, cgs: {}, pages: [], i: 0, order: [], next: s.chapters.find(c => c.idx === ch.idx + 1), adj: (vnLocalAdj()[sid] || {}) };
+  VNR = { sid, n: +n, ch, cu, s, cast, script, bgs, cgs: {}, pages: [], i: 0, order: [], next: s.chapters.find(c => c.idx === ch.idx + 1), adj: (vnLocalAdj()[sid] || {}) };
   VNR.pages = vnrPaginate(el);
   { const tx1 = el.querySelector('.vnr-box .vnr-text'), say = (d, n) => { const x = (curEl() || el).querySelector('.vnr-box .vnr-text'); if (x && VNR && VNR.sid === sid && !VNR.started) x.textContent = t('Preparando los fondos…') + (n ? ' ' + d + '/' + n : ''); };
     if (tx1) tx1.textContent = t('Preparando los fondos…');
@@ -9851,16 +9851,27 @@ function vnrAdjust(el) {
   const p = el.querySelector('.vnr-adj'); if (!p.hidden) { p.hidden = true; return; }
   const names = VNR.order.length ? VNR.order : Object.keys(VNR.cast); if (!names.length) return toast(t('Este libro no tiene personajes.'));
   let cur = (VNR.pages[VNR.i] || {}).focus; if (!names.includes(cur)) cur = names[0];
-  const draw = () => { const a = vnrAdjOf(cur);
+  const cu0 = () => !!VNR.cu, draw = () => { const a = vnrAdjOf(cur);
     p.innerHTML = `<div class="vnr-adj-in"><div class="vnr-adj-chips">${names.map(n => `<button type="button" class="chip ${n === cur ? 'active' : ''}" data-c="${esc(n)}">${esc(n)}</button>`).join('')}</div>
     <label>${t('Izquierda / derecha')}<input type="range" min="-40" max="40" step="1" value="${a.x}" data-k="x"></label>
     <label>${t('Altura')}<input type="range" min="-10" max="70" step="1" value="${a.y}" data-k="y"></label>
     <label>${t('Tamaño')}<input type="range" min="50" max="200" step="2" value="${Math.round(a.s * 100)}" data-k="s"></label>
+    ${VNR.s && VNR.s.owner === S.user && cu0() ? `<div class="row-btns"><button type="button" class="button ghost sm" data-newbg>${t('Otra versión del fondo')}</button></div>` : ''}
     <div class="row-btns"><button type="button" class="button ghost sm" data-reset>${t('Restablecer')}</button><button type="button" class="button sm" data-done>${t('Listo')}</button></div></div>`; };
   const save = () => { const all = vnrAll(); all[VNR.sid] = VNR.adj; LS.set(uk('vnadj'), all); };
   p.hidden = false; draw();
   p.oninput = ev => { const r = ev.target.closest('input[data-k]'); if (!r) return; const a = vnrAdjOf(cur), v = r.dataset.k === 's' ? r.value / 100 : +r.value; VNR.adj[cur] = vnAdjOk({ ...a, [r.dataset.k]: v }); save(); vnrDraw(); };
-  p.onclick = ev => { const c = ev.target.closest('[data-c]'); if (c) { cur = c.dataset.c; draw(); } if (ev.target.closest('[data-reset]')) { delete VNR.adj[cur]; save(); draw(); vnrDraw(); } if (ev.target.closest('[data-done]')) p.hidden = true; };
+  p.onclick = ev => { const c = ev.target.closest('[data-c]'); if (c) { cur = c.dataset.c; draw(); } if (ev.target.closest('[data-newbg]')) vnrNewBg(ev.target.closest('[data-newbg]')); if (ev.target.closest('[data-reset]')) { delete VNR.adj[cur]; save(); draw(); vnrDraw(); } if (ev.target.closest('[data-done]')) p.hidden = true; };
+}
+/** «Otra versión del fondo»: la autoría pide otro fondo para el lugar de la página actual (el servidor borra el guardado y lo crea de nuevo). */
+async function vnrNewBg(btn) {
+  const v = VNR, pg = v && v.pages[v.i], pl = pg && pg.place; if (!pl || btn.dataset.busy) return;
+  btn.dataset.busy = '1'; const old = btn.textContent; btn.textContent = t('Creando otro fondo…'); btn.disabled = true;
+  let r = null; try { r = await sbApi('/functions/v1/vn-generate', { method: 'POST', body: { action: 'bg', chapter_id: v.cu, place: pl, variant: VN_VAR, force: true } }); } catch (e) { r = null; }
+  delete btn.dataset.busy; btn.disabled = false; btn.textContent = old; if (VNR !== v) return;
+  const u = r && r.ok && r.data && r.data.url;
+  if (!u) return toast(r && r.status === 429 ? t('Se alcanzó el límite de creación por ahora.') : t('No se pudo crear otro fondo.'));
+  v.bgs[pl] = u; vnrDraw();
 }
 const vnrAll = () => vnLocalAdj();
 
