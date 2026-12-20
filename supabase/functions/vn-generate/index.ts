@@ -145,6 +145,7 @@ Reglas:
 - Corta en tramos de una o dos frases sin cambiar palabras.
 - "who" = quien habla, "" si es narración. Un nombre dentro del diálogo es a quien le hablan.
 - "emo" = lo que siente quien habla. "emos" = la emoción de CADA personaje presente en el tramo, incluidos los que callan: quien escucha una confesión también reacciona. Nunca dejes a un personaje presente sin emoción propia.
+- Primero decide el TONO de la escena con el título, las etiquetas y el texto. Si es comedia (exageraciones, berrinches teatrales, reclamos dramáticos de broma, gritos de alegría o entusiasmo), la emoción es la del chiste: reclamar con dramatismo de broma, gritar de entusiasmo o presumir es "feliz" (o "emocionado"), NO "enojado". Un llanto exagerado o cómico ("animación de lágrimas", "ríos de lágrimas", llorar a mares) es "llorando_cascada" si existe, no "triste". "enojado" solo para enfado real.
 - Las emociones SIN ARTE se ven en pantalla como neutral: «pensativo», «confundido» y parecidas no cuentan como emoción; elige una con arte cuando haya cualquier tono.
 - Prohibido "neutral" por comodidad: solo cuando de verdad no hay tono. En un capítulo con diálogo, como máximo 3 de cada 10 tramos pueden ser neutrales. Si dudas entre neutral y otra, elige la otra.
 - Gritar, chillar, saltar o hablar muy rápido DE EMOCIÓN o de alegría es "feliz" (o "emocionado" si existe), nunca "asustado". "asustado" y "panico" son solo para miedo real o peligro. Mira lo que pasa en la escena y el tono de la historia antes de elegir: unos gritos pueden ser de miedo, de euforia, de enojo o de celos.
@@ -201,7 +202,7 @@ function chunkText(text: string, max = 3000): string[] {
 }
 /** Palabras que delatan una emoción aunque la IA haya dicho neutral (solo se usan emociones que la autoría sí subió) */
 const KW_EMO: Array<[string, RegExp]> = [
-  ['llorando_cascada', /llor\w* a (mares|cascadas|c[aá]ntaros|moco tendido|l[aá]grima viva)|a (mares|cascadas|c[aá]ntaros)|desconsolad\w*|ba[ñn]ad[oa] en l[aá]grimas|sollozando sin parar|ri[oó]s de l[aá]grimas|rompi[oó] a llorar|😭/i],
+  ['llorando_cascada', /animaci[oó]n de l[aá]grimas|cataratas? de l[aá]grimas|r[ií]os? de l[aá]grimas|chorros? de l[aá]grimas|l[aá]grimas (como|cual) (cascadas?|cataratas?|r[ií]os?)|llor\w* a (mares|cascadas|c[aá]ntaros|moco tendido|l[aá]grima viva)|a (mares|cascadas|c[aá]ntaros)|desconsolad\w*|ba[ñn]ad[oa] en l[aá]grimas|sollozando sin parar|ri[oó]s de l[aá]grimas|rompi[oó] a llorar|😭/i],
   ['carcajada', /😂|🤣|carcajad\w*|se parti[óo] de (la )?risa|muri[óo]ndose de (la )?risa/i],
   ['panico', /😱|p[aá]nico|aterrad\w*|terror\w*/i],
   ['asustado', /miedo|asust\w*|temblar\w*|tembl\w*|angusti\w*|escalofr\w*/i],
@@ -212,7 +213,7 @@ const KW_EMO: Array<[string, RegExp]> = [
 ];
 function kwEmo(t: string, emos: string[]): string | null { for (const [k, rx] of KW_EMO) if (emos.includes(k) && rx.test(t)) return k; return null; }
 /** Segunda pasada: los tramos que quedaron en neutral se vuelven a mirar con el contexto de las líneas de al lado */
-async function refineEmotions(script: Array<Record<string, unknown>>, emos: string[], ask: (prompt: string) => Promise<string>, maxCalls = 99): Promise<number> {
+async function refineEmotions(script: Array<Record<string, unknown>>, emos: string[], ask: (prompt: string) => Promise<string>, maxCalls = 99, info = ''): Promise<number> {
   let changed = 0; if (emos.length < 2) return 0;
   const flat = (e: unknown) => e === 'neutral' || (NEU_LIKE.has(String(e)) && !emos.includes(String(e)));       // «pensativo» sin arte se ve igual que neutral
   for (const x of script) if (flat(x.emo)) { const k = kwEmo(String(x.t), emos); if (k) { x.emo = k; changed++; } }
@@ -227,21 +228,32 @@ async function refineEmotions(script: Array<Record<string, unknown>>, emos: stri
     x.emo = joyEmo; if (w) em[w] = joyEmo; changed++;
   }
   // Señales fuertes («llorar a mares», 😭, carcajadas, pánico): mandan sobre una emoción más suave que la IA haya puesto (triste, feliz, asustado…)
-  const soft: Record<string, string[]> = { llorando_cascada: ['neutral', 'triste', 'sonrojado'], carcajada: ['neutral', 'feliz'], panico: ['neutral', 'asustado'] };
+  const soft: Record<string, string[]> = { llorando_cascada: ['neutral', 'triste', 'sonrojado', 'enojado', 'asustado', 'feliz'], carcajada: ['neutral', 'feliz'], panico: ['neutral', 'asustado'] };
   for (const x of script) for (const k of Object.keys(soft)) {
     if (!emos.includes(k) || !String(x.t).match((KW_EMO.find(e => e[0] === k) as [string, RegExp])[1]) || !soft[k].includes(String(x.emo))) continue;
-    const em = (x.emos && typeof x.emos === 'object' ? x.emos : (x.emos = {})) as Record<string, string>, w = String(x.who || '');
-    x.emo = k; if (w) em[w] = k; changed++; break;
+    const em = (x.emos && typeof x.emos === 'object' ? x.emos : (x.emos = {})) as Record<string, string>, w = String(x.who || x.focus || '');
+    x.emo = k; if (w) em[w] = k; changed++;
+    if (k === 'llorando_cascada' && w) {                       // el llanto cómico dura unas líneas: las siguientes de la misma persona que sigan en enojo/tristeza/neutral siguen llorando
+      for (let j = script.indexOf(x) + 1, d = 0, n = 0; j < script.length && d < 4 && n < 2; j++, d++) {      // máximo 2 tramos de esa persona y a poca distancia
+        const y = script[j], wy = String(y.who || y.focus || ''); if (!wy || wy !== w) continue;
+        if (!['neutral', 'triste', 'enojado'].includes(String(y.emo)) || /[😊😄😁🥰]|\b(feliz|sonri[oó]|rio|risa)\b/i.test(String(y.t))) break;
+        y.emo = k; n++; const e2 = (y.emos && typeof y.emos === 'object' ? y.emos : (y.emos = {})) as Record<string, string>; e2[w] = k; changed++;
+      }
+    }
+    break;
   }
   const hints = emos.filter(k => EMO_HINT[k]).map(k => `  · ${k}: ${EMO_HINT[k]}`).join('\n');
   let calls = 0;
   for (let a = 0; a < script.length; a += 30) {
     const win = script.slice(a, a + 30);
-    if (!win.some(x => flat(x.emo) && String(x.t).length >= 12)) continue;
+    if (!win.some(x => (flat(x.emo) || x.emo === 'enojado') && String(x.t).length >= 12)) continue;
     if (calls++ >= maxCalls) break;
     const lines = win.map((x, i) => `${i}. [${x.who || 'narración'}] (${x.emo}) ${String(x.t).replace(/\s+/g, ' ').slice(0, 260)}`).join('\n');
-    const prompt = `Eres un asistente técnico que ETIQUETA emociones en un texto de ficción para una plataforma de lectura para adultos; no juzgas, no censuras ni resumes. Para cada línea numerada elige la emoción de quien habla (o del personaje del tramo) entre: ${emos.join(', ')}.${hints ? '\nCuándo usar las especiales:\n' + hints : ''}
-Entre paréntesis está la emoción actual. Corrige las que estén en neutral cuando haya cualquier emoción, aunque sea pequeña (alegría en un halago, enojo en una réplica seca, tristeza en una confesión, vergüenza en un momento íntimo, miedo ante una amenaza, sorpresa ante algo inesperado). Usa las líneas de alrededor como contexto. Deja neutral solo lo que de verdad no tenga emoción. Una frase de cortesía o un dicho no es la emoción que nombra.
+    const prompt = `Eres un asistente técnico que ETIQUETA emociones en un texto de ficción para una plataforma de lectura; no juzgas, no censuras ni resumes. Para cada línea numerada elige la emoción de quien habla (o del personaje del tramo) entre: ${emos.join(', ')}.${hints ? '\nCuándo usar las especiales:\n' + hints : ''}
+${info ? info + '\n' : ''}Entre paréntesis está la emoción actual. Revisa dos cosas:
+1) Las que estén en neutral cuando haya cualquier emoción, aunque sea pequeña (alegría en un halago, enojo en una réplica seca, tristeza en una confesión, vergüenza en un momento íntimo, miedo ante una amenaza). Deja neutral solo lo que de verdad no tenga emoción.
+2) Las marcadas «enojado» que NO sean enfado real. Primero decide el TONO: si la escena es de comedia (exageraciones, berrinches teatrales, reclamos dramáticos de broma, gritos de alegría o de entusiasmo), esa línea es «feliz» (o «emocionado» si existe), no «enojado». Si hay llanto exagerado o cómico (lágrimas dramáticas, «animación de lágrimas», llorar a mares) y existe «llorando_cascada», úsala en vez de «triste» o «enojado». Deja «enojado» solo cuando haya enfado de verdad.
+Usa las líneas de alrededor como contexto. Una frase de cortesía o un dicho no es la emoción que nombra.
 Responde SOLO con un arreglo JSON, una entrada por línea: [{"i":0,"emo":"neutral"}]
 
 LÍNEAS:
@@ -250,7 +262,7 @@ ${lines}`;
     if (!arr) continue;
     for (const r of arr as Array<{ i?: unknown; emo?: unknown }>) {
       const i = Number(r && r.i), e = String(r && r.emo || ''), x = win[i];
-      if (x && flat(x.emo) && e !== 'neutral' && emos.includes(e)) { x.emo = e; const em = x.emos && typeof x.emos === 'object' ? x.emos as Record<string, string> : null, w = String(x.who || x.focus || ''); if (em && w) em[w] = e; changed++; }
+      if (x && (flat(x.emo) ? e !== 'neutral' : x.emo === 'enojado' && e !== 'enojado') && emos.includes(e)) { x.emo = e; const em = x.emos && typeof x.emos === 'object' ? x.emos as Record<string, string> : null, w = String(x.who || x.focus || ''); if (em && w) em[w] = e; changed++; }
     }
   }
   return changed;
@@ -284,6 +296,8 @@ function toLines(text: string): string[] {
   }
   return out;
 }
+/** Los modelos de Anthropic en Replicate no aceptan «temperature» */
+const textIn = (m: string, o: Record<string, unknown>): Record<string, unknown> => { if (!/^anthropic\//.test(m)) return o; const { temperature: _t, ...r } = o; return r; };
 function slugPlace(room: unknown, inside: unknown, time: unknown): string {
   // si la IA copia el lugar anterior ya terminado en «-interior-evening», no se le vuelve a pegar el sufijo
   const r = String(room || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').replace(/(-(interior|exterior|day|evening|night))+$/, '').slice(0, 40);
@@ -346,7 +360,8 @@ function parseLines(raw: string, lines: string[], cast: string[], emos: string[]
   const canon = (n: unknown) => cast.find(c => c.toLowerCase() === String(n).toLowerCase().trim()) || '';
   const by = new Map<number, string[]>();
   for (const ln of raw.split(/\r?\n/)) { const f = ln.split('|').map(x => x.trim()); const n = parseInt(f[0]); if (!(n >= 1 && n <= lines.length) || f.length < 3 || by.has(n)) continue; by.set(n, f); }
-  let room = '', inside = false, time = 'day', stage: string[] = prev.stage || [], place = prev.place || '', labeled = 0;
+  const pm0 = /^(.*)-(interior|exterior)-(day|evening|night)$/.exec(prev.place || '');
+  let room = pm0 ? pm0[1] : '', inside = pm0 ? pm0[2] === 'interior' : false, time = pm0 ? pm0[3] : 'day', stage: string[] = prev.stage || [], place = prev.place || '', labeled = 0;       // continúa donde iba la parte anterior
   const segs: Array<Record<string, unknown>> = [];
   lines.forEach((t, i) => {
     const f = by.get(i + 1);
@@ -366,6 +381,26 @@ function parseLines(raw: string, lines: string[], cast: string[], emos: string[]
     segs.push({ t, who, emo, emos: emoMap, stage, hid, place, ...(focus ? { focus } : {}), lab: true });
   });
   return { segs, labeled };
+}
+
+/** Pistas del TEXTO para no creer ciegamente a la IA en lugar y hora (un escritorio no convierte una habitación en oficina; de noche no pasa a ser de día a cada línea) */
+const ROOM_EV: Array<[string, RegExp]> = [
+  ['bedroom', /habitaci[oó]n|cuarto|dormitorio|rec[aá]mara|\bcama\b/i], ['office', /oficina|despacho/i], ['kitchen', /cocina/i], ['living-room', /\bsala\b|living/i],
+  ['classroom', /\baula\b|sal[oó]n de clases?|\bclase\b/i], ['library', /biblioteca/i], ['bathroom', /ba[ñn]o\b/i], ['hospital', /hospital|enfermer/i],
+];
+const TIME_EV: Array<[string, RegExp]> = [['night', /noche|madrugada|medianoche|\bluna\b/i], ['day', /mediod[ií]a|soleado|luz del sol|de d[ií]a|por la ma[ñn]ana|esa ma[ñn]ana|amaneci/i], ['evening', /atardecer|anochecer|puesta de sol|ocaso/i]];
+function fixScene(segs: Array<Record<string, unknown>>, text: string, prevPlace = ''): number {
+  const re = /^(.*)-(interior|exterior)-(day|evening|night)$/, pm = re.exec(prevPlace); let changed = 0;
+  const firstMention = ROOM_EV.map(([k, rx]) => [k, text.search(rx)] as [string, number]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1])[0];
+  const cls = TIME_EV.filter(([, rx]) => rx.test(text)).map(([k]) => k), forced = cls.length === 1 ? cls[0] : (!cls.length && pm ? pm[3] : '');
+  for (const x of segs) {
+    const m = re.exec(String(x.place || '')); if (!m) continue; let room = m[1], time = m[3];
+    const ev = ROOM_EV.find(([k]) => room.includes(k));
+    if (ev && !ev[1].test(text)) { const rep = pm && pm[1] !== room ? pm[1] : firstMention ? firstMention[0] : ''; if (rep && rep !== room) room = rep; }        // lugar conocido que el texto no menciona: se queda el anterior
+    if (forced) time = forced;
+    const np = room + '-' + m[2] + '-' + time; if (np !== x.place) { x.place = np; changed++; }
+  }
+  return changed;
 }
 
 function parseScript(raw: string, cast: string[], emos: string[]): Array<Record<string, unknown>> | null {
@@ -644,7 +679,7 @@ async function run(req: Request, env: Env): Promise<Response> {
     const text = blocksAll[pn - 1] || fullText.slice(0, 3500);
     // Cadena de modelos: si uno se niega (contenido fuerte) o devuelve algo que no es el guion, se prueba el siguiente.
     // VN_TEXT_MODELS = "modelo1,modelo2,modelo3" (por defecto uno solo). Si ninguno sirve, la app usa su guion de prueba y el lector nunca se rompe.
-    const models = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || 'meta/meta-llama-3-70b-instruct,meta/meta-llama-3-8b-instruct').split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
+    const models = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || 'anthropic/claude-4.5-haiku,meta/meta-llama-3-70b-instruct,meta/meta-llama-3-8b-instruct').split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
     const sty = ch.stories || {}, storyInfo = 'CONTEXTO DE LA HISTORIA (úsalo para entender el tono; no lo repitas): título «' + String(sty.title || '').slice(0, 80) + '»' + (sty.genre ? '; género: ' + String(sty.genre).slice(0, 40) : '') +
       ((sty.tags || []).length ? '; etiquetas: ' + (sty.tags as string[]).slice(0, 12).join(', ') : '') + (sty.synopsis ? '. Sinopsis: ' + String(sty.synopsis).replace(/\s+/g, ' ').slice(0, 500) : '') + '.';
     let script: Array<Record<string, unknown>> | null = null;
@@ -664,7 +699,7 @@ async function run(req: Request, env: Env): Promise<Response> {
           const b = await budget(); if (b) return { stop: b };
           let got: Lab | null = null, rawIni = '';
           try {
-            const out = await replicate(m, { prompt: linesPrompt(lines, cast, emos, conSprite, aliasMap, storyInfo + (ctx ? '\n' + ctx : '')), max_tokens: Math.min(3500, 150 + lines.length * 45), temperature: 0.3 }, TOKEN);
+            const out = await replicate(m, textIn(m, { prompt: linesPrompt(lines, cast, emos, conSprite, aliasMap, storyInfo + (ctx ? '\n' + ctx : '') + (pn > 1 ? '\nAsí empieza el capítulo (para entender el tono): «' + fullText.slice(0, 600).replace(/\s+/g, ' ') + '»' : '')), max_tokens: Math.min(3500, 150 + lines.length * 45), temperature: 0.3 }), TOKEN);
             const raw = Array.isArray(out) ? out.join('') : String(out); rawIni = raw.slice(0, 160);
             const r = parseLines(raw, lines, cast, emos, prev); got = r.labeled ? { segs: r.segs, cov: r.labeled / lines.length, nl: lines.length } : null;
             (rep.bloques as unknown[]).push({ modelo: m, leyo: !!got, lineas: lines.length, etiquetadas: r.labeled, neutral: got ? (() => { const q = neutralRate(got.segs); return q.n ? Math.round(q.bad / q.n * 100) + '%' : 'n/a'; })() : '-', respuesta_inicio: got ? '' : rawIni });
@@ -704,10 +739,10 @@ async function run(req: Request, env: Env): Promise<Response> {
       }
       for (const x of all) delete x.lab;
       if (ok && all.length) {
-        script = all;
+        script = all; rep.escena_corregida = fixScene(script, text, pn > 1 && sp1.length ? String(sp1[sp1.length - 1].place || '') : '');
         // segunda pasada de emociones con el primer modelo de la lista
         try {
-          const n = await refineEmotions(script, conSprite.length > 1 ? conSprite : emos, async (prompt) => { const b = await budget(); if (b) throw new Error('presupuesto'); const out = await replicate(models[0], { prompt, max_tokens: 1500, temperature: 0.3 }, TOKEN); await spend('analysis', num('VN_COST_EMO', 0.005), 'EMOCIONES · ' + models[0].slice(0, 100)); return Array.isArray(out) ? out.join('') : String(out); }, 2);
+          const n = await refineEmotions(script, conSprite.length > 1 ? conSprite : emos, async (prompt) => { const b = await budget(); if (b) throw new Error('presupuesto'); const out = await replicate(models[0], textIn(models[0], { prompt, max_tokens: 1500, temperature: 0.3 }), TOKEN); await spend('analysis', num('VN_COST_EMO', 0.005), 'EMOCIONES · ' + models[0].slice(0, 100)); return Array.isArray(out) ? out.join('') : String(out); }, 3, storyInfo);
           console.log('emociones corregidas', n); rep.refinadas = n;
         } catch (e) { console.error('emociones', e); }
       }
