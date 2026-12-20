@@ -6977,7 +6977,7 @@ function notifView() {                                   // (pantalla completa, 
 }
 
 /* --- Recompensas y billetera de AuriGems (cian = se compran y se donan; moradas = anuncios, no se donan) --- */
-let GIFTS = null, GIFT_T = 0, GIFT_SHOWN = false, WALLET = null, RWS = null, RW_TAB = 'streak', PRICES = { chapter: 24, cg: 24, sprite: 16 };      // precios en cuartos de gema (los reales vienen de vn_prices)
+let GIFTS = null, GIFT_T = 0, GIFT_SHOWN = false, WALLET = null, RWS = null, RW_TAB = 'streak', PRICES = { chapter: 24, chapter_part: 6, cg: 24, sprite: 16 };      // precios en cuartos de gema (los reales vienen de vn_prices)
 const qFmt = q => { q = Math.max(0, Math.round(+q || 0)); const w = Math.floor(q / 4), en = uiLang() === 'en', ip = String(w).replace(/\B(?=(\d{3})+(?!\d))/g, en ? ',' : '.'), fr = ['', '25', '5', '75'][q % 4]; return ip + (fr ? (en ? '.' : ',') + fr : ''); };   // cuartos de gema → "6", "1,5", "0,25", "5.415,25" (en inglés: "5,415.25")
 const gemI = (c = '') => `<i class="gem ${c}" aria-hidden="true"></i>`;      // la gema es solo CSS por ahora; luego se cambia por tu diseño
 const rwOn = () => !!S.user && !isGuest() && cloud() && !!sbSes();
@@ -9512,14 +9512,26 @@ function vnStorySprites(rows, oc) {
   m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-no]')) { m.remove(); return; } if (ev.target.closest('[data-unlock]')) { m.remove(); spriteGacha(() => vnStorySprites(rows, oc)); } });
   document.body.appendChild(m);
 }
+/** Cuántas partes tendrá el capítulo (igual que en el servidor: bloques de ~3500 caracteres, hasta 14) y cuánto cuesta en total */
+const vnChunk = (text, max = 3500) => {
+  const out = []; let cur = ''; const push = () => { if (cur.trim()) out.push(cur.trim()); cur = ''; };
+  for (const p of text.split(/\n\s*\n/)) {
+    if (p.length > max) { push(); let b = ''; for (const sn of p.split(/(?<=[.!?…»”"])\s+/)) { if (b && (b + ' ' + sn).length > max) { out.push(b.trim()); b = sn; } else b += (b ? ' ' : '') + sn; } if (b.trim()) out.push(b.trim()); continue; }
+    if (cur && (cur + '\n\n' + p).length > max) push();
+    cur += (cur ? '\n\n' : '') + p;
+  }
+  push(); return out;
+};
+const vnParts = raw => Math.max(1, vnChunk(String(raw || '').split(/\n\s*\n/).filter(p => !/^\s*::(chat|sep|cg)/.test(p)).join('\n\n').slice(0, 48000)).slice(0, 14).length);
+const vnPrice = () => (PRICES.chapter_part || 6) * Math.max(1, VN_PARTS);
 async function vnrAsk(el, cu, rows, oc) {
   if (isOwner() || (LS.get(uk('vnpaid'), {}) || {})[cu]) return true;
   try { await walletLoad(); } catch (e) { /* se muestra con lo que haya */ }      // siempre el saldo de ahora (si no, mostraba el de antes de pagar el capítulo anterior)
-  const cy = WALLET ? WALLET.cyan : 0, pu = WALLET ? WALLET.purple || 0 : 0, have = cy + pu, price = PRICES.chapter, ok = have >= price;
+  const cy = WALLET ? WALLET.cyan : 0, pu = WALLET ? WALLET.purple || 0 : 0, have = cy + pu, price = vnPrice(), ok = have >= price;
   const paint = () => {                                          // si la pantalla se vuelve a dibujar mientras decide, el aviso se vuelve a poner
     const r = document.querySelector('.vnr'), tx = r && r.querySelector('.vnr-box .vnr-text'); if (!tx || tx.querySelector('[data-vnok],[href="#/rewards"]')) return;
     const hint = r.querySelector('.vnr-hint'), who = r.querySelector('.vnr-who'); if (hint) hint.hidden = true; if (who) who.textContent = '';
-    tx.innerHTML = `${esc(t('Leer este capítulo en novela visual'))}: <b>${qFmt(price)}</b> ${gemI()} · ${esc(t('Tienes'))} <b>${qFmt(cy)}</b> ${gemI()}${pu > 0 ? ` + <b>${qFmt(pu)}</b> ${gemI('p')}` : ''}<br>${pu > 0 ? `<small>${esc(t('Se gastan primero las moradas.'))}</small><br>` : ''}${VN_WORDS ? `<small>${esc(vnEstLine(VN_WORDS))}</small><br>` : ''}` +
+    tx.innerHTML = `${esc(t('Leer este capítulo en novela visual'))}: <b>${qFmt(price)}</b> ${gemI()} · ${esc(t('Tienes'))} <b>${qFmt(cy)}</b> ${gemI()}${pu > 0 ? ` + <b>${qFmt(pu)}</b> ${gemI('p')}` : ''}<br>${VN_PARTS > 1 ? `<small>${esc(t('{n} partes × {p} gemas', { n: VN_PARTS, p: qFmt(PRICES.chapter_part || 6) }))}. ${esc(t('Si una parte falla, se te devuelve lo de esa parte.'))}</small><br>` : ''}${pu > 0 ? `<small>${esc(t('Se gastan primero las moradas.'))}</small><br>` : ''}${VN_WORDS ? `<small>${esc(vnEstLine(VN_WORDS))}</small><br>` : ''}` +
       (ok ? `<button type="button" class="button sm" data-vnok>${esc(t('Pagar y leer'))}</button> <small>${esc(t('Se paga una sola vez por capítulo.'))}</small>`
           : passOn() ? `<b>${esc(t('Te faltan {n} gemas', { n: qFmt(price - have) }))}</b><br><small>${esc(t('Este capítulo cuesta {p} y tienes {h}.', { p: qFmt(price), h: qFmt(have) }))}</small><br><a class="button sm" href="#/shop/comprar/gemas">${esc(t('Conseguir AuriGems'))}</a> <small>${esc(t('Al comprar, vuelves a este capítulo.'))}</small>`
           : `<small>${esc(t('No te alcanzan las gemas cian. Puedes conseguirlas en Recompensas.'))}</small><br><a class="button sm" href="#/rewards">${esc(t('Ir a Recompensas'))}</a>`);
@@ -9658,7 +9670,7 @@ async function vnrServer(cu, local, ocName, useOc, ch, names, rawText, part, las
 /** Mientras la IA prepara el capítulo: avisos que cambian según pasa el tiempo y un contador de segundos (solo texto, sin animaciones) */
 /** Palabras del capítulo (sin los bloques :: de chats, separadores o CG) y un cálculo aproximado de cuánto tarda la IA en prepararlo la primera vez */
 const vnWords = txt => String(txt || '').split(/\n\s*\n/).filter(p => !/^\s*::/.test(p)).join(' ').match(/[\p{L}\p{N}]+/gu)?.length || 0;
-let VN_WORDS = 0, VN_BUSY = false;
+let VN_WORDS = 0, VN_PARTS = 1, VN_BUSY = false;
 function vnEst(w) {                                       // la IA solo lee las primeras ~4000 palabras: más allá el tiempo ya no crece
   const e = Math.min(w, 4000); return { lo: Math.round(20 + e * 0.02), hi: Math.round(40 + e * 0.06) };
 }
@@ -9682,7 +9694,7 @@ async function vnrBoot(sid, n) {
   const s = findStory(sid), ch = s && (s.chapters.find(c => c.idx === +n - 1) || s.chapters[+n - 1]); if (!ch) return;
   let rows = []; try { const r = await sbApi('/rest/v1/vn_characters?select=*&story_id=eq.' + sUuid(sid) + '&order=pos,created_at'); if (r.ok && Array.isArray(r.data)) rows = r.data; } catch (e) { /* sin personajes */ }
   const oc = s.useReaderCharacter ? S.character : null, ocName = oc && oc.name ? oc.name : '';
-  VN_SPR = { rows, oc: oc || { sprites: {} } }; VN_WORDS = vnWords(ch.text);
+  VN_SPR = { rows, oc: oc || { sprites: {} } }; VN_WORDS = vnWords(ch.text); VN_PARTS = vnParts(ch.text);
   const text = s.useReaderCharacter ? fillHE(fillTN(ch.text, ocName || t('Lectora')), S.character) : ch.text, rawParas = paraSplit(ch.text);
   const cast = {}; rows.forEach(c => { cast[c.name] = c; }); if (ocName && !cast[ocName]) cast[ocName] = { name: ocName, sprites: (oc && oc.sprites) || {}, adult: true, me: true };
   let script = vnMock(text, Object.keys(cast), rawParas), bgs = {}, pieces = null, more = null, why = !vnOn() ? 'la IA de novela visual está apagada (vnOn=false)' : s.mature ? 'libro +18: nunca se manda a la IA' : '';
@@ -9743,7 +9755,7 @@ async function vnrMore(v) {
     if (sv && sv.script && sv.script.length) vnrSwapPiece(v, k - 1, sv.script); else fails++;
   }
   if (VNR !== v) return; v.more = null;
-  if (fails) { toast(isOwner() || String(m.raw || '').length <= 15000 ? t('No se pudo preparar la segunda parte con la IA. Se lee con el guion básico.') : t('No se pudo preparar la segunda parte con la IA. Se lee con el guion básico y se te devuelven las 2 gemas extra.')); try { walletLoad(); } catch (e) { /* ignorar */ } }
+  if (fails) { toast(isOwner() ? t('No se pudo preparar una parte con la IA. Se lee con el guion básico.') : t('No se pudo preparar una parte con la IA. Se lee con el guion básico y se te devuelven las gemas de esa parte.')); if (!isOwner()) { try { await sbApi('/functions/v1/vn-generate', { method: 'POST', body: { action: 'refund_rest', chapter_id: v.cu, part: 2 } }); } catch (e) { /* el servidor ya devuelve cada parte que falla */ } } try { walletLoad(); } catch (e) { /* ignorar */ } }
   vnrBgQueue(v.cu, () => {});          // fondos de los lugares nuevos
 }
 /** Créditos de los recursos (sprites) de la novela: lo escrito por la autoría; si es un enlace https, se puede abrir */
