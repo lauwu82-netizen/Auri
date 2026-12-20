@@ -9537,7 +9537,7 @@ function vnFixText(script, raw, names, lead = true, tail = true) {
       const g = src.slice(a, b).replace(/[\s—–-]+$/, ''); if (norm(g).length < 2) return;
       const ref = out.length ? out[out.length - 1] : nextSeg || {}, dlg = /^\s*[—–"“«-]/.test(g);
       let side = ''; if (dlg) side = nameStart(nextSeg && !nextSeg.who ? nextSeg.t : '') || (out.length && !ref.who && nameStart(ref.t)) || '';
-      vnMock(g, nm, null).forEach(it => { if (!it.text || !norm(it.text)) return; out.push({ t: it.text, who: it.who || (dlg && !nameStart(it.text) ? side : ''), emo: it.emo || 'neutral', stage: (ref.stage || []).slice(), place: ref.place || '' }); });
+      vnMock(g, nm, null).forEach(it => { if (!it.text || !norm(it.text)) return; out.push({ t: it.text, who: /^\s*[—–-]\s*[a-záéíóúñü]/.test(it.text) ? '' : it.who || (dlg && !nameStart(it.text) ? side : ''), emo: it.emo || 'neutral', stage: (ref.stage || []).slice(), place: ref.place || '' }); });
     };
     for (const x of script) {
       const sn = norm(x.t); if (!sn) { out.push(x); continue; }
@@ -9562,10 +9562,11 @@ function vnSplitLines(script) {
       if (parts.length < 2) { out.push(x); continue; }
       const st = x.stage || [], other = st.length === 2 ? st.find(n => n !== x.who) || '' : '';
       parts.forEach((p, k) => {
-        const dlg = /^[—–"“«-]/.test(p), who = k === 0 ? x.who : (dlg && x.who ? other : ''), kw = k === 0 ? '' : vnEmoKw(p);
-        const emo = k === 0 ? x.emo : kw !== 'neutral' ? kw : (who && x.emos && x.emos[who]) || 'neutral';        // el primer trozo conserva la emoción original; los demás se recalculan
+        const dlg = /^[—–"“«-]/.test(p), att = k > 0 && /^[—–-]\s*[a-záéíóúñü]/.test(p);              // «— dijo Matt» no es una intervención nueva: no cambia quien habla
+        const who = k === 0 ? x.who : att ? '' : (dlg && x.who ? other : ''), kw = k === 0 || att ? '' : vnEmoKw(p);
+        const emo = k === 0 || att ? x.emo : kw !== 'neutral' ? kw : (who && x.emos && x.emos[who]) || 'neutral';        // el primer trozo conserva la emoción original; los demás se recalculan
         const emos = x.emos && typeof x.emos === 'object' ? { ...x.emos } : null; if (emos && who) emos[who] = emo;
-        out.push({ ...x, t: p, who, emo, ...(emos ? { emos } : {}) });
+        out.push({ ...x, t: p, who, emo, ...(emos ? { emos } : {}), ...(att ? { focus: x.who || x.focus || '' } : {}) });
       });
     }
     return out.length >= script.length ? out : script;
@@ -9583,6 +9584,7 @@ function vnFixWho(items, raw, names, lead = true) {
     if (!lead) { const f0 = items.find(x => String(x.t || '').length >= 40); if (f0) { const i0 = R.indexOf(String(f0.t).replace(/\[\s*T\/?N\s*\]|\bT\/N\b/gi, 'TN').replace(/\s+/g, ' ').trim().slice(0, 28)); if (i0 > 0) cur = Math.max(0, i0 - 600); } }
     items.forEach((x, i) => {
       const t2 = String(x.t || '').replace(/\[\s*T\/?N\s*\]|\bT\/N\b/gi, 'TN').replace(/\s+/g, ' ').trim(); info[i] = null; if (t2.length < 3) return;
+      if (/^[—–-]\s*[a-záéíóúñü]/.test(t2)) { x.who = ''; return; }          // «— protestó Matt»: solo dice quién habló, no es una intervención
       const p = R.indexOf(t2.slice(0, 28), cur); if (p < 0) return;
       const e0 = R.indexOf(t2.slice(-18), p), end = e0 >= 0 ? e0 + 18 : p + t2.length; cur = p;
       const before = R.slice(Math.max(0, p - 3), p), dlg = /[—–«"“-]\s*$/.test(before) || /^[—–«"“-]/.test(R.slice(p, p + 1));
@@ -9598,6 +9600,7 @@ function vnFixWho(items, raw, names, lead = true) {
       if (!q.who) { const w = items[i].who; if (w && find(q.t) === w) { const o = (items[i].stage || []).find(n => n !== w); if (o) items[i].who = o; } }   // nadie se nombra a sí mismo
     });
     items.forEach(x => { if (x.who && Array.isArray(x.stage) && !x.stage.includes(x.who)) { if (x.stage.length >= 3) x.stage.pop(); x.stage.push(x.who); } });
+    let lw = ''; items.forEach(x => { if (/^\s*[—–-]\s*[a-záéíóúñü]/.test(String(x.t || ''))) { if (!x.focus && lw) x.focus = lw; } else if (x.who) lw = x.who; else lw = ''; });      // la línea «— dijo X» mantiene el foco en quien acaba de hablar
   } catch (e) { /* si algo falla, se deja el guion de la IA tal cual */ }
   return items;
 }
