@@ -104,7 +104,11 @@ const JAPAN_RX = /kawaii|jap[oó]n|tokio|tokyo|osaka|kioto|konbini|sakura|senpai
 function styleHint(text: string, place = '', chapter = ''): string {
   // Solo se mira el libro (título, sinopsis, etiquetas), nunca una palabra suelta del capítulo. Única excepción: si el capítulo es claramente japonés (3 o más señales), manda el estilo kawaii/Japón.
   const jp = JAPAN_RX.test(text) || (chapter.match(new RegExp(JAPAN_RX.source, 'gi')) || []).length >= 3;
-  if (jp) return 'Japan setting, cute kawaii shops, pastel colors, bright soft lighting, modern Japanese city, cozy and charming atmosphere, NOT gothic, NOT dark';
+  if (jp) {
+    const inside = /-interior-|bedroom|kitchen|living|classroom|hallway|library|office|apartment|home|room/i.test(place) && !/-exterior-/.test(place);
+    return inside ? 'cozy Japanese apartment interior, pastel colors, soft warm light, cute kawaii decorations, plush toys, NOT gothic, NOT dark, no street, no shops, no city view'
+      : 'Japan setting, cute kawaii shops, pastel colors, bright soft lighting, modern Japanese city, cozy and charming atmosphere, NOT gothic, NOT dark';
+  }
   const hits = STYLE_HINTS.filter(([re, h]) => re.test(text) && (!place || (STYLE_PLACES.find(([k]) => k.test(h)) || [null, /./])[1].test(place))).slice(0, 2);
   return hits.map(h => h[1]).join(', ');
 }
@@ -141,6 +145,7 @@ Reglas:
 - Corta en tramos de una o dos frases sin cambiar palabras.
 - "who" = quien habla, "" si es narración. Un nombre dentro del diálogo es a quien le hablan.
 - "emo" = lo que siente quien habla. "emos" = la emoción de CADA personaje presente en el tramo, incluidos los que callan: quien escucha una confesión también reacciona. Nunca dejes a un personaje presente sin emoción propia.
+- Las emociones SIN ARTE se ven en pantalla como neutral: «pensativo», «confundido» y parecidas no cuentan como emoción; elige una con arte cuando haya cualquier tono.
 - Prohibido "neutral" por comodidad: solo cuando de verdad no hay tono. En un capítulo con diálogo, como máximo 3 de cada 10 tramos pueden ser neutrales. Si dudas entre neutral y otra, elige la otra.
 - Gritar, chillar, saltar o hablar muy rápido DE EMOCIÓN o de alegría es "feliz" (o "emocionado" si existe), nunca "asustado". "asustado" y "panico" son solo para miedo real o peligro. Mira lo que pasa en la escena y el tono de la historia antes de elegir: unos gritos pueden ser de miedo, de euforia, de enojo o de celos.
 - La emoción sale del tono real, no de las palabras sueltas: "no pasa nada" dicho con los dientes apretados es enojado, no neutral.
@@ -209,7 +214,8 @@ function kwEmo(t: string, emos: string[]): string | null { for (const [k, rx] of
 /** Segunda pasada: los tramos que quedaron en neutral se vuelven a mirar con el contexto de las líneas de al lado */
 async function refineEmotions(script: Array<Record<string, unknown>>, emos: string[], ask: (prompt: string) => Promise<string>, maxCalls = 99): Promise<number> {
   let changed = 0; if (emos.length < 2) return 0;
-  for (const x of script) if (x.emo === 'neutral') { const k = kwEmo(String(x.t), emos); if (k) { x.emo = k; changed++; } }
+  const flat = (e: unknown) => e === 'neutral' || (NEU_LIKE.has(String(e)) && !emos.includes(String(e)));       // «pensativo» sin arte se ve igual que neutral
+  for (const x of script) if (flat(x.emo)) { const k = kwEmo(String(x.t), emos); if (k) { x.emo = k; changed++; } }
   // Euforia mal leída como miedo: gritos de emoción ≠ asustado. Si el tramo no trae palabras de miedo y su entorno (o el propio texto) es alegre, pasa a feliz/emocionado
   const FEAR = /miedo|asust|terror|p[aá]nico|socorro|auxilio|peligro|monstruo|sangre|muerte|morir|huir|huy[oó]|temblar|tembl/i, JOY = /emocion|feliz|felic|alegr|ilusi|encant|genial|incre[ií]ble|wow|chill|salt[oó] de|salta de|aplaud|no puedo creer|por fin|lo logr|sonri|r[ií]|😊|😄|😁|🥰|😍|✨|💖/i;
   const joyEmo = emos.includes('emocionado') ? 'emocionado' : emos.includes('feliz') ? 'feliz' : '';
@@ -231,7 +237,7 @@ async function refineEmotions(script: Array<Record<string, unknown>>, emos: stri
   let calls = 0;
   for (let a = 0; a < script.length; a += 30) {
     const win = script.slice(a, a + 30);
-    if (!win.some(x => x.emo === 'neutral' && String(x.t).length >= 12)) continue;
+    if (!win.some(x => flat(x.emo) && String(x.t).length >= 12)) continue;
     if (calls++ >= maxCalls) break;
     const lines = win.map((x, i) => `${i}. [${x.who || 'narración'}] (${x.emo}) ${String(x.t).replace(/\s+/g, ' ').slice(0, 260)}`).join('\n');
     const prompt = `Eres un asistente técnico que ETIQUETA emociones en un texto de ficción para una plataforma de lectura para adultos; no juzgas, no censuras ni resumes. Para cada línea numerada elige la emoción de quien habla (o del personaje del tramo) entre: ${emos.join(', ')}.${hints ? '\nCuándo usar las especiales:\n' + hints : ''}
@@ -244,7 +250,7 @@ ${lines}`;
     if (!arr) continue;
     for (const r of arr as Array<{ i?: unknown; emo?: unknown }>) {
       const i = Number(r && r.i), e = String(r && r.emo || ''), x = win[i];
-      if (x && x.emo === 'neutral' && e !== 'neutral' && emos.includes(e)) { x.emo = e; changed++; }
+      if (x && flat(x.emo) && e !== 'neutral' && emos.includes(e)) { x.emo = e; const em = x.emos && typeof x.emos === 'object' ? x.emos as Record<string, string> : null, w = String(x.who || x.focus || ''); if (em && w) em[w] = e; changed++; }
     }
   }
   return changed;
@@ -279,9 +285,18 @@ function toLines(text: string): string[] {
   return out;
 }
 function slugPlace(room: unknown, inside: unknown, time: unknown): string {
-  return String(room || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) +
-    (inside === true ? '-interior' : '-exterior') + '-' + (['day', 'evening', 'night'].includes(String(time)) ? String(time) : 'day');
+  // si la IA copia el lugar anterior ya terminado en «-interior-evening», no se le vuelve a pegar el sufijo
+  const r = String(room || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').replace(/(-(interior|exterior|day|evening|night))+$/, '').slice(0, 40);
+  if (!r) return '';
+  return r + (inside === true ? '-interior' : '-exterior') + '-' + (['day', 'evening', 'night'].includes(String(time)) ? String(time) : 'day');
 }
+/** Un tramo es DIÁLOGO si lleva marcas de habla; «— dijo Mio» solo indica quién habló (narración) */
+function isDialogue(t: string, next = ''): boolean {
+  if (/^[—–-]\s*[a-záéíóúñü]/.test(t)) return false;
+  if (/[—–«“"¡¿]/.test(t)) return true;
+  return /^[—–-]\s*[a-záéíóúñü]/.test(next);
+}
+const NEU_LIKE = new Set(['pensativo', 'celular', 'confundido', 'dormido', 'cafe', 'audifonos', 'mareado', 'estirandose', 'bostezando']);     // sin arte se ven como neutral: no cuentan como emoción
 function linesPrompt(lines: string[], cast: string[], emos: string[], conSprite: string[], aliases: Record<string, string> = {}, ctx = ''): string {
   const pref = emos.filter(k => conSprite.includes(k)), otras = emos.filter(k => !conSprite.includes(k)), hint = emos.filter(k => EMO_HINT[k]).map(k => `  · ${k}: ${EMO_HINT[k]}`).join('\n');
   return `Eres un etiquetador de ficción para una app de novela visual. No resumes, no reescribes, no censuras. Recibes líneas numeradas y respondes UNA línea de etiquetas por cada línea numerada, en el mismo orden, SIN copiar el texto.
@@ -295,7 +310,7 @@ Escribe la clave exacta, en minúsculas y en masculino singular: "feliz", no "Fe
 Formato de cada línea de respuesta: 9 campos separados por | , en una sola línea:
 N|quien|emo|escena|otros|lugar|dentro|hora|ocultos
 - N: el número de la línea.
-- quien: quien habla; vacío si es narración. Un nombre dentro del diálogo es a quien le hablan.
+- quien: SOLO quien dice la línea en voz alta (diálogo). Vacío si es narración o una línea tipo «— dijo Mio»; aunque la narración trate de un personaje, quien va vacío y su emoción va en «otros».
 - emo: lo que siente quien habla (en narración, el tono de la escena).
 - escena: personajes presentes y visibles, separados por coma. Mencionado, recordado o ausente NO cuenta.
 - otros: emoción de los demás presentes como Nombre:emoción, separados por coma. Nadie presente queda sin emoción: quien escucha una confesión también reacciona.
@@ -316,7 +331,7 @@ Entrada:
 2. —No me digas que otra vez llegaste tarde —dijo Mio.
 3. —Lo siento. El tren se paró.
 Respuesta:
-1||neutral|TN||bedroom|1|night|
+1||neutral|TN|TN:neutral|bedroom|1|night|
 2|Mio|enojado|Mio,TN|TN:culpable|school-hallway|1|evening|
 3|TN|culpable|Mio,TN|Mio:enojado|||
 
@@ -337,14 +352,18 @@ function parseLines(raw: string, lines: string[], cast: string[], emos: string[]
     const f = by.get(i + 1);
     if (!f) { segs.push({ t, who: '', emo: 'neutral', emos: {}, stage, hid: [], place }); return; }
     labeled++;
-    const who = canon(f[1]), emo = normEmo(f[2], emos);
-    const st = (f[3] || '').split(',').map(canon).filter(Boolean).slice(0, 3); stage = st.length ? st : (who ? [who] : stage);
-    if (f[5]) { room = f[5]; inside = /^(1|true|in|dentro|si|sí|yes)/i.test(f[6] || ''); const tm = (f[7] || '').toLowerCase(); time = ['day', 'evening', 'night'].includes(tm) ? tm : time; place = slugPlace(room, inside, time); }
-    else if (f[6] || f[7]) { if (f[6]) inside = /^(1|true|in|dentro|si|sí|yes)/i.test(f[6]); const tm = (f[7] || '').toLowerCase(); if (['day', 'evening', 'night'].includes(tm)) time = tm; if (room) place = slugPlace(room, inside, time); }
-    const emoMap: Record<string, string> = {}; if (who) emoMap[who] = emo;
+    let who = canon(f[1]), emo = normEmo(f[2], emos), subj = '';
+    const nx = lines[i + 1] || '', attrib = /^[—–-]\s*[a-záéíóúñü]/.test(t), pv = segs[segs.length - 1];
+    if (who && !isDialogue(t, nx)) { subj = who; who = ''; }                     // la narración no la «dice» nadie: no lleva cuadro de nombre
+    const st = (f[3] || '').split(',').map(canon).filter(Boolean).slice(0, 3); stage = st.length ? st : (who || subj ? [who || subj] : stage);
+    if (f[5]) { const sp = slugPlace(f[5], /^(1|true|in|dentro|si|sí|yes)/i.test(f[6] || ''), ['day', 'evening', 'night'].includes((f[7] || '').toLowerCase()) ? (f[7] || '').toLowerCase() : time); if (sp) { room = f[5]; inside = /^(1|true|in|dentro|si|sí|yes)/i.test(f[6] || ''); const tm = (f[7] || '').toLowerCase(); time = ['day', 'evening', 'night'].includes(tm) ? tm : time; place = sp; } }
+    else if (f[6] || f[7]) { if (f[6]) inside = /^(1|true|in|dentro|si|sí|yes)/i.test(f[6]); const tm = (f[7] || '').toLowerCase(); if (['day', 'evening', 'night'].includes(tm)) time = tm; if (room) place = slugPlace(room, inside, time) || place; }
+    let emoMap: Record<string, string> = {}; if (who) emoMap[who] = emo; else if (subj) emoMap[subj] = emo;
     for (const pair of (f[4] || '').split(',')) { const [k, v] = pair.split(':'); const n = canon(k); if (n && v && Object.keys(emoMap).length < 3) emoMap[n] = normEmo(v, emos); }
+    if (attrib && pv && pv.who) { emo = String(pv.emo); emoMap = { ...(pv.emos as Record<string, string>) }; stage = (pv.stage as string[]) || stage; subj = String(pv.who); }   // «— dijo X» mantiene la cara de lo que acaba de decir X
     const hid = (f[8] || '').split(',').map(canon).filter((n: string) => n && n !== 'TN' && stage.includes(n)).slice(0, 3);
-    segs.push({ t, who, emo, emos: emoMap, stage, hid, place, lab: true });
+    const focus = who ? '' : subj || Object.keys(emoMap)[0] || '';
+    segs.push({ t, who, emo, emos: emoMap, stage, hid, place, ...(focus ? { focus } : {}), lab: true });
   });
   return { segs, labeled };
 }
@@ -635,7 +654,7 @@ async function run(req: Request, env: Env): Promise<Response> {
     {
       // El capítulo se manda por bloques de hasta 6000 caracteres (tope de 8): enviarlo entero cortaba la respuesta y el cliente caía al respaldo por regex, casi todo neutral.
       type Seg = Record<string, unknown>;
-      const neutralRate = (g: Seg[]) => { const w = g.filter(x => x.who); return { n: w.length, bad: w.filter(x => x.emo === 'neutral').length }; };
+      const neutralRate = (g: Seg[]) => { const w = g.filter(x => x.who); return { n: w.length, bad: w.filter(x => x.emo === 'neutral' || (NEU_LIKE.has(String(x.emo)) && !conSprite.includes(String(x.emo)))).length }; };
       type Lab = { segs: Seg[]; cov: number; nl: number };
       // Un bloque: prueba la cadena de modelos; si uno falla, responde a medias o sale demasiado neutral pasa al siguiente. Si todos fallan la compuerta, se queda con el mejor.
       const labelPart = async (part: string, ctx: string, prev: { place?: string; stage?: string[] } = {}): Promise<Lab | { stop: Response } | null> => {
