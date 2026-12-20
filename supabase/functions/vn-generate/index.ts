@@ -303,7 +303,7 @@ const textIn = (m: string, o: Record<string, unknown>): Record<string, unknown> 
 function slugPlace(room: unknown, inside: unknown, time: unknown): string {
   // si la IA copia el lugar anterior ya terminado en «-interior-evening», no se le vuelve a pegar el sufijo
   const r = String(room || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').replace(/(-(interior|exterior|day|evening|night))+$/, '').slice(0, 40);
-  if (!r) return '';
+  if (!r || /^(tn|neutral|feliz|triste|enojado|sonrojado|asustado|pensativo|confundido|nervioso)(-|$)/.test(r)) return '';      // la IA a veces mete un nombre de personaje o una emoción como lugar
   return r + (inside === true ? '-interior' : '-exterior') + '-' + (['day', 'evening', 'night'].includes(String(time)) ? String(time) : 'day');
 }
 /** Un tramo es DIÁLOGO si lleva marcas de habla; «— dijo Mio» solo indica quién habló (narración) */
@@ -388,7 +388,7 @@ function parseLines(raw: string, lines: string[], cast: string[], emos: string[]
 /** Pistas del TEXTO para no creer ciegamente a la IA en lugar y hora (un escritorio no convierte una habitación en oficina; de noche no pasa a ser de día a cada línea) */
 const ROOM_EV: Array<[string, RegExp]> = [
   ['bedroom', /habitaci[oó]n|cuarto|dormitorio|rec[aá]mara|\bcama\b/i], ['office', /oficina|despacho/i], ['kitchen', /cocina/i], ['living-room', /\bsala\b|living/i],
-  ['classroom', /\baula\b|sal[oó]n de clases?|\bclase\b/i], ['library', /biblioteca/i], ['bathroom', /ba[ñn]o\b/i], ['hospital', /hospital|enfermer/i],
+  ['cafe', /caf[eé]|cafeter[ií]a|barista/i], ['restaurant', /restaurante/i], ['park', /parque/i], ['classroom', /\baula\b|sal[oó]n de clases?|\bclase\b/i], ['library', /biblioteca/i], ['bathroom', /ba[ñn]o\b/i], ['hospital', /hospital|enfermer/i],
 ];
 const TIME_EV: Array<[string, RegExp]> = [['night', /noche|madrugada|medianoche|\bluna\b/i], ['day', /mediod[ií]a|soleado|luz del sol|de d[ií]a|por la ma[ñn]ana|esa ma[ñn]ana|amaneci/i], ['evening', /atardecer|anochecer|puesta de sol|ocaso/i]];
 function fixScene(segs: Array<Record<string, unknown>>, text: string, prevPlace = ''): number {
@@ -398,7 +398,7 @@ function fixScene(segs: Array<Record<string, unknown>>, text: string, prevPlace 
   for (const x of segs) {
     const m = re.exec(String(x.place || '')); if (!m) continue; let room = m[1], time = m[3];
     const ev = ROOM_EV.find(([k]) => room.includes(k));
-    if (ev && !ev[1].test(text)) { const rep = pm && pm[1] !== room ? pm[1] : firstMention ? firstMention[0] : ''; if (rep && rep !== room) room = rep; }        // lugar conocido que el texto no menciona: se queda el anterior
+    if (ev && !ev[1].test(text)) { const rep = pm && pm[1] !== room ? pm[1] : firstMention ? firstMention[0] : (/^(cafe|restaurant|park)$/.test(ev[0]) ? 'home' : ''); if (rep && rep !== room) room = rep; }        // lugar conocido que el texto no menciona: se queda el anterior
     if (forced) time = forced;
     const np = room + '-' + m[2] + '-' + time; if (np !== x.place) { x.place = np; changed++; }
   }
