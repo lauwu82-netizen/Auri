@@ -523,6 +523,10 @@ async function run(req: Request, env: Env): Promise<Response> {
     // ¿Qué modelos de texto existen hoy en Replicate? (200 = existe, 404 = no existe)
     const cand = ['anthropic/claude-4.5-haiku', 'anthropic/claude-3.5-haiku', 'anthropic/claude-4.5-sonnet', 'anthropic/claude-sonnet-4.6', 'anthropic/claude-sonnet-5', 'anthropic/claude-haiku-5', 'anthropic/claude-haiku-5.5', 'anthropic/claude-3.7-sonnet', 'meta/meta-llama-3-70b-instruct'], mods: Record<string, string> = {};
     await Promise.all(cand.map(async (m) => { try { const r = await fetch('https://api.replicate.com/v1/models/' + m, { headers: { Authorization: 'Bearer ' + TOKEN } }); const d = await r.json().catch(() => ({})); mods[m] = r.ok ? 'existe' + (d.latest_version ? '' : ' (sin versión publicada)') : 'no (' + r.status + ')'; } catch (e) { mods[m] = 'error'; } }));
+    // ¿Cuáles responden de verdad? (una pregunta mínima: cuesta menos de un centavo en total)
+    const run: Record<string, string> = {};
+    await Promise.all(['anthropic/claude-3.5-haiku', 'anthropic/claude-4.5-haiku', 'anthropic/claude-4.5-sonnet', 'anthropic/claude-sonnet-4.6', 'anthropic/claude-sonnet-5'].map(async (m) => { try { const r = await fetch('https://api.replicate.com/v1/models/' + m + '/predictions', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json', Prefer: 'wait=30' }, body: JSON.stringify({ input: { prompt: 'Responde solo: ok', max_tokens: 16 } }) }); const d = await r.json().catch(() => ({})); run[m] = r.status === 201 || r.status === 200 ? (d.status === 'succeeded' ? 'FUNCIONA' : String(d.status) + ' ' + String(d.error || '').slice(0, 80)) : 'NO (' + r.status + ') ' + String(d.detail || '').slice(0, 100); } catch (e) { run[m] = 'error'; } }));
+    out.responden = run;
     out.modelos = mods; out.cadena_actual = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || '(por defecto)');
     return json(out);
   }
