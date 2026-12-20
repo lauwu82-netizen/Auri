@@ -466,7 +466,7 @@ async function run(req: Request, env: Env): Promise<Response> {
   if (!ur.ok) return json({ error: 'auth' }, 401);
   const user = await ur.json();
   let body: { part?: number; force?: boolean; action?: string; variant?: number; mode?: string; message?: string; text?: string; title?: string; synopsis?: string; genre?: string; hist?: Array<{ r?: string; c?: string }>; place?: string; list?: boolean; chapter_id?: string; story_id?: string; name?: string; emo?: string; slot?: number; desc?: string; ref?: string; me?: string; oc?: { name?: string; img?: string; hair?: string; eyes?: string } } = {}; try { body = await req.json(); } catch { /* vacío */ }
-  if (!['script', 'cg', 'sprite', 'bg', 'bglib', 'editor', 'whoami'].includes(String(body.action))) return json({ error: 'action' }, 400);
+  if (!['script', 'cg', 'sprite', 'bg', 'bglib', 'editor', 'whoami', 'refund_rest'].includes(String(body.action))) return json({ error: 'action' }, 400);
   if (!TOKEN) return json({ mock: true });                                            // sin llave: no se hace ni se gasta nada
   const H = { apikey: SVC, Authorization: 'Bearer ' + SVC, 'Content-Type': 'application/json' };
   const rpc = async (fn: string, args: Record<string, unknown>) => { const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: H, body: JSON.stringify(args) }); return r.ok ? await r.json().catch(() => null) : null; };
@@ -630,13 +630,25 @@ async function run(req: Request, env: Env): Promise<Response> {
     } catch (e) { console.error('fondo', pl, e); await unlockB(); await spend('retry', 0.002, ('fondo falló ' + pl + ': ' + (e && (e as Error).message || e)).slice(0, 240)); return json({ failed: true, why: String(e && (e as Error).message || e).slice(0, 160) }); }
   }
 
+  // La lectura se rindió con partes sin preparar: se devuelve lo de las partes que NO existen guardadas (las que sí se prepararon no se tocan)
+  if (body.action === 'refund_rest') {
+    const ft = String(ch.text || '').split(/\n\s*\n/).filter((p: string) => !/^\s*::(chat|sep|cg)/.test(p)).join('\n\n').slice(0, 48000), nbR = Math.max(1, chunkText(ft, 3500).slice(0, 14).length), crefR = 'chapter:' + cid + ':' + hash;
+    if (nbR < 2) return json({ ok: true, refunded: 0 });
+    let n = 0;
+    for (let k = Math.max(2, Math.floor(Number(body.part) || 2)); k <= nbR; k++) {
+      const g = await fetch(`${URL_}/rest/v1/vn_assets?chapter_id=eq.${cid}&hash=eq.${hash}&key=eq.sp:${k}&select=url`, { headers: H }), d = g.ok ? (await g.json())[0] : null;
+      if (!(d && d.url && d.url !== '-')) { await refund(crefR + ':p' + k); n++; }
+    }
+    return json({ ok: true, refunded: n });
+  }
   if (body.action === 'script') {
     if (ch.stories?.mature) return json({ error: 'mature' }, 403);                // nada de capítulos +18 hacia la IA (protege la cuenta de Replicate)
-    const cref = 'chapter:' + cid + ':' + hash, xref = cref + ':x';
+    const cref = 'chapter:' + cid + ':' + hash, partRef = (k: number) => cref + ':p' + k;      // precio por parte: cada parte se cobra con su propia referencia y se devuelve sola si falla
     // El capítulo se prepara por partes: una parte = un bloque de ~3500 caracteres = una llamada a la función (así ninguna llamada se pasa de los recursos de Supabase: el error 546 salía al hacer todos los bloques juntos).
-    // La parte 1 se entrega pronto y las demás se piden mientras se lee. Capítulos largos (>15 000 caracteres): 2 gemas extra una sola vez; si una parte falla se devuelven.
+    // La parte 1 se entrega pronto y las demás se piden mientras se lee. Se cobra el total de partes al empezar (1,5 gemas por parte) y si una parte falla se devuelve esa parte.
     const fullText = String(ch.text || '').split(/\n\s*\n/).filter((p: string) => !/^\s*::(chat|sep|cg)/.test(p)).join('\n\n').slice(0, 48000);
-    const blocksAll = chunkText(fullText, 3500).slice(0, 14), nb = Math.max(1, blocksAll.length), multi = nb > 1, long = fullText.length > 15000;
+    const blocksAll = chunkText(fullText, 3500).slice(0, 14), nb = Math.max(1, blocksAll.length), multi = nb > 1;
+    const refundParts = async (from: number, to: number) => { for (let k = from; k <= to; k++) await refund(partRef(k)); };
     const pn = Math.max(1, Math.min(nb, Math.floor(Number(body.part)) || 1));
     const totalLen = Math.max(1, blocksAll.reduce((a, b) => a + b.length, 0)); let acc0 = 0; const cuts = blocksAll.map(b => +((acc0 += b.length) / totalLen).toFixed(4));
     const spGet = async (k: string) => { const r = await fetch(`${URL_}/rest/v1/vn_assets?chapter_id=eq.${cid}&hash=eq.${hash}&key=eq.${k}&select=url`, { headers: H }), d = r.ok ? (await r.json())[0] : null; try { return d && d.url && d.url !== '-' ? JSON.parse(d.url) : null; } catch { return null; } };
@@ -649,8 +661,10 @@ async function run(req: Request, env: Env): Promise<Response> {
     if (pn === 1) {
     { const g0 = await fetch(`${URL_}/rest/v1/vn_scripts?chapter_id=eq.${cid}&hash=eq.${hash}&select=chapter_id`, { headers: H }), d0 = g0.ok ? await g0.json() : [];
       if (!d0.length) { const lk = await rpc('vn_lock_take', { p_chapter: cid, p_key: lkS, p_uid: user.id }); if (lk === false) return json({ busy: true }); lockedS = lk === true; } }
-    { const no = await charge('chapter', cref, false, 24); if (no) { await unlockS(); return no; } }
-    if (long) { const nx = await charge('chapter_extra', xref, false, 8); if (nx) { await refund(cref); await unlockS(); return nx; } }          // capítulo largo: 2 gemas más, una sola vez          // todas las personas pagan el capítulo una vez (aunque el guion ya esté preparado)
+    for (let k = 1; k <= nb; k++) {          // todas las personas pagan todas las partes una vez (aunque el guion ya esté preparado); si no alcanza, se devuelve lo cobrado
+      const no = await charge('chapter_part', partRef(k), false, 6);
+      if (no) { await refundParts(1, k - 1); await unlockS(); const e = await no.clone().json().catch(() => ({})) as { error?: string; need?: number; have?: number }; return e.error === 'gems' ? json({ error: 'gems', need: (e.need || 0) * nb, have: (e.have || 0) + (e.need || 0) * (k - 1) }, 402) : no; }
+    }
     // Cada 100 lecturas el siguiente lector crea fondos nuevos y las 100 siguientes los reciben guardados.
     // Se cuenta con filas-marca en vn_assets (key "n:<id>"): sin SQL nuevo. Lectura #1..#100 -> variante 0; #101..#200 -> variante 1; etc.
         try {
@@ -661,14 +675,15 @@ async function run(req: Request, env: Env): Promise<Response> {
     const got = await fetch(`${URL_}/rest/v1/vn_scripts?chapter_id=eq.${cid}&hash=eq.${hash}&select=script`, { headers: H });
     const have = got.ok ? (await got.json())[0] : null; if (have) { await unlockS(); return json({ script: have.script, assets: {}, variant, cached: true }); }
     if (multi) { const p1 = await spGet('sp:1'); if (p1) { await unlockS(); return json({ script: p1, assets: {}, variant, more: true, nb, cuts }); } }     // la parte 1 ya la preparó otra persona     // ya preparado por la primera persona que lo leyó
-    { const stop = await budget(); if (stop) { await refund(cref); if (long) await refund(xref); await unlockS(); return stop; } }
+    { const stop = await budget(); if (stop) { await refundParts(1, nb); await unlockS(); return stop; } }
     } else {
       if (!multi) return json({ error: 'no_part' }, 400);
       const pdone = await spGet('sp:' + pn); if (pdone) return json({ script: pdone, part: pn, nb, cached: true });
+      { const np = await charge('chapter_part', partRef(pn), false, 6); if (np) return np; }          // ya pagada = no cobra; si se había devuelto, se cobra otra vez
       if (!(await spGet('sp:1'))) return json({ error: 'part1' }, 409);
       sp1 = (await spGet('sp:' + (pn - 1))) || [];
       const lk2 = await rpc('vn_lock_take', { p_chapter: cid, p_key: lkS, p_uid: user.id }); if (lk2 === false) return json({ busy: true }); lockedS = lk2 === true;
-      const stop2 = await budget(); if (stop2) { if (long) await refund(xref); await unlockS(); return stop2; }
+      const stop2 = await budget(); if (stop2) { await refund(partRef(pn)); await unlockS(); return stop2; }
     }
     const cs = await fetch(`${URL_}/rest/v1/vn_characters?story_id=eq.${ch.story_id}&select=name,aliases`, { headers: H }), csRows = (cs.ok ? await cs.json() : []) as Array<{ name: string; aliases?: string | null }>, cast = csRows.map(c => c.name), aliasMap: Record<string, string> = {}; csRows.forEach(c => { if (c.aliases && c.aliases.trim()) aliasMap[c.name] = c.aliases.trim(); }); if (!cast.includes('TN')) cast.push('TN');   // TN = la persona que lee (la app lo cambia por el nombre de su OC)
     const es = await fetch(`${URL_}/rest/v1/vn_emotions?select=key`, { headers: H }), allEmos = (es.ok ? await es.json() : []).map((e: { key: string }) => e.key);
@@ -684,7 +699,7 @@ async function run(req: Request, env: Env): Promise<Response> {
       ((sty.tags || []).length ? '; etiquetas: ' + (sty.tags as string[]).slice(0, 12).join(', ') : '') + (sty.synopsis ? '. Sinopsis: ' + String(sty.synopsis).replace(/\s+/g, ' ').slice(0, 500) : '') + '.';
     let script: Array<Record<string, unknown>> | null = null;
     // Informe de lo que hizo la IA (se guarda en vn_assets con la clave rp:1 / rp:2 y se ve desde el lector: botón «Informe de IA»)
-    const rep: Record<string, unknown> = { v: 1, at: new Date().toISOString(), parte: pn, largo: long, caracteres: text.length, personajes: cast, apodos: aliasMap, emociones_en_la_lista: emos.length,
+    const rep: Record<string, unknown> = { v: 1, at: new Date().toISOString(), parte: pn, partes: nb, caracteres: text.length, personajes: cast, apodos: aliasMap, emociones_en_la_lista: emos.length,
       con_arte: conSprite, sin_arte: emos.filter(k => !conSprite.includes(k)), modelos: models, bloques: [] as unknown[], refinadas: 0, estilo_del_libro: styleHint([sty.title, sty.synopsis, (sty.tags || []).join(' '), sty.genre].join(' '), '', text.slice(0, 6000)) || '(ninguno)' };
     {
       // El capítulo se manda por bloques de hasta 6000 caracteres (tope de 8): enviarlo entero cortaba la respuesta y el cliente caía al respaldo por regex, casi todo neutral.
@@ -733,7 +748,7 @@ async function run(req: Request, env: Env): Promise<Response> {
         return labelCovered(bt, idx === 0 ? ctx0 : 'El texto justo antes de este bloque termina así (solo para entender la escena, NO lo etiquetes): «' + blocks[idx - 1].slice(-350).replace(/\s+/g, ' ') + '»');
       }));
       for (const g of res) {
-        if (g && 'stop' in g) { if (pn === 1) await refund(cref); if (long) await refund(xref); await unlockS(); return g.stop; }
+        if (g && 'stop' in g) { if (pn === 1) await refundParts(1, nb); else await refund(partRef(pn)); await unlockS(); return g.stop; }
         if (!g || !g.length) { ok = false; break; }
         all.push(...g);
       }
@@ -747,7 +762,7 @@ async function run(req: Request, env: Env): Promise<Response> {
         } catch (e) { console.error('emociones', e); }
       }
     }
-    if (!script) { rep.fallo = true; await spPut('rp:' + pn, rep); if (pn === 1) await refund(cref); if (long) await refund(xref); await unlockS(); return pn > 1 ? json({ failed: true, part: pn }) : json({ error: 'bad_script' }, 502); }                              // el cliente sigue con su guion de prueba
+    if (!script) { rep.fallo = true; await spPut('rp:' + pn, rep); if (pn === 1) await refundParts(1, nb); else await refund(partRef(pn)); await unlockS(); return pn > 1 ? json({ failed: true, part: pn }) : json({ error: 'bad_script' }, 502); }                              // el cliente sigue con su guion de prueba
     { const hist = (k: string) => script!.reduce((a: Record<string, number>, x) => { const v = String(x[k] || '-'); a[v] = (a[v] || 0) + 1; return a; }, {}); rep.tramos = script.length; rep.emociones_usadas = hist('emo'); rep.lugares = hist('place'); await spPut('rp:' + pn, rep); }
     if (pn > 1) {
       await spPut('sp:' + pn, script);
