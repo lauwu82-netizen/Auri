@@ -520,6 +520,10 @@ async function run(req: Request, env: Env): Promise<Response> {
       const rj = await r.json().catch(() => ({}));
       out.predict = { status: r.status, state: rj.status, detail: String(rj.detail || rj.error || '').slice(0, 220), ratelimit: r.headers.get('x-ratelimit-remaining') || r.headers.get('ratelimit-remaining') || '' };
     } catch (e) { out.predict = String(e).slice(0, 120); }
+    // ¿Qué modelos de texto existen hoy en Replicate? (200 = existe, 404 = no existe)
+    const cand = ['anthropic/claude-4.5-haiku', 'anthropic/claude-3.5-haiku', 'anthropic/claude-4.5-sonnet', 'anthropic/claude-sonnet-4.6', 'anthropic/claude-sonnet-5', 'anthropic/claude-haiku-5', 'anthropic/claude-haiku-5.5', 'anthropic/claude-3.7-sonnet', 'meta/meta-llama-3-70b-instruct'], mods: Record<string, string> = {};
+    await Promise.all(cand.map(async (m) => { try { const r = await fetch('https://api.replicate.com/v1/models/' + m, { headers: { Authorization: 'Bearer ' + TOKEN } }); const d = await r.json().catch(() => ({})); mods[m] = r.ok ? 'existe' + (d.latest_version ? '' : ' (sin versión publicada)') : 'no (' + r.status + ')'; } catch (e) { mods[m] = 'error'; } }));
+    out.modelos = mods; out.cadena_actual = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || '(por defecto)');
     return json(out);
   }
   // ---- Chat de escritura: corrige, da ideas o escribe (solo la autoría de la historia; nunca en libros +18) ----
