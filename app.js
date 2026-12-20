@@ -9606,7 +9606,7 @@ function vnFixWho(items, raw, names, lead = true) {
     [...new Set((names || []).concat(['TN']).map(n => String(n || '').trim()).filter(Boolean))].forEach(n => { al.push([n, n]); const f = n.split(/\s+/)[0]; if (f !== n && f.length >= 3) al.push([f, n]); });
     const res = al.map(([a, n]) => [new RegExp('(^|[^\\p{L}])' + esc2(a) + '(?![\\p{L}])', 'iu'), n]);
     const find = (s2, not) => { let best = null; for (const [re, n] of res) { if (n === not) continue; const m = re.exec(s2); if (m) { const i = m.index + m[1].length; if (!best || i < best.i) best = { i, n }; } } return best && best.n; };
-    const VERB = /(?<![\p{L}])(dijo|dijeron|respondi[oó]|replic[oó]|espet[oó]|contest[oó]|pregunt[oó]|susurr[oó]|murmur[oó]|exclam[oó]|grit[oó]|a[nñ]adi[oó]|sigui[oó]|continu[oó]|solt[oó]|musit[oó]|resopl[oó]|orden[oó]|sentenci[oó]|interrumpi[oó]|suspir[oó]|rezong[oó]|balbuce[oó]|a[nñ]ad[ií]a)(?![\p{L}])/iu;
+    const VERB = /(?<![\p{L}])(dijo|dijeron|respondi[oó]|replic[oó]|espet[oó]|contest[oó]|pregunt[oó]|susurr[oó]|murmur[oó]|exclam[oó]|grit[oó]|a[nñ]adi[oó]|sigui[oó]|continu[oó]|solt[oó]|musit[oó]|resopl[oó]|orden[oó]|sentenci[oó]|interrumpi[oó]|suspir[oó]|rezong[oó]|balbuce[oó]|a[nñ]ad[ií]a|dice|dicen|pregunta|responde|exclama|susurra|grita|murmura|a[nñ]ade|replica|contesta|[\p{L}]{3,}(?:[óò]|i[óo]|aron|ieron))(?![\p{L}])/iu;      // además de los verbos de siempre, cualquier verbo en pasado («explicó», «admitió», «comentó»…) cuenta como etiqueta de quien habla
     let cur = 0; const info = [];
     if (!lead) { const f0 = items.find(x => String(x.t || '').length >= 40); if (f0) { const i0 = R.indexOf(String(f0.t).replace(/\[\s*T\/?N\s*\]|\bT\/N\b/gi, 'TN').replace(/\s+/g, ' ').trim().slice(0, 28)); if (i0 > 0) cur = Math.max(0, i0 - 600); } }
     items.forEach((x, i) => {
@@ -9615,6 +9615,8 @@ function vnFixWho(items, raw, names, lead = true) {
       const p = R.indexOf(t2.slice(0, 28), cur); if (p < 0) return;
       const e0 = R.indexOf(t2.slice(-18), p), end = e0 >= 0 ? e0 + 18 : p + t2.length; cur = p;
       const before = R.slice(Math.max(0, p - 3), p), dlg = /[—–«"“-]\s*$/.test(before) || /^[—–«"“-]/.test(R.slice(p, p + 1));
+      { const inl = [...t2.matchAll(/[—–-]\s*([^.!?—–]{1,100})/g)].filter(q => q.index > 0 && VERB.test(q[1])).map(q => q[1]).pop();      // «Tengo que salir — explicó Matt.»: la etiqueta va dentro de la misma línea
+        const nm = inl && find(inl); if (nm) { info[i] = { t: t2, who: nm, tag: true }; cur = Math.max(cur, end - 1); return; } }
       if (!dlg) return;
       const m = /^[\s,.!?…»"”]*[—–-]\s*([^.!?—–]{0,120})/.exec(R.slice(end)), tag = m ? m[1] : '';
       info[i] = { t: t2, who: tag && VERB.test(tag) ? find(tag) : '', tag: !!(tag && VERB.test(tag)) };

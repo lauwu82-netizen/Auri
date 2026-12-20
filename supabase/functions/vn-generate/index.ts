@@ -694,7 +694,7 @@ async function run(req: Request, env: Env): Promise<Response> {
     const text = blocksAll[pn - 1] || fullText.slice(0, 3500);
     // Cadena de modelos: si uno se niega (contenido fuerte) o devuelve algo que no es el guion, se prueba el siguiente.
     // VN_TEXT_MODELS = "modelo1,modelo2,modelo3" (por defecto uno solo). Si ninguno sirve, la app usa su guion de prueba y el lector nunca se rompe.
-    const models = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || 'anthropic/claude-4.5-haiku,meta/meta-llama-3-70b-instruct,meta/meta-llama-3-8b-instruct').split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
+    const models = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || 'anthropic/claude-3.5-haiku,anthropic/claude-4.5-sonnet,meta/meta-llama-3-70b-instruct,meta/meta-llama-3-8b-instruct').split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
     const sty = ch.stories || {}, storyInfo = 'CONTEXTO DE LA HISTORIA (úsalo para entender el tono; no lo repitas): título «' + String(sty.title || '').slice(0, 80) + '»' + (sty.genre ? '; género: ' + String(sty.genre).slice(0, 40) : '') +
       ((sty.tags || []).length ? '; etiquetas: ' + (sty.tags as string[]).slice(0, 12).join(', ') : '') + (sty.synopsis ? '. Sinopsis: ' + String(sty.synopsis).replace(/\s+/g, ' ').slice(0, 500) : '') + '.';
     let script: Array<Record<string, unknown>> | null = null;
