@@ -6405,3 +6405,28 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .lk-url{word-break:break-all;font-size:13px;color:var(--soft);background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;padding:10px 12px;margin:8px 0}
 .lk-row{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:8px}
 @media(max-width:420px){.lk-row{grid-template-columns:1fr}}
+
+/* Auri esperando la novela visual: camina, salta y guiña con calma */
+.vnr-auri{position:absolute;left:0;right:0;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 190px);height:96px;z-index:2;display:flex;justify-content:center;pointer-events:none;--am-r:min(30vw,120px)}
+.vnr-auri svg{width:88px;height:auto;overflow:visible;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+.am-walk{animation:amWalk 20s linear infinite}
+.am-flip{animation:amFlip 20s steps(1) infinite}
+.am-hop{animation:amHop 6s ease-in-out infinite}
+.am-bob{animation:amBob .45s ease-in-out infinite alternate;transform-origin:50% 100%}
+.am-tail{transform-origin:47px 180px;animation:amTail 1.4s ease-in-out infinite alternate}
+.am-ant{transform-origin:120px 38px;animation:amAnt 2.4s ease-in-out infinite alternate}
+.am-legL,.am-legR{transform-origin:50% 0;transform-box:fill-box}
+.am-legL{animation:amLeg .45s ease-in-out infinite alternate}
+.am-legR{animation:amLeg .45s ease-in-out infinite alternate-reverse}
+.am-eyeL,.am-eyeR{transform-box:fill-box;transform-origin:center}
+.am-eyeL{animation:amBlink 4.2s infinite}
+.am-eyeR{animation:amBlink 4.2s infinite,amWink 7s infinite}
+@keyframes amWalk{0%{transform:translateX(calc(var(--am-r)*-1))}50%{transform:translateX(var(--am-r))}100%{transform:translateX(calc(var(--am-r)*-1))}}
+@keyframes amFlip{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+@keyframes amHop{0%,70%,100%{transform:translateY(0)}78%{transform:translateY(-26px)}86%{transform:translateY(0)}91%{transform:translateY(-10px)}96%{transform:translateY(0)}}
+@keyframes amBob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-4px) rotate(2deg)}}
+@keyframes amTail{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
+@keyframes amAnt{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes amLeg{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@keyframes amBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes amWink{0%,60%,70%,100%{transform:scaleY(1)}63%,67%{transform:scaleY(.08)}}

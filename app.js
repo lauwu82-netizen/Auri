@@ -1814,6 +1814,21 @@ const mascot = (cls = '') => `<svg class="${cls}" viewBox="0 0 240 230" role="im
 <path d="M47 180q-29 12-20 32 10 17 32 1" fill="none" stroke="#754caf" stroke-width="9" stroke-linecap="round"/>
 <path d="M88 207v9m64-9v9" stroke="#754caf" stroke-width="9" stroke-linecap="round"/></svg>`;
 
+/* Auri animada para la pantalla de espera de la novela visual (camina, salta, guiña; se quita al terminar) */
+const mascotAnim = () => `<div class="vnr-auri" aria-hidden="true"><div class="am-walk"><div class="am-flip"><div class="am-hop"><svg class="am-bob" viewBox="0 0 240 230">
+<g class="am-ant"><path d="M104 38c0-9 7-15 16-15s16 6 16 15" fill="none" stroke="#754caf" stroke-width="4" stroke-linecap="round"/><circle cx="120" cy="19" r="8" fill="#f1bfdc" stroke="#754caf" stroke-width="3"/></g>
+<path class="am-tail" d="M47 180q-29 12-20 32 10 17 32 1" fill="none" stroke="#754caf" stroke-width="9" stroke-linecap="round"/>
+<path class="am-legL" d="M88 207v9" stroke="#754caf" stroke-width="9" stroke-linecap="round"/><path class="am-legR" d="M152 207v9" stroke="#754caf" stroke-width="9" stroke-linecap="round"/>
+<path d="M52 100 37 29Q35 20 43 25L100 58ZM188 100 203 29Q205 20 197 25L140 58Z" fill="url(#auri-fur)" stroke="#754caf" stroke-width="4" stroke-linejoin="round"/>
+<path d="M57 94 46 39Q45 35 49 38L88 61ZM183 94 194 39Q195 35 191 38L152 61Z" fill="#efb8d7"/>
+<path d="M46 116c0-45 33-73 74-73s74 28 74 73v38c0 36-30 58-74 58s-74-22-74-58z" fill="url(#auri-fur)" stroke="#754caf" stroke-width="4"/>
+<path d="M72 135c0-22 19-40 48-40s48 18 48 40v20c0 19-19 32-48 32s-48-13-48-32z" fill="url(#auri-belly)"/>
+<g class="am-eyeL"><ellipse cx="91" cy="111" rx="7" ry="10" fill="#49365b"/><circle cx="93" cy="108" r="2.5" fill="#fff"/></g>
+<g class="am-eyeR"><ellipse cx="149" cy="111" rx="7" ry="10" fill="#49365b"/><circle cx="151" cy="108" r="2.5" fill="#fff"/></g>
+<path d="M115 124q5-5 10 0-5 7-10 0" fill="#bf729f"/><path d="M120 130q-5 9-12 4M120 130q5 9 12 4" fill="none" stroke="#604770" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M77 124H48m31 8H45m118-8h29m-29 8h32" stroke="#754caf" stroke-width="2" stroke-linecap="round"/></svg></div></div></div></div>`;
+const vnrAuri = on => { const el = document.querySelector('.vnr'); if (!el) return; const old = el.querySelector('.vnr-auri'); if (!on) { if (old) old.remove(); return; } if (!old) el.querySelector('.vnr-stage').insertAdjacentHTML('afterend', mascotAnim()); };
+
 /* 5. VISTAS ------------------------------------------------------- */
 /* --- Cabecera mínima + barra de navegación inferior (estilo app móvil) --- */
 let SEARCH_OPEN = false, NOTIF_OPEN = false;
@@ -6963,7 +6978,7 @@ function notifView() {                                   // (pantalla completa, 
 
 /* --- Recompensas y billetera de AuriGems (cian = se compran y se donan; moradas = anuncios, no se donan) --- */
 let GIFTS = null, GIFT_T = 0, GIFT_SHOWN = false, WALLET = null, RWS = null, RW_TAB = 'streak', PRICES = { chapter: 24, cg: 24, sprite: 16 };      // precios en cuartos de gema (los reales vienen de vn_prices)
-const qFmt = q => { q = Math.max(0, Math.round(+q || 0)); const w = Math.floor(q / 4), f = ['', '¼', '½', '¾'][q % 4]; return (w || !f ? String(w) : '') + f; };   // cuartos de gema → "6", "1½", "¼"
+const qFmt = q => { q = Math.max(0, Math.round(+q || 0)); const w = Math.floor(q / 4), en = uiLang() === 'en', ip = String(w).replace(/\B(?=(\d{3})+(?!\d))/g, en ? ',' : '.'), fr = ['', '25', '5', '75'][q % 4]; return ip + (fr ? (en ? '.' : ',') + fr : ''); };   // cuartos de gema → "6", "1,5", "0,25", "5.415,25" (en inglés: "5,415.25")
 const gemI = (c = '') => `<i class="gem ${c}" aria-hidden="true"></i>`;      // la gema es solo CSS por ahora; luego se cambia por tu diseño
 const rwOn = () => !!S.user && !isGuest() && cloud() && !!sbSes();
 const rpcMsg = r => r && r.net ? t('No hay conexión con el servidor. Inténtalo de nuevo.') : (r && r.data && (r.data.message || r.data.msg)) || t('No se pudo completar. Inténtalo de nuevo.');
@@ -8802,7 +8817,7 @@ function msLevel(st) {
 const DR_LOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
 const XP_I = '<i class="xp-i" aria-hidden="true">XP</i>';
 const drIcon = () => DR && DR.next_kind === 'xp' ? XP_I : gemI('p');
-const drKind = () => DR && DR.next_kind === 'xp' ? t('10 XP para tu pase') : t('¼ de gema morada');   // un día gema y al siguiente XP
+const drKind = () => DR && DR.next_kind === 'xp' ? t('10 XP para tu pase') : t('0,25 gema morada');   // un día gema y al siguiente XP
 /** Fueguito de la racha: encendido (con un movimiento leve) si ya reclamaste hoy; apagado si todavía no */
 const flameHTML = on => `<svg class="st-flame ${on ? 'on' : 'off'}" viewBox="0 0 24 30" width="28" height="34" role="img" aria-label="${esc(on ? t('Racha encendida') : t('Racha apagada: reclama hoy'))}"><path class="fl-o" d="M12 1c1 5 7 8 7 16a7 7 0 0 1-14 0c0-3 1.500-5 3-6.500C9 12 9.500 13 10.500 13 11 8 9.500 5 12 1z"/><path class="fl-i" d="M12 14c.5 3 3.500 4.500 3.500 8a3.500 3.500 0 0 1-7 0c0-2 1.500-3.200 2-4 .5 1 1 1.500 1.500 1.500.2-2-.5-3.500 0-5.500z"/></svg>`;
 function drCard() {
@@ -9659,7 +9674,7 @@ function vnrWait() {
     const sec = Math.floor((Date.now() - t0) / 1000), msg = VN_BUSY ? 'Otra persona está preparando este capítulo. En cuanto termine, lo recibes tú también, sin gastar de más.' : steps.filter(x => sec >= x[0]).pop()[1];
     tx.innerHTML = `${esc(t(msg))}<br><small>${esc(t('{n} s', { n: sec }))}</small>${VN_WORDS ? `<br><small>${esc(vnEstLine(VN_WORDS))}</small>` : ''}`;
   };
-  tick(); const iv = setInterval(tick, 1000); return () => clearInterval(iv);
+  tick(); vnrAuri(true); const iv = setInterval(tick, 1000); return () => clearInterval(iv);
 }
 async function vnrBoot(sid, n) {
   let el = document.querySelector('.vnr'); if (!el || el.dataset.boot) return; el.dataset.boot = '1';
@@ -9693,7 +9708,7 @@ async function vnrBoot(sid, n) {
   VNR.pages = vnrPaginate(el);
   { const tx1 = el.querySelector('.vnr-box .vnr-text'), say = (d, n) => { const x = (curEl() || el).querySelector('.vnr-box .vnr-text'); if (x && VNR && VNR.sid === sid && !VNR.started) x.textContent = t('Preparando los fondos…') + (n ? ' ' + d + '/' + n : ''); };
     if (tx1) tx1.textContent = t('Preparando los fondos…');
-    await Promise.race([vnrBgQueue(cu, say), new Promise(r => setTimeout(r, 90000))]); el = curEl(); if (!el || !VNR || VNR.sid !== sid) return; VNR.started = true; }
+    await Promise.race([vnrBgQueue(cu, say), new Promise(r => setTimeout(r, 90000))]); el = curEl(); if (!el || !VNR || VNR.sid !== sid) return; VNR.started = true; vnrAuri(false); }
   if (VNR.more) vnrMore(VNR);          // la IA prepara las demás partes mientras se lee la primera
   try { if (AST.getItem('auri.vnHint') === '1') el.querySelector('.vnr-hint').hidden = true; } catch (e) { /* ignorar */ }
   el.querySelector('.vnr-tap').addEventListener('click', ev => { if (ev.target.closest('[data-vnchat]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.key) chatOpen(pg.key); return; } if (ev.target.closest('[data-vncg]')) { const pg = VNR.pages[VNR.i]; if (pg && pg.cg === 'intro') vnrCgBuy(pg); return; } const r = el.getBoundingClientRect(), left = ev.clientX - r.left < r.width * 0.28; vnrGo(left ? -1 : 1); try { AST.setItem('auri.vnHint', '1'); } catch (e) { /* ignorar */ } el.querySelector('.vnr-hint').hidden = true; });
