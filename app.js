@@ -3036,7 +3036,7 @@ const fillHE0 = (text, ch) => { if (typeof text !== 'string') return text; const
   return text.replace(HE_RE, (m, pre, bare, br) => { const tok = (bare || br).replace(/\s/g, ''), up = tok.toUpperCase(), k = HE_KEY[up];
     if (!k || !v[k]) return m; if (br && /^(TP|TO|HC|EC)$/i.test(tok) && tok !== up) return m;      // «(to)» en minúsculas es la palabra inglesa, no un marcador
     return (bare ? pre : '') + v[k]; }); };
-const fillTN = (text, name) => typeof text !== 'string' ? text : text.replace(TN_RE, m => { const L = m.replace(/[^A-Za-z]/g, ''); return L === L.toUpperCase() ? name.toLocaleUpperCase(LOC()) : L === L.toLowerCase() ? name.toLocaleLowerCase(LOC()) : name; });
+const fillTN = (text, name) => typeof text !== 'string' ? text : text.replace(TN_RE, () => name);      // el nombre siempre como lo escribió la persona («tn» en minúscula no lo vuelve «matt»)
 /* Comentarios por párrafo: ocultos al leer; se tocan los párrafos para comentar. Se guardan por libro + capítulo + párrafo (con una "huella" del párrafo) */
 const PC_MAX = 400, paraSplit = t => String(t || '').split(/\n\s*\n/);
 const pQ = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 30);            // huella: si el autor reescribe el párrafo, esos comentarios dejan de mostrarse
@@ -9523,14 +9523,15 @@ async function vnrAsk(el, cu, rows, oc) {
 /** Corrige quién habla en el guion de la IA mirando el texto original: «—dijo/respondió/replicó NOMBRE» manda, y una línea sin etiqueta es de quien la siguiente respuesta nombra. La IA pequeña a veces pone a todos como un mismo personaje. */
 /** La IA a veces se salta frases del capítulo (diálogos, acciones) o junta frases sin su puntuación. Aquí se compara el guion con el texto original:
  *  cada tramo vuelve a su texto exacto y lo que faltó se agrega en su lugar con el lector local (nunca se pierde ni se inventa texto). */
-function vnFixText(script, raw, names) {
+function vnFixText(script, raw, names, lead = true, tail = true) {
   try {
     const src = String(raw || '').split(/\n\s*\n/).filter(p => !/^\s*::/.test(p)).join('\n\n'), AN = /[\p{L}\p{N}]/u;
     let N = ''; const pos = [];
     for (let i = 0; i < src.length; i++) for (const c of src[i].toLowerCase()) if (AN.test(c)) { N += c; pos.push(i); }
     const norm = x => { let o = ''; for (const ch of String(x)) for (const c of ch.toLowerCase()) if (AN.test(c)) o += c; return o; };
     const open = /[¿¡«“"'(\[]/, close = /[.!?…»”"')\]]/, nm = (names || []).map(n => String(n || '').trim()).filter(Boolean), out = [];
-    let cur = 0, prevEnd = 0, pend = false;
+    let cur = 0, prevEnd = 0, pend = false, any = false;
+    if (!lead) { let before = 0; for (const x of script) { const sn0 = norm(x.t); if (sn0.length >= 30) { const i0 = N.indexOf(sn0); if (i0 >= 0) cur = Math.max(0, i0 - before - 50); break; } before += sn0.length; } }   // parte 2..N: se busca desde donde empieza esa parte, no desde el principio del capítulo
     const nameStart = tx => nm.find(n => new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(?![\\p{L}])', 'iu').test(String(tx || '').trim()));
     const gap = (a, b, nextSeg) => {
       const g = src.slice(a, b).replace(/[\s—–-]+$/, ''); if (norm(g).length < 2) return;
@@ -9545,10 +9546,10 @@ function vnFixText(script, raw, names) {
       let a = pos[i], b = pos[i + sn.length - 1] + 1;
       while (a > prevEnd && open.test(src[a - 1])) a--;
       while (b < src.length && close.test(src[b])) b++;
-      if (!pend) gap(prevEnd, a, x);
-      out.push({ ...x, t: src.slice(a, b) }); cur = i + sn.length; prevEnd = b; pend = false;
+      if (!pend && (lead || any)) gap(prevEnd, a, x);            // solo se rellena lo que quedó ENTRE tramos de esta parte, nunca el resto del capítulo
+      out.push({ ...x, t: src.slice(a, b) }); cur = i + sn.length; prevEnd = b; pend = false; any = true;
     }
-    if (!pend) gap(prevEnd, src.length, null);
+    if (!pend && tail && any) gap(prevEnd, src.length, null);
     return out.length >= script.length ? out : script;
   } catch (e) { return script; }
 }
@@ -9570,7 +9571,7 @@ function vnSplitLines(script) {
     return out.length >= script.length ? out : script;
   } catch (e) { return script; }
 }
-function vnFixWho(items, raw, names) {
+function vnFixWho(items, raw, names, lead = true) {
   try {
     const R = String(raw || '').replace(/\[\s*T\/?N\s*\]|\bT\/N\b/gi, 'TN').replace(/\s+/g, ' '), al = [];
     const esc2 = a => a.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
@@ -9579,6 +9580,7 @@ function vnFixWho(items, raw, names) {
     const find = (s2, not) => { let best = null; for (const [re, n] of res) { if (n === not) continue; const m = re.exec(s2); if (m) { const i = m.index + m[1].length; if (!best || i < best.i) best = { i, n }; } } return best && best.n; };
     const VERB = /(?<![\p{L}])(dijo|dijeron|respondi[oó]|replic[oó]|espet[oó]|contest[oó]|pregunt[oó]|susurr[oó]|murmur[oó]|exclam[oó]|grit[oó]|a[nñ]adi[oó]|sigui[oó]|continu[oó]|solt[oó]|musit[oó]|resopl[oó]|orden[oó]|sentenci[oó]|interrumpi[oó]|suspir[oó]|rezong[oó]|balbuce[oó]|a[nñ]ad[ií]a)(?![\p{L}])/iu;
     let cur = 0; const info = [];
+    if (!lead) { const f0 = items.find(x => String(x.t || '').length >= 40); if (f0) { const i0 = R.indexOf(String(f0.t).replace(/\[\s*T\/?N\s*\]|\bT\/N\b/gi, 'TN').replace(/\s+/g, ' ').trim().slice(0, 28)); if (i0 > 0) cur = Math.max(0, i0 - 600); } }
     items.forEach((x, i) => {
       const t2 = String(x.t || '').replace(/\[\s*T\/?N\s*\]|\bT\/N\b/gi, 'TN').replace(/\s+/g, ' ').trim(); info[i] = null; if (t2.length < 3) return;
       const p = R.indexOf(t2.slice(0, 28), cur); if (p < 0) return;
@@ -9606,7 +9608,7 @@ function vnrCutLocal(local, frac) {
   return local.length;
 }
 let VN_LAST = null;     // última respuesta del servidor al pedir el guion (para el informe de IA)
-async function vnrServer(cu, local, ocName, useOc, ch, names, rawText, part) {
+async function vnrServer(cu, local, ocName, useOc, ch, names, rawText, part, lastPart) {
   const pk = part > 1 ? part : 1;      // el capítulo se prepara por partes (un bloque por llamada); la 1 llega primero y las demás se piden mientras se lee
   let r = null; try { r = await sbApi('/functions/v1/vn-generate', { method: 'POST', body: { action: 'script', chapter_id: cu, ...(pk > 1 ? { part: pk } : {}) } }); } catch (e) { r = null; }
   if (pk === 1 || !r || !r.ok || (r.data && r.data.failed)) VN_LAST = r ? { parte: pk, status: r.status, ok: !!r.ok, red: !!r.net, error: String((r.data && (r.data.error || r.data.message)) || ''), detalle: String((r.data && (r.data.detail || r.data.reason || r.data.why)) || '').slice(0, 200), con_guion: !!(r.data && Array.isArray(r.data.script)) } : { parte: pk, sin_respuesta: true };
@@ -9620,8 +9622,8 @@ async function vnrServer(cu, local, ocName, useOc, ch, names, rawText, part) {
     const idx = d.cuts.map(c => vnrCutLocal(local, Math.min(1, Math.max(0, Number(c) || 0)))), locals = idx.map((e, q) => local.slice(q ? idx[q - 1] : 0, q === idx.length - 1 ? local.length : e));
     more = { nb: d.cuts.length, locals }; local = locals[0];
   }
-  d.script = vnSplitLines(vnFixText(d.script, rawText, names));
-  vnFixWho(d.script, rawText, names);
+  d.script = vnSplitLines(vnFixText(d.script, rawText, names, pk === 1, pk === 1 ? !more : !!lastPart));      // cada parte solo arregla su propio tramo del texto
+  vnFixWho(d.script, rawText, names, pk === 1);
   const nm = n => String(n || '').toUpperCase() === 'TN' ? (useOc ? ocName : '') : n || '';
   let place = '';
   const texts = d.script.map(x => {
@@ -9716,7 +9718,7 @@ async function vnrMore(v) {
     let sv = null;
     for (let w = 0; w < 80; w++) {
       if (VNR !== v) return;
-      sv = await vnrServer(v.cu, m.locals[k - 1], m.ocName, m.useOc, m.hc, m.names, m.raw, k);
+      sv = await vnrServer(v.cu, m.locals[k - 1], m.ocName, m.useOc, m.hc, m.names, m.raw, k, k === m.nb);
       if (!(sv && sv.busy)) break; await new Promise(res => setTimeout(res, 6000));
     }
     if (VNR !== v) return;
