@@ -297,7 +297,9 @@ function toLines(text: string): string[] {
   return out;
 }
 /** Los modelos de Anthropic en Replicate no aceptan «temperature» */
-const textIn = (m: string, o: Record<string, unknown>): Record<string, unknown> => { if (!/^anthropic\//.test(m)) return o; const { temperature: _t, ...r } = o; return r; };
+const textIn = (m: string, o: Record<string, unknown>): Record<string, unknown> => {
+  if (/^openai\//.test(m)) { const { max_tokens, ...r } = o; return max_tokens ? { ...r, max_completion_tokens: max_tokens } : r; }      // los modelos de OpenAI usan otro nombre para el máximo de salida
+  if (!/^anthropic\//.test(m)) return o; const { temperature: _t, ...r } = o; return r; };
 function slugPlace(room: unknown, inside: unknown, time: unknown): string {
   // si la IA copia el lugar anterior ya terminado en «-interior-evening», no se le vuelve a pegar el sufijo
   const r = String(room || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').replace(/(-(interior|exterior|day|evening|night))+$/, '').slice(0, 40);
@@ -560,7 +562,7 @@ async function run(req: Request, env: Env): Promise<Response> {
     else if (mode === 'ideas') prompt = `${ctx}\n\nLa autora tiene bloqueo creativo. ${msg ? 'Pide: ' + msg + '\n' : ''}Dale 5 ideas breves y concretas de cómo continuar o mejorar su historia, numeradas, de máximo dos líneas cada una.\n\nÚLTIMA PARTE DEL CAPÍTULO:\n${text.slice(-4000)}`;
     else if (mode === 'write') prompt = `${ctx}\n\nEscribe el siguiente fragmento o capítulo de la historia siguiendo este pedido de la autora: ${msg || 'continúa la historia'}.\nMantén el estilo, los nombres y el tono. Devuelve ÚNICAMENTE el texto narrativo, sin comentarios ni títulos, de unas 600 a 900 palabras.\n\nLO ESCRITO HASTA AHORA:\n${text.slice(-5000)}`;
     else prompt = `${ctx}\n\n${hist ? 'Conversación previa:\n' + hist + '\n\n' : ''}Autora: ${msg}\n\n${text ? 'Texto del capítulo actual (por si ayuda):\n' + text.slice(-3000) + '\n\n' : ''}Responde de forma breve y útil.`;
-    const models0 = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || 'meta/meta-llama-3-70b-instruct,meta/meta-llama-3-8b-instruct').split(',').map(x => x.trim()).filter(Boolean).slice(0, 2);
+    const models0 = (env.VN_TEXT_MODELS || env.VN_TEXT_MODEL || 'openai/gpt-4o-mini,meta/meta-llama-3-70b-instruct,meta/meta-llama-3-8b-instruct').split(',').map(x => x.trim()).filter(Boolean).slice(0, 2);
     let reply = '', why = '';
     for (const m of models0) {
       try {
