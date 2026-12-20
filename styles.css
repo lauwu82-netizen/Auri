@@ -6407,7 +6407,7 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 @media(max-width:420px){.lk-row{grid-template-columns:1fr}}
 
 /* Auri esperando la novela visual: camina, salta y guiña con calma */
-.vnr-auri{position:absolute;left:0;right:0;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 190px);height:96px;z-index:2;display:flex;justify-content:center;pointer-events:none;--am-r:min(30vw,120px)}
+.vnr-auri{position:absolute;left:0;right:0;bottom:100%;margin-bottom:2px;height:96px;z-index:2;display:flex;justify-content:center;pointer-events:none;--am-r:min(30vw,120px)}
 .vnr-auri svg{width:88px;height:auto;overflow:visible;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
 .am-walk{animation:amWalk 20s linear infinite}
 .am-flip{animation:amFlip 20s steps(1) infinite}

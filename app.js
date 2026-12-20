@@ -1827,7 +1827,7 @@ const mascotAnim = () => `<div class="vnr-auri" aria-hidden="true"><div class="a
 <g class="am-eyeR"><ellipse cx="149" cy="111" rx="7" ry="10" fill="#49365b"/><circle cx="151" cy="108" r="2.5" fill="#fff"/></g>
 <path d="M115 124q5-5 10 0-5 7-10 0" fill="#bf729f"/><path d="M120 130q-5 9-12 4M120 130q5 9 12 4" fill="none" stroke="#604770" stroke-width="2.5" stroke-linecap="round"/>
 <path d="M77 124H48m31 8H45m118-8h29m-29 8h32" stroke="#754caf" stroke-width="2" stroke-linecap="round"/></svg></div></div></div></div>`;
-const vnrAuri = on => { const el = document.querySelector('.vnr'); if (!el) return; const old = el.querySelector('.vnr-auri'); if (!on) { if (old) old.remove(); return; } if (!old) el.querySelector('.vnr-stage').insertAdjacentHTML('afterend', mascotAnim()); };
+const vnrAuri = on => { const el = document.querySelector('.vnr-box'); if (!el) return; const old = el.querySelector('.vnr-auri'); if (!on) { if (old) old.remove(); return; } if (!old) el.insertAdjacentHTML('afterbegin', mascotAnim()); };      // va pegada justo encima de la caja de texto
 
 /* 5. VISTAS ------------------------------------------------------- */
 /* --- Cabecera mínima + barra de navegación inferior (estilo app móvil) --- */
