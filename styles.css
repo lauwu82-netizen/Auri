@@ -5234,6 +5234,13 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 /* VIP: color del nombre y mini insignia (corona) al lado; todo estático */
 [data-vc=morado]{--vc:#8b5cf6}[data-vc=rosa]{--vc:#ec4899}[data-vc=azul]{--vc:#3b82f6}[data-vc=verde]{--vc:#10b981}[data-vc=dorado]{--vc:#d9a229}[data-vc=rojo]{--vc:#ef4444}
 [data-vc]{color:var(--vc)!important}
+/* Nombre VIP: brillo suave y lento que cruza el texto y la corona (solo es decoración; con «reducir movimiento» queda quieto) */
+[data-vc]{--vc-lt:color-mix(in srgb,var(--vc) 55%,#fff)}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  [data-vc]{background-image:linear-gradient(105deg,var(--vc) 0%,var(--vc) 38%,var(--vc-lt) 50%,var(--vc) 62%,var(--vc) 100%);background-size:260% 100%;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:vcShine 7s linear infinite}
+  [data-vc]::after{-webkit-text-fill-color:initial;background-image:linear-gradient(105deg,var(--vc) 0%,var(--vc) 38%,var(--vc-lt) 50%,var(--vc) 62%,var(--vc) 100%);background-size:260% 100%;animation:vcShine 7s linear infinite}
+}
+@keyframes vcShine{from{background-position:130% 0}to{background-position:-30% 0}}
 [data-vc]::after{content:"";display:inline-block;width:.62em;height:.62em;margin-left:.35em;vertical-align:.04em;background:var(--vc);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 8l4 4 5-7 5 7 4-4-2 11H5L3 8z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 8l4 4 5-7 5 7 4-4-2 11H5L3 8z'/%3E%3C/svg%3E") center/contain no-repeat}
 .vc-prev-w{text-align:center;margin:12px 0;font-size:24px}
 .vc-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
