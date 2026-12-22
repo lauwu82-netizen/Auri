@@ -7014,9 +7014,33 @@ function giftPrompt() {                                  // mini pantalla: «rec
   m.addEventListener('click', async ev => { if (ev.target === m || ev.target.closest('[data-no]')) m.remove(); else if (ev.target.closest('[data-go]')) { ev.target.closest('[data-go]').disabled = true; if (await giftClaim(g.id)) m.remove(); else ev.target.closest('[data-go]').disabled = false; } });
   document.body.appendChild(m); return true;
 }
+/* Paquete mensual del VIP (SQL 158): quien compró VIP mensual o anual lo reclama aquí; las piezas pasan a sus cosméticos */
+let PKL = null; const PK_LATER = new Set();
+const packDef = id => id === VIP_PACK.id ? VIP_PACK : null;
+const packDue = () => (PKL || []).filter(x => x.open && !x.claimed && packDef(x.id));
+async function packLoad() {
+  if (!rwOn() || !passOn()) return; const r = await sbApi('/rest/v1/rpc/pack_list', { method: 'POST', body: {} });
+  if (r.ok && Array.isArray(r.data)) { PKL = r.data; if (/^#\/shop\/vip/.test(location.hash)) { KEEP = true; render(); } }
+}
+async function packClaim(id) {
+  const r = await sbApi('/rest/v1/rpc/pack_claim', { method: 'POST', body: { p_pack: id } });
+  if (r.ok && r.data && r.data.ok) {
+    const us = getUsers(); if (us[S.user]) { us[S.user].items = Array.isArray(r.data.items) ? r.data.items : us[S.user].items; G.set('users', us); }
+    (PKL || []).forEach(x => { if (x.id === id) x.claimed = true; }); toast(t('¡Paquete reclamado! Ya está en tus cosméticos.')); KEEP = true; render(); return true;
+  }
+  toast(rpcMsg(r)); return false;
+}
+function packPrompt() {                                  // «tu paquete del mes está listo» (nunca mientras lees)
+  const x = packDue().find(y => !PK_LATER.has(y.id)); if (!x || document.querySelector('.modal') || document.hidden) return false;
+  if (/^#\/(story\/[^/]+\/\d|write|vn|chat)/.test(location.hash || '')) return false;
+  const d = packDef(x.id), m = document.createElement('div'); m.className = 'modal sheet';
+  m.innerHTML = `<div class="modal-box pv-ov" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Paquete de {m}', { m: t(d.mes).toLowerCase() })}</h2><p><b>${t(d.nombre)}</b></p><div class="pk-claim">${d.img.map(u => `<img src="${esc(u)}" alt="" decoding="async">`).join('')}</div><p class="helper">${t('Por tu VIP. Son tuyos para siempre.')}</p><button type="button" class="button" data-go>${t('Reclamar')}</button><button type="button" class="button ghost" data-no>${t('Más tarde')}</button></div>`;
+  m.addEventListener('click', async ev => { if (ev.target === m || ev.target.closest('[data-no]')) { PK_LATER.add(x.id); m.remove(); } else if (ev.target.closest('[data-go]')) { const b = ev.target.closest('[data-go]'); b.disabled = true; if (await packClaim(x.id)) m.remove(); else b.disabled = false; } });
+  document.body.appendChild(m); return true;
+}
 function giftTick() {                                    // al entrar y luego en momentos al azar
   if (GIFT_T) return; GIFT_T = 1;
-  const next = first => setTimeout(async () => { try { if (rwOn()) { await giftsLoad(); if (giftsIn().length) giftPrompt(); } } catch (e) { /* ignorar */ } next(false); }, first ? 5000 : (6 + Math.random() * 12) * 60000);
+  const next = first => setTimeout(async () => { try { if (rwOn()) { await giftsLoad(); if (giftsIn().length) giftPrompt(); else { await packLoad(); packPrompt(); } } } catch (e) { /* ignorar */ } next(false); }, first ? 5000 : (6 + Math.random() * 12) * 60000);
   next(true);
 }
 async function rwLoad() {
@@ -7835,6 +7859,7 @@ document.addEventListener('click', e => {
     'badge-all': () => badgeModal(badgesOf(id)),
     'pass-all': () => { const st = MS[MS.track]; if (!st) return; el.disabled = true; passClaimMany(rwReady(st)); },
     'pass-pick': () => vnPick(),
+    'pack-claim': async () => { el.disabled = true; await packClaim(el.dataset.id); el.disabled = false; },
     'rw-voucher': async () => { el.disabled = true; const r = await sbApi('/rest/v1/rpc/voucher_redeem', { method: 'POST', body: { p_id: el.dataset.id } }); toast(r.ok ? t('¡Pase activado por 1 mes!') : rpcMsg(r)); await walletLoad(); KEEP = true; render(); },
     'rw-claim': async () => { el.disabled = true; const r = await sbApi('/rest/v1/rpc/reward_claim', { method: 'POST', body: { p_id: el.dataset.id } });
       if (r.ok && r.data) toast(t('Recibiste') + ' ' + qFmt(r.data.amount) + ' ' + t('gemas cian')); else toast(rpcMsg(r)); RWS = null; await walletLoad(); KEEP = true; render(); },
@@ -8338,7 +8363,7 @@ function payModal(kind, usd, plan) {
   }).catch(() => { st.textContent = t('No se pudo cargar PayPal. Revisa tu conexión e inténtalo de nuevo.'); });
 }
 const VIP_PLANS = [{ id: 'semana', name: 'VIP semanal', usd: 1.49, days: 7, per: 'por 7 días', bonus: 15 }, { id: 'mes', name: 'VIP mensual', usd: 3.99, days: 30, per: 'por 30 días', bonus: 20 }, { id: 'anio', name: 'VIP anual', usd: 34.99, days: 365, per: 'por 365 días', bonus: 100 }];   // bonus = gemas cian de regalo al comprar (el servidor tiene los mismos números: _vip_bonus)   // el servidor (paypal-pay) tiene los mismos precios y decide
-const VIP_PACK = { mes: 'Febrero', nombre: 'Gala de Auri', glow: '196,160,255', img: ['cos/gala-orejas.webp', 'cos/gala-pluma.webp', 'cos/gala-abajo.webp'] };   // paquete del mes: el color del brillo cambia cada mes
+const VIP_PACK = { id: '2027-02', items: ['cq:galaorejas', 'cq:galapluma', 'cq:galanube'], mes: 'Febrero', nombre: 'Gala de Auri', glow: '196,160,255', img: ['cos/gala-orejas.webp', 'cos/gala-pluma.webp', 'cos/gala-abajo.webp'] };   // paquete del mes: el color del brillo cambia cada mes
 const vipDate = e => { const v = (getUsers()[e] || {}).vipUntil; return v ? new Date(v).toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 const VIP_ICO = {
   star: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.4 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3z"/></svg>',
@@ -8355,6 +8380,7 @@ function vipBanner() {
   return `<a class="vipb" href="#/shop/vip"><span class="vipb-ic">${VIP_CROWN(22)}</span><span class="vipb-tx"><b>${on ? t('Tu VIP está activo') : t('Hazte VIP')}</b><small>${on ? t('Activo hasta {d}', { d: vipDate(S.user) }) : t('Gemas cada día, color de nombre y más. Desde ${n}', { n: VIP_PLANS[0].usd })}</small></span><span class="vipb-go">${on ? t('Ver') : t('Ver VIP')}</span></a>`;
 }
 function vipView() {
+  if (PKL === null && rwOn() && passOn()) { PKL = []; packLoad(); }
   const back = SHOP_BACK ? '#' + SHOP_BACK : '#/shop/tienda', own = isOwner(), on = vipOn(S.user);
   const best = Math.max(...VIP_PLANS.map(vipSave));
   const li = (ic, h, d, tag) => `<div class="vip2-li"><span class="vip2-ic">${VIP_ICO[ic]}</span><div><b>${t(h)}</b><span>${t(d)}</span></div>${tag ? `<em>${t(tag)}</em>` : ''}</div>`;
@@ -8366,6 +8392,7 @@ function vipView() {
   <section class="vip2-hero"><span class="vip2-medal">${VIP_CROWN(34)}</span><h1>VIP</h1>
     <p>${own ? t('Tu cuenta Owner siempre tiene VIP para poder probarlo.') : on ? t('VIP activo hasta {d}', { d: vipDate(S.user) }) : t('Beneficios exclusivos para quienes quieren más de Auri')}</p>
     <div class="vip2-chips"><span>${t('Desde ${n}', { n: VIP_PLANS[0].usd })}</span><span>${t('Ahorra hasta {n}%', { n: best })}</span></div></section>
+  ${packDue().length ? `<div class="vip2-claim"><span>${t('Tienes un paquete por reclamar')}</span><button type="button" class="vip2-buy" data-act="pack-claim" data-id="${esc(packDue()[0].id)}">${t('Reclamar')}</button></div>` : ''}
   <section class="vip2-gala" style="--gl:${VIP_PACK.glow}" aria-label="${esc(t('Paquete de {m}', { m: t(VIP_PACK.mes).toLowerCase() }))}">
     <div class="vg-glow" aria-hidden="true"></div>
     <img class="vg-a" src="${VIP_PACK.img[0]}" alt="" decoding="async"><img class="vg-b" src="${VIP_PACK.img[1]}" alt="" decoding="async"><img class="vg-c" src="${VIP_PACK.img[2]}" alt="" decoding="async">
