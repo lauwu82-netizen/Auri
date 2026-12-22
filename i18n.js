@@ -2615,7 +2615,7 @@ window.I18N = { en: {
   "¿Elegir «{n}»? No se puede cambiar después.": "Choose «{n}»? It can't be changed later.",
   "Corona de rosas oscuras": "Dark rose crown",
   "Corazón oscuro": "Dark heart",
-  "Orquídea": "Orchid", "Luna plateada": "Silver moon", "Cinta Origin": "Origin ribbon",
+  "Orquídea": "Orchid", "Luna plateada": "Silver moon", "Cinta Origin": "Origin ribbon", "Orejas de gala": "Gala ears", "Pluma de gala": "Gala feather", "Nube de la Gala": "Gala cloud",
   "Collar oscuro": "Dark necklace",
   "Adornos · corona de rosas, corazón y collar oscuro": "Ornaments · rose crown, heart and dark necklace",
   "Gótico": "Gothic",

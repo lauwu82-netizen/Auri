@@ -345,7 +345,8 @@ const CQ = {
   'cq:corazones': ['Corazones flotantes', 'top'], 'cq:vichy': ['Moño vichy con cerezas', 'top'], 'cq:perlas': ['Collar de perlas con lazos', 'bot'],
   'cq:bombones': ['Caja de bombones', 'top'], 'cq:enamorado': ['Corazones enamorados', 'top'], 'cq:encaje': ['Corazón con encaje', 'bot'],      // pack San Valentín dulce (2 arriba + 1 abajo)
   'cq:rosas': ['Corona de rosas oscuras', 'top'], 'cq:corazondark': ['Corazón oscuro', 'top'], 'cq:collardark': ['Collar oscuro', 'bot'],      // pack San Valentín oscuro (pase de escritor)
-  'cq:orquidea': ['Orquídea', 'top'], 'cq:luna': ['Luna plateada', 'top'], 'cq:origen': ['Cinta Origin', 'bot']      // set Fundador (regalo del tutorial, primeros 3 meses)
+  'cq:orquidea': ['Orquídea', 'top'], 'cq:luna': ['Luna plateada', 'top'], 'cq:origen': ['Cinta Origin', 'bot'],      // set Fundador (regalo del tutorial, primeros 3 meses)
+  'cq:galaorejas': ['Orejas de gala', 'top'], 'cq:galapluma': ['Pluma de gala', 'top'], 'cq:galanube': ['Nube de la Gala', 'bot']      // paquete de febrero «Gala de Auri» (VIP mensual o anual; no se vende en la tienda)
 };
 const cqOf = e => roleOf(e) === 'OWNER' ? Object.keys(CQ) : [...((getUsers()[e] || {}).cq || []), ...(((getUsers()[e] || {}).items || []).filter(k => k.startsWith('cq:')))].filter((k, i, l) => CQ[k] && l.indexOf(k) === i);
 const cqBot = e => cqOf(e).filter(k => CQ[k][1] === 'bot');
@@ -384,7 +385,8 @@ const COS_IMG = {
   'cq:corazones': 'cos/photoroom-20261105-171355.webp', 'cq:vichy': 'cos/photoroom-20261105-171440.webp', 'cq:perlas': 'cos/photoroom-20261105-171507.webp',
   'cq:bombones': 'cos/photoroom-20261113-193803.webp', 'cq:enamorado': 'cos/photoroom-20261113-193819.webp', 'cq:encaje': 'cos/photoroom-20261114-205052.webp',
   'cq:rosas': 'cos/img-3344.webp', 'cq:corazondark': 'cos/img-3343.webp', 'cq:collardark': 'cos/img-3345.webp',
-  'cq:orquidea': 'cos/orquidea.webp', 'cq:luna': 'cos/luna.webp', 'cq:origen': 'cos/origen.webp'
+  'cq:orquidea': 'cos/orquidea.webp', 'cq:luna': 'cos/luna.webp', 'cq:origen': 'cos/origen.webp',
+  'cq:galaorejas': 'cos/gala-orejas.webp', 'cq:galapluma': 'cos/gala-pluma.webp', 'cq:galanube': 'cos/gala-abajo.webp'
 };
 const AURI_LOGO = 'cos/photoroom-20261108-192124.webp';
 const cosOne = (k, c = '') => COS_IMG[k] ? `<img${c ? ` class="${c}"` : ''} src="${esc(COS_IMG[k])}" alt="" referrerpolicy="no-referrer" decoding="async">` : '';
