@@ -8382,7 +8382,7 @@ const vipSave = p => { const w = VIP_PLANS[0]; return Math.round((1 - (p.usd / p
 /** Banner pequeño arriba de la Tienda */
 function vipBanner() {
   const on = vipOn(S.user) && !isOwner();
-  return `<a class="vipb" href="#/shop/vip" style="--vb:url('vip/promo-tienda.webp')"><span class="vipb-tx"><b>${on ? t('Tu VIP está activo') : t('Auri VIP')}</b><small>${on ? t('Activo hasta {d}', { d: vipDate(S.user) }) : t('¡Un mundo de beneficios especiales te espera!')}</small><span class="vipb-go">${on ? t('Ver') : t('Ver VIP')}</span></span></a>`;
+  return `<a class="vipb" href="#/shop/vip" style="--vb:url('vip/promo-tienda.webp')"><span class="vipb-tx"><b>${on ? t('Tu VIP está activo') : t('Hazte VIP')}</b><small>${on ? t('Activo hasta {d}', { d: vipDate(S.user) }) : t('¡Un mundo de beneficios especiales te espera!')}</small><span class="vipb-go">${on ? t('Ver') : t('Ver planes')}</span></span>${on ? '' : `<span class="vipb-pr">${t('Desde ${n}', { n: VIP_PLANS[0].usd })}</span>`}</a>`;
 }
 let VIPT = 'mes';                                           // pestaña elegida en la pantalla VIP
 function vipView() {

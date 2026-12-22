@@ -3651,6 +3651,7 @@ window.I18N = { en: {
   "Tu VIP venció el {d}": "Your VIP expired on {d}",
   "+{n} gemas adicionales": "+{n} extra gems",
   "Renovar": "Renew",
+  "Ver planes": "See plans",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
