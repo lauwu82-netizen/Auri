@@ -7862,6 +7862,7 @@ document.addEventListener('click', e => {
     'badge-all': () => badgeModal(badgesOf(id)),
     'pass-all': () => { const st = MS[MS.track]; if (!st) return; el.disabled = true; passClaimMany(rwReady(st)); },
     'pass-pick': () => vnPick(),
+    'vip-tab': () => { VIPT = el.dataset.id; KEEP = true; render(); },
     'vg-go': () => el.closest('.vip2-gala').classList.toggle('two'),
     'pack-claim': async () => { el.disabled = true; await packClaim(el.dataset.id); el.disabled = false; },
     'rw-voucher': async () => { el.disabled = true; const r = await sbApi('/rest/v1/rpc/voucher_redeem', { method: 'POST', body: { p_id: el.dataset.id } }); toast(r.ok ? t('¡Pase activado por 1 mes!') : rpcMsg(r)); await walletLoad(); KEEP = true; render(); },
@@ -8381,22 +8382,37 @@ const vipSave = p => { const w = VIP_PLANS[0]; return Math.round((1 - (p.usd / p
 /** Banner pequeño arriba de la Tienda */
 function vipBanner() {
   const on = vipOn(S.user) && !isOwner();
-  return `<a class="vipb" href="#/shop/vip"><span class="vipb-ic">${VIP_CROWN(22)}</span><span class="vipb-tx"><b>${on ? t('Tu VIP está activo') : t('Hazte VIP')}</b><small>${on ? t('Activo hasta {d}', { d: vipDate(S.user) }) : t('Gemas cada día, color de nombre y más. Desde ${n}', { n: VIP_PLANS[0].usd })}</small></span><span class="vipb-go">${on ? t('Ver') : t('Ver VIP')}</span></a>`;
+  return `<a class="vipb" href="#/shop/vip" style="--vb:url('vip/promo-tienda.webp')"><span class="vipb-tx"><b>${on ? t('Tu VIP está activo') : t('Auri VIP')}</b><small>${on ? t('Activo hasta {d}', { d: vipDate(S.user) }) : t('¡Un mundo de beneficios especiales te espera!')}</small><span class="vipb-go">${on ? t('Ver') : t('Ver VIP')}</span></span></a>`;
 }
+let VIPT = 'mes';                                           // pestaña elegida en la pantalla VIP
 function vipView() {
   const vu = getUsers()[S.user] || {};
   if (PKL === null && rwOn() && passOn()) { PKL = []; packLoad(); }
   const back = SHOP_BACK ? '#' + SHOP_BACK : '#/shop/tienda', own = isOwner(), on = vipOn(S.user);
-  const best = Math.max(...VIP_PLANS.map(vipSave));
-  const li = (ic, h, d, tag) => `<div class="vip2-li"><span class="vip2-ic">${VIP_ICO[ic]}</span><div><b>${t(h)}</b><span>${t(d)}</span></div>${tag ? `<em>${t(tag)}</em>` : ''}</div>`;
-  const plan = p => `<div class="vip2-pl${p.id === 'anio' ? ' best' : ''}">${p.id !== 'semana' ? `<span class="vip2-rib">${t('Ahorras {n}%', { n: vipSave(p) })}</span>` : ''}
-    <div class="vip2-pt"><b>${t(p.name)}</b><small>${t(p.per)}</small><p>${t('Hasta {n} AuriGems cian: {d} reclamando la recompensa premium todos los días + {b} de regalo al comprar.', { n: p.days * 2 + p.bonus, d: p.days * 2, b: p.bonus })}</p>
-      <span class="vip2-gp${p.id === 'semana' ? ' no' : ''}">${p.id === 'semana' ? t('No incluye el paquete del mes') : p.id === 'mes' ? t('Incluye el paquete {n}', { n: VIP_PACK.nombre }) : t('Incluye el paquete de cada mes')}</span></div>
-    <button type="button" class="vip2-buy" data-act="shop-buy" data-id="vip:${p.id}" aria-label="${esc(t('Comprar {n} por {p} dólares', { n: t(p.name), p: p.usd }))}">$${p.usd}</button></div>`;
+  const vsel = VIP_PLANS.find(p => p.id === VIPT) || VIP_PLANS[1];
+  const pkClaimed = !!(PKL || []).find(x => x.id === VIP_PACK.id && x.claimed);
+  const vv = (getUsers()[S.user] || {}).vipUntil, expired = !own && !on && !!vv;
+  const bdg = (k, txt) => `<span class="vb ${k}">${t(txt)}</span>`;
+  const row = (ic, h, d, tag) => `<div class="vip3-li"><span class="vip2-ic">${VIP_ICO[ic]}</span><div><b>${t(h)}</b><span>${d}</span></div>${tag || ''}</div>`;
+  const stat = own ? `${bdg('on', 'ACTIVO')}<span>${t('Tu cuenta Owner siempre tiene VIP para poder probarlo.')}</span>`
+    : on ? `${bdg('on', 'ACTIVO')}<span>${t('VIP activo hasta {d}', { d: vipDate(S.user) })}</span>`
+    : expired ? `${bdg('exp', 'EXPIRADO')}<span>${t('Tu VIP venció el {d}', { d: vipDate(S.user) })}</span>` : '';
+  const packRow = vsel.id === 'semana' ? row('star', 'Paquete exclusivo cada mes', t('No incluye el paquete del mes'), '')
+    : row('star', 'Paquete exclusivo cada mes', vsel.id === 'mes' ? t('Incluye el paquete {n}', { n: VIP_PACK.nombre }) : t('Incluye el paquete de cada mes'), pkClaimed ? bdg('got', 'OBTENIDO') : bdg('inc', 'INCLUIDO'));
+  const panel = `<section class="vip3-panel" aria-label="${esc(t('Elige tu plan'))}">
+    ${stat ? `<div class="vip3-st">${stat}</div>` : ''}
+    <div class="vip3-tabs" role="tablist">${VIP_PLANS.map(p => `<button type="button" role="tab" class="vip3-tab${p.id === vsel.id ? ' on' : ''}" aria-selected="${p.id === vsel.id}" data-act="vip-tab" data-id="${p.id}">${t(p.id === 'semana' ? 'Semanal' : p.id === 'mes' ? 'Mensual' : 'Anual')}</button>`).join('')}</div>
+    <div class="vip3-pl">
+      <div class="vip3-ph"><div><b>${t(vsel.name)}</b><small>${t(vsel.per)}</small></div><div class="vip3-pr">$${vsel.usd}${vsel.id !== 'semana' ? `<em>${t('Ahorras {n}%', { n: vipSave(vsel) })}</em>` : ''}</div></div>
+      ${row('gem', '2 gemas cian al día', t('Recompensa premium, junto a la gratis.'), `<em class="vip3-gm">${t('+{n} gemas adicionales', { n: vsel.bonus })}</em>`)}
+      ${row('name', 'Nombre con estilo', t('Color, corona y 5 tipos de letra, que todos ven.'), '')}
+      ${packRow}
+      ${row('chat', 'Chat con el bot de una historia', t('Habla con la historia después de terminarla.'), `<em class="vip3-pn">${t('Próximamente')}</em>`)}
+      <button type="button" class="vip3-buy" data-act="shop-buy" data-id="vip:${vsel.id}" aria-label="${esc(t('Comprar {n} por {p} dólares', { n: t(vsel.name), p: vsel.usd }))}">${on && !own ? t('Renovar') : t('Comprar')} · $${vsel.usd}</button>
+    </div>
+  </section>`;
   return `<main class="page shop buy"><a class="back" href="${esc(back)}">‹ ${t('Volver')}</a>
-  <section class="vip2-hero"><span class="vip2-medal">${VIP_CROWN(34)}</span><h1>VIP</h1>
-    <p>${own ? t('Tu cuenta Owner siempre tiene VIP para poder probarlo.') : on ? t('VIP activo hasta {d}', { d: vipDate(S.user) }) : t('Beneficios exclusivos para quienes quieren más de Auri')}</p>
-    <div class="vip2-chips"><span>${t('Desde ${n}', { n: VIP_PLANS[0].usd })}</span><span>${t('Ahorra hasta {n}%', { n: best })}</span></div></section>
+  <section class="vip3-hero" style="--vb:url('vip/banner-vip.webp')"><div class="vip3-tx"><h1>${t('Auri VIP')}</h1><p>${t('Pequeños privilegios para hacer tu experiencia aún más especial.')}</p></div></section>
   ${packDue().length ? `<div class="vip2-claim"><span>${t('Tienes un paquete por reclamar')}</span><button type="button" class="vip2-buy" data-act="pack-claim" data-id="${esc(packDue()[0].id)}">${t('Reclamar')}</button></div>` : ''}
   <section class="vip2-gala" style="--gl:${VIP_PACK.glow}" aria-label="${esc(t('Paquete de {m}', { m: t(VIP_PACK.mes).toLowerCase() }))}">
     <div class="vg2-track">
@@ -8413,14 +8429,7 @@ function vipView() {
     <button type="button" class="vg2-arrow next" data-act="vg-go" aria-label="${esc(t('Ver más del paquete'))}">&#8250;</button>
     <button type="button" class="vg2-arrow prev" data-act="vg-go" aria-label="${esc(t('Volver al paquete'))}">&#8249;</button>
   </section>
-  <section class="vip2-list">
-    ${li('gem', '2 gemas cian al día', 'Recompensa premium, junto a la gratis.', '+ regalo al comprar')}
-    ${li('name', 'Nombre con estilo', 'Color, corona y 5 tipos de letra, que todos ven.')}
-    ${li('star', 'Paquete exclusivo cada mes', 'Marco, mascota y forma de banner únicos, tuyos para siempre.', 'Próximamente')}
-    ${li('chat', 'Chat con el bot de una historia', 'Habla con la historia después de terminarla.', 'Próximamente')}
-  </section>
-  <h2 class="vip2-h">${t('Elige tu plan')}</h2>
-  <div class="vip2-plans">${VIP_PLANS.map(plan).join('')}</div>
+  ${panel}
   <p class="helper buy-note">${t('El ahorro se calcula frente a pagar por semana.')} ${t('El VIP no se renueva solo: pagas un periodo y, cuando termina, decides si compras otro. Si compras antes de que venza, los días se suman. Los estilos del nombre se pausan al vencer (se guarda el que tenías puesto) y vuelven si renuevas.')}</p>
   <label class="check-line buy-ok"><input type="checkbox" data-act="buy-ok" ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>. ${t('Pido que mi compra se entregue de inmediato y entiendo que, cuando la ley lo permita, pierdo el derecho a desistir una vez entregada, salvo el reembolso de 48 horas si no he usado nada de lo comprado.')}</span></label>
   <p class="helper buy-note"><button type="button" class="link-btn" data-act="refund-ask">${t('¿Necesitas un reembolso?')}</button></p></main>`;
