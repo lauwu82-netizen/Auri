@@ -6483,11 +6483,11 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .pf-banner[data-bs=telon]:not([style*="url("]),.vg2-ban{background:linear-gradient(120deg,#9a7be0,rgba(106,69,181,.65) 60%,#d9b66b),#6a45b5}
 .pf-telon{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
 .pf-telon .tl-c{position:absolute;right:0;top:0;height:74%;width:auto;max-width:44%}
-.pf-telon .tl-ln{position:absolute;left:0;right:0;bottom:0;height:3px;background:#d9b66b}
+.pf-telon .tl-ln{position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(to bottom,#f6e3a8,#d9b66b 55%,#a67c35);box-shadow:0 2px 3px rgba(0,0,0,.25)}
 .pf-tfr{display:block;width:100%;height:0;position:relative;z-index:0;pointer-events:none}
-.pf-tfr::before{content:'';position:absolute;left:14px;right:14px;top:-2px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='34' viewBox='0 0 14 34'%3E%3Cpath d='M7 0V24' stroke='%23d9b66b' stroke-width='1.6'/%3E%3Ccircle cx='7' cy='28' r='3.2' fill='%23f4ecf6' stroke='%23d9b66b' stroke-width='1'/%3E%3C/svg%3E") repeat-x left top}
+.pf-tfr::before{content:'';position:absolute;left:14px;right:14px;top:-2px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='26' viewBox='0 0 14 26'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23f3dc9a'/%3E%3Cstop offset='.5' stop-color='%23d9b66b'/%3E%3Cstop offset='1' stop-color='%23a67c35'/%3E%3C/linearGradient%3E%3CradialGradient id='b' cx='.35' cy='.3' r='.8'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.55' stop-color='%23efdfee'/%3E%3Cstop offset='1' stop-color='%239a7bb8'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M8.2 0V17' stroke='%23000' stroke-opacity='.18' stroke-width='1.6'/%3E%3Crect x='6' y='0' width='1.8' height='17' rx='.9' fill='url(%23g)'/%3E%3Cellipse cx='8.4' cy='21.6' rx='3.4' ry='1.1' fill='%23000' fill-opacity='.2'/%3E%3Ccircle cx='7' cy='19.5' r='3.5' fill='url(%23b)' stroke='%23c79c4a' stroke-width='1.1'/%3E%3C/svg%3E") repeat-x left top}
 .vg2-prof .pf-tfr{align-self:stretch;margin-top:-4px}
-.vg2-prof .pf-tfr::before{left:8px;right:8px;height:26px;background-size:10px 26px}
+.vg2-prof .pf-tfr::before{left:8px;right:8px;height:20px;background-size:10px 19px}
 .pf-telon .tl-s{position:absolute;width:10px;height:10px;background:#fff6da;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:tlTw 3.4s ease-in-out infinite}
 .pf-telon .tl-s.a{right:26%;top:18%}.pf-telon .tl-s.b{right:10%;top:62%;animation-delay:1.6s;width:7px;height:7px}
 .pf-telon .tl-sh{position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(255,246,218,.22) 50%,transparent 60%);transform:translateX(-120%);animation:tlSh 7s ease-in-out infinite}
