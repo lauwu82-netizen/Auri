@@ -435,13 +435,14 @@ function shapeDefs() {                              // recortes SVG compartidos 
 }
 const hasItem = (e, k) => roleOf(e) === 'OWNER' || (Array.isArray((getUsers()[e] || {}).items) && getUsers()[e].items.includes(k));   // objetos de pase ya reclamados (la Owner los tiene todos para probar)
 /* Formas de banner (borde de abajo del banner del perfil). Se compran en la tienda; se recortan con SVG */
-const BSHAPES = { ondas: 'Ondas suaves', nube: 'Nubes', feston: 'Festón de encaje', petalos: 'Pétalos', gotico: 'Picos góticos' };
+const BSHAPES = { ondas: 'Ondas suaves', nube: 'Nubes', feston: 'Festón de encaje', petalos: 'Pétalos', gotico: 'Picos góticos', telon: 'Telón de gala' };   // telon: solo del paquete Gala (no se vende)
 function bsPath(k) {
   const f = n => +n.toFixed(4); let d = 'M0 0H1', b;
   if (k === 'ondas') { b = .86; d += `V${b}`; for (let x = 1; x >= 0; x -= .01) d += ` L${f(x)} ${f(b + Math.sin(x * Math.PI * 3) * .07 + .04)}`; }
   else if (k === 'nube') { b = .84; d += `V${b}`; for (let i = 3; i >= 0; i--) d += ` A.125 .14 0 0 1 ${f(i / 4)} ${b}`; }
   else if (k === 'feston') { b = .9; d += `V${b}`; for (let i = 8; i >= 0; i--) d += ` A.0556 .08 0 0 1 ${f(i / 9)} ${b}`; }
   else if (k === 'petalos') { b = .84; d += `V${b}`; for (let i = 4; i >= 0; i--) d += ` Q${f(i / 5 + .15)} 1.08 ${f(i / 5 + .1)} ${b + .03} Q${f(i / 5 + .05)} ${b - .1} ${f(i / 5)} ${b}`; }
+  else if (k === 'telon') { d += 'V1H0'; }
   else if (k === 'gotico') { b = .84; d += `V${b}`; for (let i = 9; i >= 0; i--) d += ` L${f(i / 10 + .05)} .99 L${f(i / 10)} ${b}`; }
   return d + 'Z';
 }
@@ -6134,12 +6135,13 @@ const likesReceived = e => publishedStories().filter(s => s.owner === e).reduce(
 /** Perfil: portada con desvanecimiento hacia abajo, foto circular con aro, cifras que se pueden tocar y la pestaña de libros publicados */
 let PFEDIT = false, EPD = null;                          // EPD: lo escrito en Editar perfil (no se pierde al cambiar una foto)
 document.addEventListener('input', ev => { if (ev.target && (ev.target.id === 'pf-name' || ev.target.id === 'pf-bio')) EPD = { name: ($('#pf-name') || {}).value || '', bio: ($('#pf-bio') || {}).value || '' }; const c = $('#pf-cnt'); if (c) c.textContent = EPD.bio.length + '/500'; });
+const telonHTML = () => `<span class="pf-telon" aria-hidden="true"><svg class="tl-c" viewBox="250 0 80 92" preserveAspectRatio="xMaxYMin meet"><path d="M250 0H330V84C300 64 266 36 250 0Z" fill="#432a7c"/><path d="M268 0C280 24 300 46 330 62M284 0C294 18 310 34 330 46M302 0C308 12 318 22 330 30" fill="none" stroke="#7a56c4" stroke-width="1.6" stroke-linecap="round"/><path d="M250 0C266 36 300 64 330 84" fill="none" stroke="#d9b66b" stroke-width="2.4"/><circle cx="296" cy="48" r="5.5" fill="#d9b66b"/><path d="M296 53C291 62 289 72 288 82Q296 90 304 82C303 72 301 62 296 53Z" fill="#d9b66b"/></svg><i class="tl-s a"></i><i class="tl-s b"></i><i class="tl-fr"></i><i class="tl-sh"></i></span>`;
 function profileHero(e, own, acts = '', corner = '', tagExtra = '') {
   const u = getUsers()[e] || {}, pubs = publishedStories().filter(s => s.owner === e), has = safeImg(u.banner), role = ROLE_LABEL[roleOf(e)], sk = own ? strikesOf(e) : [];
   const lk = !own && (getUsers()[e] || {}).hideLists, stat = (n, l, act, kind) => act && !(lk && act === 'pf-list') ? `<button type="button" class="pfs" data-act="${act}" data-id="${esc(e)}" data-kind="${kind || ''}"><b>${n}</b><small>${l}</small></button>` : `<span class="pfs"><b>${n}</b><small>${l}</small></span>`;
   return `<section class="pf-hero"><div class="pf-banner"${bsOf(e) ? (bsDefs(), ` data-bs="${bsOf(e)}"`) : ''} ${has ? `style="background-image:url('${esc(u.banner)}')"` : ''}>
     ${sk.length && !cfg('hideStrikeBtn') ? `<button type="button" class="pf-warn" data-act="strike-info" aria-label="${esc(t('Aviso de strikes'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.6" r=".6" fill="currentColor"/></svg></button>` : ''}
-    ${rdPill(e)}<div class="pf-fade"></div></div>
+    ${bsOf(e) === 'telon' ? telonHTML() : ''}${rdPill(e)}<div class="pf-fade"></div></div>
   ${corner}<div class="pf-id"><div class="pf-av">${frWrap(e, 'xl', avatarHTML(u.avatar, u.name, 'xl'))}${stProfBubble(e)}</div>
     <div class="pf-info"><div class="pf-namerow"><h1 class="pf-name serif ${nmCls(e)}"${nfAttr(e)}>${esc(u.name || t('Mi perfil'))}${onlineDot(e)}</h1>${petHTML(e)}</div>${acts ? `<div class="pf-unrow">${unTag(e)}<div class="pf-acts">${acts}</div></div>` : unTag(e)}${fTitleHTML(e)}${role || mbtiOf(e) || tagExtra ? `<div class="pf-tags">${role ? `<span class="role-tag ${roleOf(e).toLowerCase()}">🛡 ${t(role)}</span>` : ''}${mbtiBadge(e)}${tagExtra}</div>` : ''}
 </div>
@@ -8365,7 +8367,7 @@ function payModal(kind, usd, plan) {
   }).catch(() => { st.textContent = t('No se pudo cargar PayPal. Revisa tu conexión e inténtalo de nuevo.'); });
 }
 const VIP_PLANS = [{ id: 'semana', name: 'VIP semanal', usd: 1.49, days: 7, per: 'por 7 días', bonus: 15 }, { id: 'mes', name: 'VIP mensual', usd: 3.99, days: 30, per: 'por 30 días', bonus: 20 }, { id: 'anio', name: 'VIP anual', usd: 34.99, days: 365, per: 'por 365 días', bonus: 100 }];   // bonus = gemas cian de regalo al comprar (el servidor tiene los mismos números: _vip_bonus)   // el servidor (paypal-pay) tiene los mismos precios y decide
-const VIP_PACK = { id: '2027-02', items: ['cq:galaorejas', 'cq:galapluma', 'cq:galanube', 'pet:auri', 'shape:camafeo'], mes: 'Febrero', nombre: 'Gala de Auri', glow: '196,160,255', img: ['cos/gala-orejas.webp', 'cos/gala-pluma.webp', 'cos/gala-abajo.webp'] };   // paquete del mes: el color del brillo cambia cada mes
+const VIP_PACK = { id: '2027-02', items: ['cq:galaorejas', 'cq:galapluma', 'cq:galanube', 'pet:auri', 'shape:camafeo', 'bshape:telon'], mes: 'Febrero', nombre: 'Gala de Auri', glow: '196,160,255', img: ['cos/gala-orejas.webp', 'cos/gala-pluma.webp', 'cos/gala-abajo.webp'] };   // paquete del mes: el color del brillo cambia cada mes
 const vipDate = e => { const v = (getUsers()[e] || {}).vipUntil; return v ? new Date(v).toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 const VIP_ICO = {
   star: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.4 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3z"/></svg>',
@@ -8404,8 +8406,8 @@ function vipView() {
         <div class="vg-tx"><small>${t(VIP_PACK.mes)}</small><b>${t(VIP_PACK.nombre)}</b><span>${t('Tres cosméticos exclusivos, tuyos para siempre. Llegan con el VIP mensual o anual.')}</span></div>
       </div>
       <div class="vg2-s vg2-s2">
-        <div class="vg2-prof"><div class="vg2-ban" aria-hidden="true"></div><span class="fr xl vg2-av" data-shape="camafeo" style="--a:104px">${avatarHTML(vu.avatar, vu.name, 'xl')}</span><b class="vg2-nm" data-vc="${vcOf(S.user) || 'morado'}">${esc(vu.name || t('Tu nombre'))}</b><i class="pet-prev vg2-pet" style="--pet:url('pets/auri.png')" aria-hidden="true"></i></div>
-        <div class="vg-tx"><small>${t('También incluye')}</small><span>${t('Mascota Auri 8-bit')} · ${t('Camafeo de gala')} · ${t('Banner exclusivo, próximamente')}</span></div>
+        <div class="vg2-prof"><div class="vg2-ban pf-banner-demo" aria-hidden="true">${telonHTML()}</div><span class="fr xl vg2-av" data-shape="camafeo" style="--a:104px">${avatarHTML(vu.avatar, vu.name, 'xl')}</span><b class="vg2-nm" data-vc="${vcOf(S.user) || 'morado'}">${esc(vu.name || t('Tu nombre'))}</b><i class="pet-prev vg2-pet" style="--pet:url('pets/auri.png')" aria-hidden="true"></i></div>
+        <div class="vg-tx"><small>${t('También incluye')}</small><span>${t('Mascota Auri 8-bit')} · ${t('Camafeo de gala')} · ${t('Banner Telón de gala')}</span></div>
       </div>
     </div>
     <button type="button" class="vg2-arrow next" data-act="vg-go" aria-label="${esc(t('Ver más del paquete'))}">&#8250;</button>
@@ -8463,7 +8465,7 @@ function shopCatalog() {                                 // lista de lo que se v
   Object.keys(BOWS).forEach(k => add('bow:' + k, 'marcos', t('Lazo {c}', { c: t(BOWS[k][3]).toLowerCase() }), 'Moñito para tu foto de perfil', 100, ['bow:' + k], ['bow:' + k], 'Lazo para el perfil'));
   ['cat', 'heart', 'star', 'flower', 'cloud'].forEach(k => add('shape:' + k, 'formas', SHAPES[k], 'Cambia la forma de tu foto de perfil', 150, ['shape:' + k], ['shape:' + k], 'Forma de la foto'));
   Object.keys(HALOS).forEach(k => add('halo:' + k, 'marcos', t('Borde {c}', { c: t(HALOS[k][1]).toLowerCase() }), 'Un aro de color alrededor de tu foto', 100, ['halo:' + k], ['halo:' + k], 'Borde de la foto'));
-  Object.keys(BSHAPES).forEach(k => add('bshape:' + k, 'bordes', BSHAPES[k], 'Cambia el borde de abajo de tu banner', 150, ['bshape:' + k], ['bshape:' + k], 'Forma de banner'));
+  Object.keys(BSHAPES).filter(k => k !== 'telon').forEach(k => add('bshape:' + k, 'bordes', BSHAPES[k], 'Cambia el borde de abajo de tu banner', 150, ['bshape:' + k], ['bshape:' + k], 'Forma de banner'));
   ['gato', 'perro', 'conejo'].forEach(k => add('pet:' + k, 'mascotas', PETS[k][0], 'Camina por tu portada en 8-bit', 250, ['pet:' + k], ['pet:' + k], 'Mascota 8-bit'));
   ['hilodorado', 'doblecinta', 'lazo', 'pastel', 'pinza'].forEach(k => add('rib:' + k, 'lectura', RIBS[k], 'Marcapáginas para la portada de tus libros', 50, ['rib:' + k], ['rib:' + k], 'Marcapáginas'));
   PG_SHOP.forEach(k => add('prog:' + k, 'lectura', PROGS[k], 'La línea de arriba que avanza mientras lees', 50, ['prog:' + k], ['prog:' + k], 'Barra de progreso'));

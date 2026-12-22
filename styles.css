@@ -5346,7 +5346,7 @@ body.nt-dragging .nt-row,body.nt-dragging .nt-col{-webkit-overflow-scrolling:aut
 
 /* ---- Formas de banner ---- */
 .pf-banner[data-bs]{-webkit-mask-image:none!important;mask-image:none!important}.pf-banner[data-bs] .pf-fade{display:none}
-[data-bs=ondas]{clip-path:url(#bs-ondas)}[data-bs=nube]{clip-path:url(#bs-nube)}[data-bs=feston]{clip-path:url(#bs-feston)}[data-bs=petalos]{clip-path:url(#bs-petalos)}[data-bs=gotico]{clip-path:url(#bs-gotico)}
+[data-bs=ondas]{clip-path:url(#bs-ondas)}[data-bs=nube]{clip-path:url(#bs-nube)}[data-bs=feston]{clip-path:url(#bs-feston)}[data-bs=petalos]{clip-path:url(#bs-petalos)}[data-bs=gotico]{clip-path:url(#bs-gotico)}[data-bs=telon]{clip-path:none}
 .bs-mini{display:block;width:100%;height:46px;background:linear-gradient(135deg,#2a2236,#4b3a6b 55%,#8a6ccf)}.bs-mini.big{height:90px}
 .sh-pv .bs-mini{width:100%}
 .sa-bs{position:relative;width:120px;height:70px}.sa-bs i{position:absolute;display:block;width:64px;height:44px;background:linear-gradient(135deg,#2a2236,#4b3a6b 55%,#8a6ccf);filter:drop-shadow(0 5px 6px rgba(0,0,0,.3))}
@@ -6470,7 +6470,7 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .vg2-s1{position:relative;display:grid;grid-template-columns:57% 43%;grid-template-rows:auto auto auto;align-items:center;gap:6px 0}
 .vg2-s2{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:18px 44px 16px}
 .vg2-prof{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 0 12px;border-radius:18px;background:rgba(255,255,255,.08);overflow:visible}
-.vg2-ban{align-self:stretch;height:56px;border-radius:18px 18px 40% 40%/18px 18px 24px 24px;background:linear-gradient(120deg,rgba(var(--gl),.65),#7a56c4 60%,#d9b66b)}
+.vg2-ban{align-self:stretch;height:84px;border-radius:18px;background:linear-gradient(120deg,rgba(var(--gl),.65),#7a56c4 60%,#d9b66b)}
 .vg2-av{position:relative;z-index:1;margin-top:-36px}
 .vg2-nm{font-size:18px;color:#fff}
 .vg2-pet{position:absolute;right:14px;bottom:8px;animation:petStep .6s steps(1) infinite}
@@ -6478,3 +6478,16 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .vg2-arrow.next{right:6px}.vg2-arrow.prev{left:6px;opacity:0;pointer-events:none}
 .vip2-gala.two .vg2-arrow.next{opacity:0;pointer-events:none}.vip2-gala.two .vg2-arrow.prev{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.vg2-track{transition:none}.vg2-pet{animation:none}}
+
+/* Banner «Telón de gala» (paquete Gala): cortina arriba a la derecha, flecos dorados abajo; la foto queda libre a la izquierda */
+.pf-banner[data-bs=telon]:not([style*="url("]),.vg2-ban{background:linear-gradient(120deg,#9a7be0,rgba(106,69,181,.65) 60%,#d9b66b),#6a45b5}
+.pf-telon{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.pf-telon .tl-c{position:absolute;right:0;top:0;height:56%;width:auto;max-width:34%}
+.pf-telon .tl-fr{position:absolute;left:0;right:0;bottom:0;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='22' viewBox='0 0 11 22'%3E%3Cpath d='M0 1.2H11' stroke='%23d9b66b' stroke-width='2.4'/%3E%3Cpath d='M5.5 2V15' stroke='%23d9b66b' stroke-width='1.2'/%3E%3Ccircle cx='5.5' cy='17.5' r='2.1' fill='%23f4ecf6' stroke='%23d9b66b' stroke-width='1'/%3E%3C/svg%3E") repeat-x left bottom}
+.pf-telon .tl-s{position:absolute;width:10px;height:10px;background:#fff6da;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:tlTw 3.4s ease-in-out infinite}
+.pf-telon .tl-s.a{right:26%;top:18%}.pf-telon .tl-s.b{right:10%;top:62%;animation-delay:1.6s;width:7px;height:7px}
+.pf-telon .tl-sh{position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(255,246,218,.22) 50%,transparent 60%);transform:translateX(-120%);animation:tlSh 7s ease-in-out infinite}
+@keyframes tlTw{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
+@keyframes tlSh{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.vg2-ban{position:relative;overflow:hidden}.vg2-ban .tl-c{height:70%}.vg2-ban .pf-telon .tl-fr{height:18px;background-size:9px 18px}
+@media (prefers-reduced-motion:reduce){.pf-telon .tl-s,.pf-telon .tl-sh{animation:none}.pf-telon .tl-sh{display:none}.pf-telon .tl-s{opacity:.8}}
