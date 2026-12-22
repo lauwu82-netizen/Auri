@@ -6473,7 +6473,7 @@ function openFrames() {
   m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Insignias y adornos')}</h2><h3 class="fr-h">${t('Abajo')}</h3>${bot}${botEd}<h3 class="fr-h">${t('Arriba')}</h3>${top}</div>`;
   m.addEventListener('click', ev => {
     const b = ev.target.closest('[data-fr]'), c = ev.target.closest('[data-cos]');
-    if (b && !locked) { const us = getUsers(); us[me].frameSel = b.dataset.fr; G.set('users', us); sbPushFrame(); m.remove(); KEEP = true; render(); return; }
+    if (b && !locked) { const us = getUsers(); us[me].frameSel = b.dataset.fr; G.set('users', us); sbPushFrame(); m.remove(); KEEP = true; render(); if (b.dataset.fr) openFrames(); return; }   // al elegir uno de abajo se queda abierto para poder ajustarlo
     if (c && (owner || c.dataset.cos === '' || bowsOf(me).includes(String(c.dataset.cos).split(':')[1] || ''))) { const us = getUsers(); us[me].cosTop = c.dataset.cos; G.set('users', us); sbPushCos(); m.remove(); KEEP = true; render(); return; }
     const bt = ev.target.closest('[data-bot]');
     if (bt) {
