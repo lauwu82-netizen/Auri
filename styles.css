@@ -6459,3 +6459,5 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 
 .orn-bot.bq.galanube{left:-20%;bottom:-26%;width:140%}
 .fr.sm .orn-bot.bq.galanube{left:-24%;bottom:-30%;width:148%}
+
+.fr[data-shape=camafeo]{--clip:url(#sh-camafeo)}

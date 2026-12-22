@@ -3630,6 +3630,7 @@ window.I18N = { en: {
   "¡Paquete reclamado! Ya está en tus cosméticos.": "Pack claimed! It's now in your cosmetics.",
   "Por tu VIP. Son tuyos para siempre.": "From your VIP. They're yours forever.",
   "Tienes un paquete por reclamar": "You have a pack to claim",
+  "Camafeo de gala": "Gala cameo",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
