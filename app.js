@@ -8397,7 +8397,7 @@ function vipView() {
   const stat = own ? `${bdg('on', 'ACTIVO')}<span>${t('Tu cuenta Owner siempre tiene VIP para poder probarlo.')}</span>`
     : on ? `${bdg('on', 'ACTIVO')}<span>${t('VIP activo hasta {d}', { d: vipDate(S.user) })}</span>`
     : expired ? `${bdg('exp', 'EXPIRADO')}<span>${t('Tu VIP venció el {d}', { d: vipDate(S.user) })}</span>` : '';
-  const packRow = vsel.id === 'semana' ? row('star', 'Paquete exclusivo cada mes', t('No incluye el paquete del mes'), '')
+  const packRow = vsel.id === 'semana' ? row('star', 'Paquete exclusivo cada mes', '', `<span class="vip3-lock" role="img" aria-label="${esc(t('No incluye el paquete del mes'))}" title="${esc(t('No incluye el paquete del mes'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5" fill="currentColor" fill-opacity=".18"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>`).replace('vip3-li"','vip3-li off"')
     : row('star', 'Paquete exclusivo cada mes', vsel.id === 'mes' ? t('Incluye el paquete {n}', { n: VIP_PACK.nombre }) : t('Incluye el paquete de cada mes'), pkClaimed ? bdg('got', 'OBTENIDO') : bdg('inc', 'INCLUIDO'));
   const panel = `<section class="vip3-panel" aria-label="${esc(t('Elige tu plan'))}">
     ${stat ? `<div class="vip3-st">${stat}</div>` : ''}
@@ -8412,6 +8412,7 @@ function vipView() {
     </div>
   </section>`;
   return `<main class="page shop buy"><a class="back" href="${esc(back)}">‹ ${t('Volver')}</a>
+  <div class="vip4">
   <section class="vip3-hero" style="--vb:url('vip/banner-vip.webp')"><div class="vip3-tx"><h1>${t('Auri VIP')}</h1><p>${t('Pequeños privilegios para hacer tu experiencia aún más especial.')}</p></div></section>
   ${packDue().length ? `<div class="vip2-claim"><span>${t('Tienes un paquete por reclamar')}</span><button type="button" class="vip2-buy" data-act="pack-claim" data-id="${esc(packDue()[0].id)}">${t('Reclamar')}</button></div>` : ''}
   <section class="vip2-gala" style="--gl:${VIP_PACK.glow}" aria-label="${esc(t('Paquete de {m}', { m: t(VIP_PACK.mes).toLowerCase() }))}">
@@ -8430,6 +8431,7 @@ function vipView() {
     <button type="button" class="vg2-arrow prev" data-act="vg-go" aria-label="${esc(t('Volver al paquete'))}">&#8249;</button>
   </section>
   ${panel}
+  </div>
   <p class="helper buy-note">${t('El ahorro se calcula frente a pagar por semana.')} ${t('El VIP no se renueva solo: pagas un periodo y, cuando termina, decides si compras otro. Si compras antes de que venza, los días se suman. Los estilos del nombre se pausan al vencer (se guarda el que tenías puesto) y vuelven si renuevas.')}</p>
   <label class="check-line buy-ok"><input type="checkbox" data-act="buy-ok" ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>. ${t('Pido que mi compra se entregue de inmediato y entiendo que, cuando la ley lo permita, pierdo el derecho a desistir una vez entregada, salvo el reembolso de 48 horas si no he usado nada de lo comprado.')}</span></label>
   <p class="helper buy-note"><button type="button" class="link-btn" data-act="refund-ask">${t('¿Necesitas un reembolso?')}</button></p></main>`;
