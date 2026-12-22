@@ -7860,6 +7860,7 @@ document.addEventListener('click', e => {
     'badge-all': () => badgeModal(badgesOf(id)),
     'pass-all': () => { const st = MS[MS.track]; if (!st) return; el.disabled = true; passClaimMany(rwReady(st)); },
     'pass-pick': () => vnPick(),
+    'vg-go': () => el.closest('.vip2-gala').classList.toggle('two'),
     'pack-claim': async () => { el.disabled = true; await packClaim(el.dataset.id); el.disabled = false; },
     'rw-voucher': async () => { el.disabled = true; const r = await sbApi('/rest/v1/rpc/voucher_redeem', { method: 'POST', body: { p_id: el.dataset.id } }); toast(r.ok ? t('¡Pase activado por 1 mes!') : rpcMsg(r)); await walletLoad(); KEEP = true; render(); },
     'rw-claim': async () => { el.disabled = true; const r = await sbApi('/rest/v1/rpc/reward_claim', { method: 'POST', body: { p_id: el.dataset.id } });
@@ -8381,6 +8382,7 @@ function vipBanner() {
   return `<a class="vipb" href="#/shop/vip"><span class="vipb-ic">${VIP_CROWN(22)}</span><span class="vipb-tx"><b>${on ? t('Tu VIP está activo') : t('Hazte VIP')}</b><small>${on ? t('Activo hasta {d}', { d: vipDate(S.user) }) : t('Gemas cada día, color de nombre y más. Desde ${n}', { n: VIP_PLANS[0].usd })}</small></span><span class="vipb-go">${on ? t('Ver') : t('Ver VIP')}</span></a>`;
 }
 function vipView() {
+  const vu = getUsers()[S.user] || {};
   if (PKL === null && rwOn() && passOn()) { PKL = []; packLoad(); }
   const back = SHOP_BACK ? '#' + SHOP_BACK : '#/shop/tienda', own = isOwner(), on = vipOn(S.user);
   const best = Math.max(...VIP_PLANS.map(vipSave));
@@ -8395,9 +8397,19 @@ function vipView() {
     <div class="vip2-chips"><span>${t('Desde ${n}', { n: VIP_PLANS[0].usd })}</span><span>${t('Ahorra hasta {n}%', { n: best })}</span></div></section>
   ${packDue().length ? `<div class="vip2-claim"><span>${t('Tienes un paquete por reclamar')}</span><button type="button" class="vip2-buy" data-act="pack-claim" data-id="${esc(packDue()[0].id)}">${t('Reclamar')}</button></div>` : ''}
   <section class="vip2-gala" style="--gl:${VIP_PACK.glow}" aria-label="${esc(t('Paquete de {m}', { m: t(VIP_PACK.mes).toLowerCase() }))}">
-    <div class="vg-glow" aria-hidden="true"></div>
-    <img class="vg-a" src="${VIP_PACK.img[0]}" alt="" decoding="async"><img class="vg-b" src="${VIP_PACK.img[1]}" alt="" decoding="async"><img class="vg-c" src="${VIP_PACK.img[2]}" alt="" decoding="async">
-    <div class="vg-tx"><small>${t(VIP_PACK.mes)}</small><b>${t(VIP_PACK.nombre)}</b><span>${t('Tres cosméticos exclusivos, tuyos para siempre. Llegan con el VIP mensual o anual.')}</span></div>
+    <div class="vg2-track">
+      <div class="vg2-s vg2-s1">
+        <div class="vg-glow" aria-hidden="true"></div>
+        <img class="vg-a" src="${VIP_PACK.img[0]}" alt="" decoding="async"><img class="vg-b" src="${VIP_PACK.img[1]}" alt="" decoding="async"><img class="vg-c" src="${VIP_PACK.img[2]}" alt="" decoding="async">
+        <div class="vg-tx"><small>${t(VIP_PACK.mes)}</small><b>${t(VIP_PACK.nombre)}</b><span>${t('Tres cosméticos exclusivos, tuyos para siempre. Llegan con el VIP mensual o anual.')}</span></div>
+      </div>
+      <div class="vg2-s vg2-s2">
+        <div class="vg2-prof"><div class="vg2-ban" aria-hidden="true"></div><span class="fr xl vg2-av" data-shape="camafeo" style="--a:104px">${avatarHTML(vu.avatar, vu.name, 'xl')}</span><b class="vg2-nm" data-vc="${vcOf(S.user) || 'morado'}">${esc(vu.name || t('Tu nombre'))}</b><i class="pet-prev vg2-pet" style="--pet:url('pets/auri.png')" aria-hidden="true"></i></div>
+        <div class="vg-tx"><small>${t('También incluye')}</small><span>${t('Mascota Auri 8-bit')} · ${t('Camafeo de gala')} · ${t('Banner exclusivo, próximamente')}</span></div>
+      </div>
+    </div>
+    <button type="button" class="vg2-arrow next" data-act="vg-go" aria-label="${esc(t('Ver más del paquete'))}">&#8250;</button>
+    <button type="button" class="vg2-arrow prev" data-act="vg-go" aria-label="${esc(t('Volver al paquete'))}">&#8249;</button>
   </section>
   <section class="vip2-list">
     ${li('gem', '2 gemas cian al día', 'Recompensa premium, junto a la gratis.', '+ regalo al comprar')}

@@ -6461,3 +6461,20 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .fr.sm .orn-bot.bq.galanube{left:-24%;bottom:-30%;width:148%}
 
 .fr[data-shape=camafeo]{--clip:url(#sh-camafeo)}
+
+/* Paquete del mes en dos tarjetas: la flecha desliza a mascota, forma de foto y nombre brillando */
+.vip2-gala{display:block;padding:0}
+.vg2-track{display:flex;width:200%;transition:transform .4s cubic-bezier(.4,0,.2,1)}
+.vip2-gala.two .vg2-track{transform:translateX(-50%)}
+.vg2-s{width:50%;box-sizing:border-box;padding:18px 14px 16px}
+.vg2-s1{position:relative;display:grid;grid-template-columns:57% 43%;grid-template-rows:auto auto auto;align-items:center;gap:6px 0}
+.vg2-s2{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:18px 44px 16px}
+.vg2-prof{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 0 12px;border-radius:18px;background:rgba(255,255,255,.08);overflow:visible}
+.vg2-ban{align-self:stretch;height:56px;border-radius:18px 18px 40% 40%/18px 18px 24px 24px;background:linear-gradient(120deg,rgba(var(--gl),.65),#7a56c4 60%,#d9b66b)}
+.vg2-av{position:relative;z-index:1;margin-top:-36px}
+.vg2-nm{font-size:18px;color:#fff}
+.vg2-pet{position:absolute;right:14px;bottom:8px;animation:petStep .6s steps(1) infinite}
+.vg2-arrow{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;cursor:pointer;transition:opacity .25s}
+.vg2-arrow.next{right:6px}.vg2-arrow.prev{left:6px;opacity:0;pointer-events:none}
+.vip2-gala.two .vg2-arrow.next{opacity:0;pointer-events:none}.vip2-gala.two .vg2-arrow.prev{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.vg2-track{transition:none}.vg2-pet{animation:none}}
