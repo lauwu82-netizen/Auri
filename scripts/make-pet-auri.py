@@ -13,13 +13,13 @@ BODY = [
  ".OPPPPPPPPPPPPO.",
  ".OPPPPPPPPPPPPO.",
  ".OPBBBBBBBBBBPO.",
- ".OPBBEBBBBEBBPO.",
- ".OPBBEBBBBEBBPO.",
- ".OPBBBBNNBBBBPO.",
- ".OPPBBMBBMBBPPO.",
+ ".OPBWEBBBBWEBPO.",
+ ".OPBEEBBBBEEBPO.",
+ ".OPIBBMNNMBBIPO.",
+ ".OPPBBBMMBBBPPO.",
  "..OOPPPPPPPPOO..",
 ]
-TAIL = [(0, 11), (0, 12), (0, 13), (1, 14)]
+TAIL = []
 SLEEP = [
  "................",
  "................",
