@@ -54,8 +54,9 @@ const emptyChar = () => ({ name: '', surname: '', nickname: '', hair: '', eyes: 
 const saveChars = () => LS.set(uk('chars'), { list: S.chars.filter(c => !c.def), active: S.activeId, def: S.def });
 const MAX_CHARS = 10, FREE_CHARS = 3;                  // cuántos personajes propios guarda cada persona: 3 gratis, hasta 10 con VIP
 /* Tarjeta predeterminada: no cuenta en el límite ni se borra; solo se le cambia nombre y género (chico, chica, no binario). Los sprites van en sprites/def/<género>/<emoción>.webp */
-const DEF_ID = -1, DEF_GEN = { chico: 'Chico', chica: 'Chica', nb: 'No binario' }, DEF_EMOS = ['neutral'];     // DEF_EMOS: emociones con archivo; se amplía al recibir los sprites
-const defSpr = g => { const o = {}; DEF_EMOS.forEach(k => { o[k] = new URL(`sprites/def/${DEF_GEN[g] ? g : 'chico'}/${k}.webp`, document.baseURI).href; }); return o; };
+const DEF_ID = -1, DEF_GEN = { chico: 'Chico', chica: 'Chica', nb: 'No binario' }, DEF_EMOS = ['neutral', 'feliz', 'triste', 'sonrojado', 'asustado', 'enojado'];     // DEF_EMOS: emociones con archivo (por ahora solo existen las del chico; chica y no binario llegan después)
+const DEF_READY = ['chico'];                              // géneros con sprites ya subidos; los demás usan los del chico hasta tenerlos
+const defSpr = g => { const o = {}; DEF_EMOS.forEach(k => { o[k] = new URL(`sprites/def/${DEF_READY.includes(g) ? g : 'chico'}/${k}.webp`, document.baseURI).href; }); return o; };
 const defCard = () => ({ id: DEF_ID, def: true, ...emptyChar(), name: (S.def && S.def.name) || 'Alex', gender: (S.def && S.def.gender) || 'chico', sprites: defSpr(S.def && S.def.gender), sprRights: true });
 const charLimit = () => vipOn(S.user) ? MAX_CHARS : FREE_CHARS;
 const ownChars = () => S.chars.filter(c => !c.def);
