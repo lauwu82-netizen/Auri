@@ -183,7 +183,15 @@ function allStories() {                       // incluye historias de todas las 
 /** Lo que ve el público: capítulos aprobados (o la última versión aprobada de uno que se está editando) */
 const pubChapter = c => c.status === 'approved' ? c : c.live ? { ...c, status: 'approved', title: c.live.title, text: c.live.text, music: c.live.music, cover: c.live.cover } : null;
 /** Solo es público el tramo de capítulos aprobados en orden consecutivo (1, 2, 3…) desde el primero */
-const publicPrefix = chs => { const out = []; for (let idx = 0; idx < chs.length; idx++) { const p = pubChapter(chs[idx]); if (!p) break; out.push({ ...p, idx }); } return out; };
+/* Capítulos programados: c.at = fecha de estreno (ISO); c.noVip = la autoría no deja que los VIP lo adelanten; c.rem = viene de otra cuenta.
+   El servidor ya esconde lo que no te toca; esto es la segunda barrera (copias guardadas en el teléfono). */
+const EARLY_MS = 24 * 3600 * 1000;
+const chAtMs = c => (c && c.at ? Date.parse(c.at) || 0 : 0);
+const chEarly = c => chAtMs(c) > Date.now();                                           // todavía no se estrena para todo el mundo
+const chSeen = c => { const a = chAtMs(c); if (!a || a <= Date.now() || !c.rem) return true; if (isStaff()) return true; return !c.noVip && vipOn(S.user) && Date.now() >= a - EARLY_MS; };
+const fmtAt = a => new Date(a).toLocaleString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const schTag = c => c && c.at && chEarly(c) ? `<small class="ch-sch">${t('Programado')} · ${esc(fmtAt(c.at))}</small>` : '';
+const publicPrefix = chs => { const out = []; for (let idx = 0; idx < chs.length; idx++) { const p = pubChapter(chs[idx]); if (!p || !chSeen(p)) break; out.push({ ...p, idx }); } return out; };
 const takedown = () => G.get('takedown', []);                     // obras retiradas de Descubrir por moderación
 const pubAll = () => allStories().filter(s => !s.private).map(s => ({ ...s, chapters: publicPrefix(s.chapters) })).filter(s => s.chapters.length);      // las historias privadas no salen en ninguna lista pública
 const publishedStories = () => pubAll().filter(s => !takedown().includes(s.id));
@@ -879,8 +887,8 @@ const remoteKey = uid => 'u-' + uid + '@cloud.auri';
 const hsh = s => { s = String(s); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h + ':' + s.length; };
 const PHASES = ['ongoing', 'paused', 'finished'], CH_ST = ['draft', 'pending', 'rejected', 'approved'];
 const infoSig = l => hsh(JSON.stringify([l.title || '', l.synopsis || '', l.genre || '', l.fandom || '', l.tags || [], l.cover || '', !!l.mature, l.cf || '', ...(l.cfo != null ? ['cfo', l.cfo] : []), l.phase || 'ongoing', l.prev || '', l.useReaderCharacter !== false, !!l.private, ...(l.mode === 'chat' ? ['chat'] : []), ...(l.commentsOff ? ['cmoff'] : []), ...(l.paraOff ? ['paoff'] : [])]));
-const contSig = c => hsh([c.title || '', c.text || '', c.cover || '', c.music || ''].join('\u0001'));
-const sameCont = (c, r) => (c.title || '') === (r.title || '') && (c.text || '') === (r.text || '') && (c.cover || '') === (r.cover || '') && (c.music || '') === (r.music || '');
+const contSig = c => hsh([c.title || '', c.text || '', c.cover || '', c.music || ''].join('\u0001') + (c.at || c.noVip ? '\u0002' + (c.at || '') + (c.noVip ? 'n' : '') : ''));
+const sameCont = (c, r) => (c.title || '') === (r.title || '') && (c.text || '') === (r.text || '') && (c.cover || '') === (r.cover || '') && (c.music || '') === (r.music || '') && (Date.parse(c.at) || 0) === (Date.parse(r.release_at) || 0) && !!c.noVip === (r.vip_early === false);
 const infoFromRow = r => ({ title: r.title, synopsis: r.synopsis || '', genre: r.genre || '', fandom: r.fandom || '', tags: r.tags || [], warns: Array.isArray(r.warnings) ? r.warnings : [], cover: r.cover || '', mature: !!r.mature, cf: COVER_FRAMES[r.cover_frame] ? r.cover_frame : '', cfo: r.cover_frame_out == null ? undefined : r.cover_frame_out, phase: r.phase || 'ongoing', prev: r.prev ? sBack(r.prev) : '', useReaderCharacter: r.use_reader_character !== false, private: !!r.private, commentsOff: !!r.comments_off, paraOff: !!r.para_off, mode: r.mode === 'chat' ? 'chat' : 'trad', vn: !!r.vn, views: r.views | 0 });
 const day = v => String(v || '').slice(0, 10);
 let SB_BUSY = false, SB_ST, SB_QUIET = false, SB_Q = { all: false, st: false, soc: new Set() };
@@ -942,7 +950,7 @@ async function sbSyncOwn() {
   const local = LS.get(K.replace('cloudsync', 'stories'), []).map(norm); let changed = false;
   const putS = [], patchS = [], putC = [], patchC = [], delC = [], delS = [], newS = new Set(), newC = new Set(), nSigS = {}, nSigC = {};
   const liveOf = u => { const p = pub.get(u); return p ? { title: p.title, text: p.text, music: p.music || '', cover: p.cover || '' } : undefined; };
-  const fromCloudCh = r => { const c = { id: cBack(r.id), title: r.title, text: r.text, status: r.status, ...(r.cover ? { cover: r.cover } : {}), ...(r.music ? { music: r.music } : {}), ...(r.kind ? { kind: r.kind } : {}) }; if (r.status === 'rejected' && r.reason) c.reason = r.reason; if (r.status !== 'approved') { const lv = liveOf(r.id); if (lv) c.live = lv; } return c; };
+  const fromCloudCh = r => { const c = { id: cBack(r.id), title: r.title, text: r.text, status: r.status, ...(r.cover ? { cover: r.cover } : {}), ...(r.music ? { music: r.music } : {}), ...(r.kind ? { kind: r.kind } : {}), ...(r.release_at ? { at: r.release_at } : {}), ...(r.vip_early === false ? { noVip: true } : {}) }; if (r.status === 'rejected' && r.reason) c.reason = r.reason; if (r.status !== 'approved') { const lv = liveOf(r.id); if (lv) c.live = lv; } return c; };
   const out = [], aiPend = LS.get(uk('aipend'), {}), annList = [];                  // capítulos que la IA aprobó mientras tanto: se avisa a quien sigue el libro
   for (const l0 of local) {
     const l = { ...l0, chapters: l0.chapters.map(c => ({ ...c })) }, su = sUuid(l.id), pre0 = publicPrefix(l0.chapters).length;
@@ -959,7 +967,7 @@ async function sbSyncOwn() {
     const mine = new Set();
     l.chapters.forEach((c, i) => {
       const cu = cUuid(l.id, c.id); if (!cu) return; mine.add(cu);
-      const C = cc.get(cu), rowC = () => ({ id: cu, story_id: su, position: i, title: c.title || '', text: c.text || '', cover: c.cover || '', music: c.music || '', status: CH_ST.includes(c.status) ? c.status : 'draft', reason: c.reason || '', ...(chKind(c) ? { kind: chKind(c) } : {}) });
+      const C = cc.get(cu), rowC = () => ({ id: cu, story_id: su, position: i, title: c.title || '', text: c.text || '', cover: c.cover || '', music: c.music || '', status: CH_ST.includes(c.status) ? c.status : 'draft', reason: c.reason || '', ...(chKind(c) ? { kind: chKind(c) } : {}), ...(c.at || c.noVip || (C && (C.release_at || C.vip_early === false)) ? { release_at: c.at || null, vip_early: !c.noVip } : {}) });
       if (!C) { putC.push(rowC()); newC.add(cu); return; }
       const edited = sigC[cu] !== undefined ? sigC[cu] !== contSig(c) : !sameCont(c, C);
       if (edited && !sameCont(c, C)) { patchC.push({ ...rowC(), _pos: C.position }); }
@@ -1098,7 +1106,7 @@ async function sbPullPublic() {                           // trae las obras de o
     const list = [];
     for (const r of stories.filter(x => x.owner === o)) {
       const pubs = (pubBy.get(r.id) || []), wk = (wkBy.get(r.id) || []), cmap = new Map();
-      pubs.forEach(p => cmap.set(p.chapter_id, { pos: p.position, c: { id: cBack(p.chapter_id), title: p.title, text: p.text, status: 'approved', ...(p.cover ? { cover: p.cover } : {}), ...(p.music ? { music: p.music } : {}), ...(p.kind ? { kind: p.kind } : {}) } }));
+      pubs.forEach(p => cmap.set(p.chapter_id, { pos: p.position, c: { id: cBack(p.chapter_id), title: p.title, text: p.text, status: 'approved', ...(p.cover ? { cover: p.cover } : {}), ...(p.music ? { music: p.music } : {}), ...(p.kind ? { kind: p.kind } : {}), rem: true, ...(p.public_at ? { at: p.public_at } : {}), ...(p.vip_early === false ? { noVip: true } : {}) } }));
       wk.forEach(w => { const p = pubs.find(x => x.chapter_id === w.id); cmap.set(w.id, { pos: w.position, c: { id: cBack(w.id), title: w.title, text: w.text, status: w.status, ...(w.status === 'rejected' && w.reason ? { reason: w.reason } : {}), ...(w.cover ? { cover: w.cover } : {}), ...(w.music ? { music: w.music } : {}), ...(w.kind ? { kind: w.kind } : {}), ...(w.status === 'pending' && aiBy.get(w.id) ? { ai: aiBy.get(w.id) } : {}),
         ...(p ? { live: { title: p.title, text: p.text, music: p.music || '', cover: p.cover || '' } } : {}) } }); });
       const chs = [...cmap.values()].sort((a, b) => a.pos - b.pos).map(x => x.c); if (!chs.length) continue;
@@ -3029,7 +3037,8 @@ function collect() {                                   // lee solo los campos de
   const t = $('#w-ch-text');
   if (t) {                                             // pantalla de un capítulo: se busca por id, nunca por posición
     const ch = W.chapters.find(c => c.id === +t.dataset.cid);
-    if (ch) { ch.title = ($('#w-ch-title') || { value: ch.title }).value; ch.text = chFromView(t.value); ch.music = ($('#w-ch-music') || { value: '' }).value.trim(); }
+    if (ch) { ch.title = ($('#w-ch-title') || { value: ch.title }).value; ch.text = chFromView(t.value); ch.music = ($('#w-ch-music') || { value: '' }).value.trim();
+      const atEl = $('#w-ch-at'); if (atEl) { const d = atEl.value ? new Date(atEl.value) : null; if (d && !isNaN(d)) ch.at = d.toISOString(); else delete ch.at; if (($('#w-ch-novip') || {}).checked && ch.at) ch.noVip = true; else delete ch.noVip; } }
   }
 }
 const cfPicker = () => { const own = Object.keys(COVER_FRAMES).filter(k => hasItem(S.user, 'cf:' + k)); return own.length ? `<span class="helper nb-help">${t('Marco de portada')}</span><div class="nb-cf-row"><button type="button" class="pill ${W.cf ? '' : 'on'}" data-act="cf-pick" data-id="">${t('Ninguno')}</button>${own.map(k => `<button type="button" class="pill ${W.cf === k ? 'on' : ''}" data-act="cf-pick" data-id="${k}">${t(COVER_FRAMES[k][0])}</button>`).join('')}</div>${W.cf ? `<label class="nb-cfo"><span>${t('Cuánto sobresale')}</span><input type="range" id="nb-cfo" min="0" max="8" step="1" value="${cfoOf(W)}"></label>` : ''}` : ''; };
@@ -4286,7 +4295,7 @@ function chaptersView() {
   return `<main class="page story-layout" data-chapter-index="${esc(chapterIndexSkin())}"><div class="section-head" style="margin-top:0"><div><span class="eyebrow">☰ ${t('Capítulos')}</span><h2 style="margin-top:8px">${esc(W.title)}</h2><p>${t('Cada capítulo se escribe en su propia pantalla.')}</p></div><button class="button secondary sm" data-act="info-go">✎ ${t('Datos de la historia')}</button></div>
   ${statusNote(W) ? `<p class="notice" style="margin-bottom:14px">${esc(statusNote(W))}</p>` : ''}
   ${!W.chapters.some(c => chKind(c) === 'prologue') ? `<button type="button" class="button ghost ch-extra" data-act="ch-pro">＋ ${t('Añadir prólogo (opcional)')}</button>` : ''}
-  <div class="ch-list ch-list-big">${W.chapters.map((c, i) => `<div class="ch-item"><button type="button" class="ch-open ${chKind(c) ? 'ch-special' : ''}" data-act="ch-go" data-cid="${c.id}" aria-label="${esc(t('Abrir capítulo {n}: {title}', { n: chKind(c) ? chLabel(W.chapters, i) : chNumOf(W.chapters, i), title: c.title || t('Sin título') }))}">${cardsSkin() ? `${chapterIndexNumberHTML(chNumOf(W.chapters, i), chKind(c))}<b class="ic-title">${esc(c.title || t('Sin título'))}</b><span class="ic-state">${esc(t(CH_STATUS[c.status || 'draft'] || CH_STATUS.draft))}</span>${chapterIndexArrowHTML()}` : `<b>${chLabel(W.chapters, i)}</b><span class="ic-title">${esc(c.title || t('Sin título'))}</span><i class="ic-state">${CH_MARK[c.status] || ''}</i>`}</button><button type="button" class="icon-btn ch-trash" data-act="ch-trash" data-cid="${c.id}" aria-label="${esc(t('Eliminar {x}', { x: c.title || t('capítulo {n}', { n: i + 1 }) }))}">${TRASH}</button></div>`).join('')}</div>
+  <div class="ch-list ch-list-big">${W.chapters.map((c, i) => `<div class="ch-item"><button type="button" class="ch-open ${chKind(c) ? 'ch-special' : ''}" data-act="ch-go" data-cid="${c.id}" aria-label="${esc(t('Abrir capítulo {n}: {title}', { n: chKind(c) ? chLabel(W.chapters, i) : chNumOf(W.chapters, i), title: c.title || t('Sin título') }))}">${cardsSkin() ? `${chapterIndexNumberHTML(chNumOf(W.chapters, i), chKind(c))}<b class="ic-title">${esc(c.title || t('Sin título'))}</b><span class="ic-state">${esc(t(CH_STATUS[c.status || 'draft'] || CH_STATUS.draft))}</span>${chapterIndexArrowHTML()}` : `<b>${chLabel(W.chapters, i)}</b><span class="ic-title">${esc(c.title || t('Sin título'))}</span><i class="ic-state">${CH_MARK[c.status] || ''}</i>`}${schTag(c)}</button><button type="button" class="icon-btn ch-trash" data-act="ch-trash" data-cid="${c.id}" aria-label="${esc(t('Eliminar {x}', { x: c.title || t('capítulo {n}', { n: i + 1 }) }))}">${TRASH}</button></div>`).join('')}</div>
   ${boostActive(W.id) ? `<p class="notice bst-on" style="margin-top:12px">${t('Impulso activo')} · ${esc(boostLeft(boostActive(W.id)))}</p>` : ''}
   ${!W.chapters.some(c => chKind(c) === 'epilogue') ? `<button type="button" class="button ghost ch-extra" data-act="ch-epi">＋ ${t('Añadir epílogo (opcional)')}</button>` : ''}
   ${vnEntry()}
@@ -4572,6 +4581,8 @@ const chCoverBox = ch => `<div class="chc-box">${safeImg(ch.cover)
   ? `<div class="chc-prev"><img src="${esc(ch.cover)}" alt="${esc(t('Portada del capítulo'))}"><button type="button" class="button secondary sm chc-adj" data-act="chc-adjust">${t('Ajustar')}</button><label class="button secondary sm chc-change">${t('Cambiar')}<input id="chc-file" type="file" accept="image/*" hidden></label><button type="button" class="icon-btn chc-x" data-act="chc-clear" aria-label="${esc(t('Quitar portada del capítulo'))}">✕</button></div>`
   : `<label class="chc-add">🖼 ${t('Portada del capítulo (opcional)')}<input id="chc-file" type="file" accept="image/*" hidden></label>`}</div>`;
 /* Pantalla individual para escribir UN capítulo: a pantalla completa, sin la barra de la app */
+const wmUrl = () => { const u = '@' + String((getUsers()[S.user] || {}).username || userName() || '').replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ ]/g, ''), svg = `<svg xmlns='http://www.w3.org/2000/svg' width='300' height='190'><text x='150' y='98' text-anchor='middle' transform='rotate(-24 150 95)' font-family='sans-serif' font-size='15' font-weight='700' fill='#808080' fill-opacity='.24'>${u}</text></svg>`; return `url(data:image/svg+xml,${encodeURIComponent(svg).replace(/['()]/g, c => '%' + c.charCodeAt(0).toString(16))})`; };
+const atLocal = iso => { const x = new Date(iso); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
 function chapterView(cid) {
   const i = W.chapters.findIndex(c => c.id === cid);
   if (i < 0) return `<main class="page">${empty(t('Capítulo no encontrado'), t('Puede que se haya eliminado.'), '<button class="button" data-act="ch-list">' + t('Ver capítulos') + '</button>')}</main>`;
@@ -4586,7 +4597,8 @@ function chapterView(cid) {
   <div class="wf-paper"><input id="w-ch-title" class="wf-title" data-cid="${ch.id}" value="${esc(ch.title)}" placeholder="${esc(t('Título del capítulo'))}">
   <textarea id="w-ch-text" class="wf-text" autocomplete="off" autocapitalize="sentences" data-cid="${ch.id}" placeholder="${esc(W.mode === 'chat' ? t('Toca 💬 Chat para añadir una conversación.') : t('Érase una vez…'))}">${esc(chToView(ch.text))}</textarea>${editorPaperDecor(ebgKey())}</div>${chatCards(ch)}
   <div class="fmt-bar" role="toolbar" aria-label="${esc(t('Formato del texto'))}"><button type="button" class="fmt-b" data-act="fmt" data-id="plain" aria-label="${esc(t('Texto normal'))}"><span>A</span></button><button type="button" class="fmt-b" data-act="fmt" data-id="bold" aria-pressed="false" aria-label="${esc(t('Negrita'))}"><span style="font-weight:800">A</span></button><button type="button" class="fmt-b" data-act="fmt" data-id="italic" aria-pressed="false" aria-label="${esc(t('Cursiva'))}"><span style="font-style:italic">A</span></button><span class="fmt-sep" aria-hidden="true"></span><button type="button" class="fmt-b fmt-al" data-act="scene-sep" aria-label="${esc(t('Separador de escena'))}" title="${esc(t('Separador de escena'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h6M15 12h6"/><path d="M12 8.5l3.5 3.5-3.5 3.5-3.5-3.5z"/></svg></button><button type="button" class="fmt-b fmt-chat" data-act="chat-add" aria-label="${esc(t('Añadir un chat'))}" title="${esc(t('Añadir un chat'))}">💬 <span>${t('Chat')}</span></button><label class="fmt-b fmt-chat fmt-img" role="button" tabindex="0" aria-label="${esc(t('Añadir una imagen entre párrafos'))}" title="${esc(t('Añadir una imagen entre párrafos'))}">🖼 <span>${t('Imagen')}</span><input id="ch-img-file" type="file" accept="image/*" hidden></label>${vnOn() && VN_AI.cg && W.mode !== 'chat' ? `<button type="button" class="fmt-b fmt-chat" data-act="cg-add" aria-label="${esc(t('Añadir un CG (ilustración especial)'))}" title="${esc(t('Añadir un CG (ilustración especial)'))}">🎬 <span>CG</span></button>` : ''}<span class="fmt-sep" aria-hidden="true"></span>${[['left', 'Alinear a la izquierda', '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'], ['c', 'Centrar', '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>'], ['r', 'Alinear a la derecha', '<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'], ['j', 'Justificar', '<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>']].map(a => `<button type="button" class="fmt-b fmt-al" data-act="align" data-id="${a[0]}" aria-pressed="${a[0] === 'left'}" aria-label="${esc(t(a[1]))}" title="${esc(t(a[1]))}"><svg viewBox="0 0 24 24" aria-hidden="true">${a[2]}</svg></button>`).join('')}<span class="helper fmt-hint">${t('Selecciona texto o escribe para aplicar el formato')}</span></div>
-  <footer class="wf-bottom"><details class="wf-music" ${ch.music ? 'open' : ''}><summary class="helper" style="cursor:pointer">🎵 ${t('Canción del capítulo (opcional)')}</summary><input id="w-ch-music" class="field" style="margin-top:8px" value="${esc(ch.music || '')}" placeholder="${esc(t('Enlace de YouTube, Spotify o un .mp3'))}"><span class="helper">${t('Quien lee decide si la reproduce. Se revisa junto con el capítulo.')} ${t('Cada capítulo tiene su propio enlace: la música se detiene al pasar al siguiente capítulo.')}</span></details>
+  <footer class="wf-bottom">  <details class="wf-music wf-sched" ${ch.at ? 'open' : ''}><summary class="helper" style="cursor:pointer">${t('Programar publicación (opcional)')}</summary><input id="w-ch-at" type="datetime-local" class="field" style="margin-top:8px" value="${ch.at ? esc(atLocal(ch.at)) : ''}" min="${esc(atLocal(new Date().toISOString()))}"><label class="check-line" style="margin-top:8px"><input type="checkbox" id="w-ch-novip" ${ch.noVip ? 'checked' : ''}><span>${t('Los VIP no pueden leerlo antes')}</span></label><span class="helper">${t('Se estrena en la fecha elegida, cuando ya esté aprobado. Los VIP pueden leerlo 24 horas antes, salvo que marques esta casilla.')}</span>${ch.at ? `<button type="button" class="button ghost sm" style="margin-top:8px" data-act="ch-at-clear">${t('Quitar fecha')}</button>` : ''}</details>
+  <details class="wf-music" ${ch.music ? 'open' : ''}><summary class="helper" style="cursor:pointer">🎵 ${t('Canción del capítulo (opcional)')}</summary><input id="w-ch-music" class="field" style="margin-top:8px" value="${esc(ch.music || '')}" placeholder="${esc(t('Enlace de YouTube, Spotify o un .mp3'))}"><span class="helper">${t('Quien lee decide si la reproduce. Se revisa junto con el capítulo.')} ${t('Cada capítulo tiene su propio enlace: la música se detiene al pasar al siguiente capítulo.')}</span></details>
   <div class="wf-actions"><span class="wf-cnt"><span class="helper" id="w-count">${wc(ch.text)}</span><button type="button" class="copy-ch" data-act="copy-ch" aria-label="${esc(t('Copiar este capítulo'))}" title="${esc(t('Copiar este capítulo'))}"><span class="copy-ic" aria-hidden="true"></span></button></span><span class="wf-btns">${before ? `<button type="button" class="button ghost sm" data-act="ch-go" data-cid="${before.id}">‹ ${chLabel(W.chapters, i - 1)}</button>` : ''}<button class="button secondary sm" data-act="save-draft">💾 ${t('Guardar borrador')}</button>${after ? `<button type="button" class="button sm" data-act="ch-go" data-cid="${after.id}">${chLabel(W.chapters, i + 1)} ›</button>` : chKind(ch) === 'epilogue' ? '' : `<button type="button" class="button sm" data-act="ch-add">＋ ${t('Cap. {n}', { n: W.chapters.filter(c => !chKind(c)).length + 1 })}</button>`}</span></div></footer></div>`;
 }
 /** Lee las historias tal como están guardadas AHORA (moderación puede haber cambiado estados mientras tenías la pantalla abierta) */
@@ -4959,7 +4971,7 @@ function storyDetail(s, mine) {
   ${warnsOf(s).length ? `<div class="warn-box"><b>${t('Avisos de contenido')}</b><div class="warn-list">${warnsOf(s).map(k => `<span class="warn-pill ${avoidWarns().includes(k) ? 'hit' : ''}">${esc(t(WARNS[k]))}</span>`).join('')}</div></div>` : ''}
   ${staffBar(s, mine)}
   ${mine && statusNote(ownOf(s)) ? `<p class="notice">${esc(statusNote(ownOf(s)))}</p>` : ''}
-  <details class="ch-index"><summary>${t('Capítulos ({n})', { n: s.chapters.length })}</summary>${s.chapters.map(c => `<a data-replace ${s.useReaderCharacter ? `data-readas="${esc(s.id)}"` : ''} href="#/story/${esc(s.id)}/${c.idx + 1}"><b>${read.includes(c.idx) ? '✓' : chKind(c) ? (chKind(c) === 'prologue' ? 'P' : 'E') : chNumOf(s.chapters, c.idx)}</b><span>${esc(c.title || chDefTitle(s.chapters, c.idx))}${mine && c.status !== 'approved' ? ` (${t(CH_STATUS[c.status]).toLowerCase()})` : ''}</span></a>`).join('')}</details>
+  <details class="ch-index"><summary>${t('Capítulos ({n})', { n: s.chapters.length })}</summary>${s.chapters.map(c => `<a data-replace ${s.useReaderCharacter ? `data-readas="${esc(s.id)}"` : ''} href="#/story/${esc(s.id)}/${c.idx + 1}"><b>${read.includes(c.idx) ? '✓' : chKind(c) ? (chKind(c) === 'prologue' ? 'P' : 'E') : chNumOf(s.chapters, c.idx)}</b><span>${esc(c.title || chDefTitle(s.chapters, c.idx))}${c.rem && chEarly(c) ? ` (${t('Adelanto VIP').toLowerCase()})` : ''}${mine && c.status !== 'approved' ? ` (${t(CH_STATUS[c.status]).toLowerCase()})` : ''}</span></a>`).join('')}</details>
   ${!mine ? `<div class="row-btns bk-report"><button class="button ghost" data-act="report-story" data-id="${esc(s.id)}">${t('Reportar')}</button>${imgrOk(s.cover) ? `<button class="button ghost" data-act="report-img" data-id="${esc(s.id)}">${t('Reportar portada')}</button>` : ''}</div>` : ''}${imgrPanel(s)}
   ${suggestHTML(s)}
   </section></main>`;
@@ -5029,10 +5041,10 @@ function chapterRead(s, N) {
   let pos = s.chapters.findIndex(c => c.idx === N); if (pos < 0) pos = 0;
   const ch = s.chapters[pos], before = s.chapters[pos - 1], after = s.chapters[pos + 1];
   if (!ch) return `<main class="page">${empty(t('Aún no hay capítulos'), t('Esta historia todavía no tiene capítulos publicados.'), `<a class="button" href="#/story/${esc(s.id)}">${t('Volver a la historia')}</a>`)}</main>`;
-  const nc = comments(s.id, ch.idx).length, exit = `data-act="exit-book" data-id="${esc(s.id)}" data-n="${ch.idx}"`;
-  return `<div class="rf">${ambHTML(s)}<div class="rf-bar${progKey() === 'hilorojo' ? ' auri-thread-progress' : ''}"><i id="rf-bar-i"></i>${progKey() === 'hilorojo' ? auriProgressBowHTML() : ''}</div>
-  <header class="rf-top"><button class="button ghost sm" ${exit} aria-label="${esc(t('Guardar progreso y salir del libro'))}">✕ ${t('Salir')}</button><div class="rf-title"><b>${chLabel(s.chapters, ch.idx)}</b> · ${esc(ch.title)}<small class="rf-left" id="rf-left" data-tot="${readMin(ch.text)}"></small></div>${vnOn() && s.mode !== 'chat' ? `<a class="icon-btn rf-vn" data-replace href="#/vnr/${esc(s.id)}/${ch.idx + 1}" aria-label="${esc(t('Leer en novela visual'))}" title="${esc(t('Leer en novela visual'))}"><i class="vn-ic" aria-hidden="true"></i></a>` : ''}<button class="icon-btn" data-act="comments" aria-label="${esc(t('Comentarios'))}">💬</button></header>
-  <article class="rf-body">${readerLoveDecor(rbgKey())}${vnOn() && s.mode !== 'chat' ? `<a class="button secondary sm vnr-switch" data-replace href="#/vnr/${esc(s.id)}/${ch.idx + 1}">🎬 ${t('Leer en novela visual')}</a>` : ''}${chHero(ch)}${chHead(chNumOf(s.chapters, ch.idx), ch.title, chKind(ch))}${s.useReaderCharacter && S.chars.length > 1 ? `<label class="helper" style="display:flex;align-items:center;gap:8px;margin-bottom:14px">${t('Leyendo como')} <select id="char-sel" class="select" style="max-width:200px">${S.chars.map((x, k) => `<option value="${x.id}" ${x.id === S.activeId ? 'selected' : ''}>${esc(x.name || t('Personaje {n}', { n: k + 1 }))}</option>`).join('')}</select></label>` : ''}${ch.music && musicEmbed(ch.music) ? `<button class="button secondary sm ch-music" data-act="music" data-url="${esc(ch.music)}">🎵 ${t('Escuchar la canción de este capítulo')}</button>` : ''}${readerText(ch.text, s.useReaderCharacter, { sid: s.id, ci: ch.idx })}</article>
+  const nc = comments(s.id, ch.idx).length, exit = `data-act="exit-book" data-id="${esc(s.id)}" data-n="${ch.idx}"`, early = !!ch.rem && chEarly(ch);
+  return `<div class="rf${early ? ' rf-lock' : ''}">${early ? `<div class="rf-wm" style="background-image:${wmUrl()}" aria-hidden="true"></div>${EARLY_ACK.has(s.id) ? '' : `<div class="rf-early-ov"><div><b>${t('Adelanto VIP')}</b><p>${t('Estás leyendo un capítulo antes de su estreno. Lleva tu usuario como marca de agua, no se puede copiar y se oculta cuando sales de la app.')}</p><p>${t('Por favor, no compartas capturas ni el texto: la autoría confía en ti.')}</p><button class="button" data-act="early-ack" data-id="${esc(s.id)}">${t('Entendido')}</button></div></div>`}` : ''}${ambHTML(s)}<div class="rf-bar${progKey() === 'hilorojo' ? ' auri-thread-progress' : ''}"><i id="rf-bar-i"></i>${progKey() === 'hilorojo' ? auriProgressBowHTML() : ''}</div>
+  <header class="rf-top"><button class="button ghost sm" ${exit} aria-label="${esc(t('Guardar progreso y salir del libro'))}">✕ ${t('Salir')}</button><div class="rf-title"><b>${chLabel(s.chapters, ch.idx)}</b> · ${esc(ch.title)}<small class="rf-left" id="rf-left" data-tot="${readMin(ch.text)}"></small></div>${vnOn() && s.mode !== 'chat' && !early ? `<a class="icon-btn rf-vn" data-replace href="#/vnr/${esc(s.id)}/${ch.idx + 1}" aria-label="${esc(t('Leer en novela visual'))}" title="${esc(t('Leer en novela visual'))}"><i class="vn-ic" aria-hidden="true"></i></a>` : ''}<button class="icon-btn" data-act="comments" aria-label="${esc(t('Comentarios'))}">💬</button></header>
+  <article class="rf-body">${readerLoveDecor(rbgKey())}${early ? `<p class="early-note"><b>${t('Adelanto VIP')}</b> · ${t('se estrena el {d}', { d: fmtAt(ch.at) })}</p>` : ''}${vnOn() && s.mode !== 'chat' && !early ? `<a class="button secondary sm vnr-switch" data-replace href="#/vnr/${esc(s.id)}/${ch.idx + 1}">🎬 ${t('Leer en novela visual')}</a>` : ''}${chHero(ch)}${chHead(chNumOf(s.chapters, ch.idx), ch.title, chKind(ch))}${s.useReaderCharacter && S.chars.length > 1 ? `<label class="helper" style="display:flex;align-items:center;gap:8px;margin-bottom:14px">${t('Leyendo como')} <select id="char-sel" class="select" style="max-width:200px">${S.chars.map((x, k) => `<option value="${x.id}" ${x.id === S.activeId ? 'selected' : ''}>${esc(x.name || t('Personaje {n}', { n: k + 1 }))}</option>`).join('')}</select></label>` : ''}${ch.music && musicEmbed(ch.music) ? `<button class="button secondary sm ch-music" data-act="music" data-url="${esc(ch.music)}">🎵 ${t('Escuchar la canción de este capítulo')}</button>` : ''}${readerText(ch.text, s.useReaderCharacter, { sid: s.id, ci: ch.idx })}</article>
   <footer class="rf-end"><div class="ch-end">${sepHTML('scene-sep')}${finKey() === 'carta' ? `<div class="ch-letter" aria-hidden="true"><svg viewBox="0 0 64 44"><rect x="4" y="6" width="56" height="34" rx="4" class="lt-b"/><path d="M5 8l27 18L59 8" class="lt-f"/><circle cx="32" cy="26" r="8" class="lt-s"/><path d="M32 31c-5-3.4-3.8-6.4-1.8-5.8.9.3 1.5.9 1.8 1.5.3-.6.9-1.2 1.8-1.5 2-.6 3.2 2.4-1.8 5.8z" class="lt-h"/></svg><span>${t('Gracias por leer')}</span></div>` : finKey() === 'concarino' ? auriConCarinoHTML() : ''}<b class="ch-fin${finKey() === 'concarino' && after ? ' sr-only' : ''}">${after ? t('Fin del capítulo') : t('Fin del último capítulo disponible')}</b><small class="ch-min">${t('Lectura de ~{n} min', { n: readMin(ch.text) })}</small>
   <button class="read-btn ${read.includes(ch.idx) ? 'done' : ''}" data-act="read" data-id="${esc(s.id)}" data-n="${ch.idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7.5"/></svg>${read.includes(ch.idx) ? t('Leído') : t('Marcar como leído')}</button>
   ${typeof redesSlot === 'function' ? redesSlot(s.id, ch.idx) : ''}
@@ -6042,9 +6054,9 @@ function colDel(id) { S.cols = S.cols.filter(x => x !== id); LS.set(uk('cols'), 
 /** Avisa a quien tiene el libro en su biblioteca cuando se publica un capítulo nuevo (libros no terminados) */
 function announceChapters(id, before) {
   const s = allStories().find(x => x.id === id); if (!s) return;
-  const pub = publicPrefix(s.chapters), added = pub.length - before;
-  if (added <= 0 || before === 0 || s.phase === 'finished') return;
-  (subs()[id] || []).filter(e => e !== s.owner).forEach(e => notify(e, 'chapter', id, String(pub[before].idx + 1), added > 1 ? `${added} capítulos nuevos` : pub[before].title, s.owner));
+  const all = publicPrefix(s.chapters), rel = all.filter(p => !chEarly(p)), b = all.slice(0, before).filter(p => !chEarly(p)).length, added = rel.length - b, pub = rel;   // lo programado avisa cuando ya se estrena
+  if (added <= 0 || b === 0 || s.phase === 'finished') return;
+  (subs()[id] || []).filter(e => e !== s.owner).forEach(e => notify(e, 'chapter', id, String(pub[b].idx + 1), added > 1 ? `${added} capítulos nuevos` : pub[b].title, s.owner));
 }
 /* Sagas: cada libro puede apuntar a UN libro anterior de la misma autoría (cadena lineal, sin ciclos) */
 function sagaCandidates(w) {
@@ -7863,6 +7875,8 @@ document.addEventListener('click', e => {
     'pass-all': () => { const st = MS[MS.track]; if (!st) return; el.disabled = true; passClaimMany(rwReady(st)); },
     'pass-pick': () => vnPick(),
     'vip-tab': () => { VIPT = el.dataset.id; KEEP = true; render(); },
+    'ch-at-clear': () => { const i = $('#w-ch-at'); if (i) i.value = ''; const n = $('#w-ch-novip'); if (n) n.checked = false; autosave(); KEEP = true; render(); },
+    'early-ack': () => { EARLY_ACK.add(el.dataset.id); const o = el.closest('.rf-early-ov'); if (o) o.remove(); },
     'vg-go': () => el.closest('.vip2-gala').classList.toggle('two'),
     'pack-claim': async () => { el.disabled = true; await packClaim(el.dataset.id); el.disabled = false; },
     'rw-voucher': async () => { el.disabled = true; const r = await sbApi('/rest/v1/rpc/voucher_redeem', { method: 'POST', body: { p_id: el.dataset.id } }); toast(r.ok ? t('¡Pase activado por 1 mes!') : rpcMsg(r)); await walletLoad(); KEEP = true; render(); },
@@ -7983,13 +7997,19 @@ document.addEventListener('click', e => {
   };
   actions[act] && actions[act]();
 });
+/* Adelantos VIP: sin copiar y con el texto oculto cuando sales de la app (las capturas no se pueden bloquear en iPhone; para eso va la marca de agua) */
+['copy', 'cut', 'contextmenu', 'selectstart', 'dragstart'].forEach(ev => document.addEventListener(ev, e => { if (document.querySelector('.rf-lock') && e.target instanceof Node && (e.target.nodeType === 1 ? e.target : e.target.parentElement) && (e.target.nodeType === 1 ? e.target : e.target.parentElement).closest('.rf-lock')) e.preventDefault(); }, true));
+const lockHide = on => { const r = document.querySelector('.rf-lock'); if (r) r.classList.toggle('rf-hide', on); };
+document.addEventListener('visibilitychange', () => lockHide(document.hidden));
+window.addEventListener('pagehide', () => lockHide(true)); window.addEventListener('pageshow', () => lockHide(false));
+window.addEventListener('blur', () => lockHide(true)); window.addEventListener('focus', () => lockHide(false));
 document.addEventListener('input', e => {
   if (CE && e.target.id === 'ce-day') { CE.c.d = e.target.value.slice(0, 24); return; }
   if (CE && e.target.id === 'ce-name') { if (CE.c.k === 'g') CE.c.n = e.target.value; else { CE.c.p[0].n = CE.c.n = e.target.value; const ch = $('.ce-chip[data-id="0"]'); if (ch) ch.textContent = e.target.value || t('Personaje'); } return; }
   if (CE && e.target.classList && e.target.classList.contains('ce-pn')) { const i = +e.target.dataset.i; if (CE.c.p[i]) CE.c.p[i].n = e.target.value; const ch = $('.ce-chip[data-id="' + i + '"]'); if (ch) ch.textContent = e.target.value || t('Personaje'); return; }
   if (CE && e.target.id === 'ce-txt') { CE.txt = e.target.value; e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'; return; }
   if (e.target.id === 'w-ch-text') { TYPEAT = Date.now(); $('#w-count').textContent = wc(e.target.value); autoGrow(); followCaret(); }
-  if (['w-ch-text', 'w-ch-title', 'w-ch-music'].includes(e.target.id)) {            // guardado automático mientras escribes
+  if (['w-ch-text', 'w-ch-title', 'w-ch-music', 'w-ch-at', 'w-ch-novip'].includes(e.target.id)) {            // guardado automático mientras escribes
     const sv = $('#w-saved'); if (sv) sv.textContent = '';
     clearTimeout(ASV); ASV = setTimeout(() => { const ok = autosave(), v = $('#w-saved'); if (v && W) v.textContent = ok === true ? t('Guardado ✓') : ok === 'notitle' ? t('Ponle un título a la historia para que se guarde') : t('No se pudo guardar aquí'); }, 1200);
   }
@@ -8374,6 +8394,7 @@ const VIP_ICO = {
   star: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.4 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3z"/></svg>',
   gem: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 6-7 12L5 9l7-6z"/></svg>',
   name: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 19L12 4l7 15M8 14h8"/></svg>',
+  clock: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   chat: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H9l-5 4V5z"/></svg>'
 };
 const VIP_CROWN = s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5L3 8z"/></svg>`;
@@ -8384,7 +8405,8 @@ function vipBanner() {
   const on = vipOn(S.user) && !isOwner();
   return `<a class="vipb" href="#/shop/vip" style="--vb:url('vip/promo-tienda.webp')"><span class="vipb-tx"><b>${on ? t('Tu VIP está activo') : t('Hazte VIP')}</b><small>${on ? t('Activo hasta {d}', { d: vipDate(S.user) }) : t('¡Un mundo de beneficios especiales te espera!')}</small><span class="vipb-go">${on ? t('Ver') : t('Ver planes')}</span></span>${on ? '' : `<span class="vipb-pr">${t('Desde ${n}', { n: VIP_PLANS[0].usd })}</span>`}</a>`;
 }
-let VIPT = 'mes';                                           // pestaña elegida en la pantalla VIP
+let VIPT = 'mes';
+const EARLY_ACK = new Set();                                  // libros cuyo aviso de adelanto ya aceptaste en esta sesión                                           // pestaña elegida en la pantalla VIP
 function vipView() {
   const vu = getUsers()[S.user] || {};
   if (PKL === null && rwOn() && passOn()) { PKL = []; packLoad(); }
@@ -8406,6 +8428,7 @@ function vipView() {
       <div class="vip3-ph"><div><b>${t(vsel.name)}</b><small>${t(vsel.per)}</small></div><div class="vip3-pr">$${vsel.usd}${vsel.id !== 'semana' ? `<em>${t('Ahorras {n}%', { n: vipSave(vsel) })}</em>` : ''}</div></div>
       ${row('gem', '2 gemas cian al día', t('Recompensa premium, junto a la gratis.'), `<em class="vip3-gm">${t('+{n} gemas adicionales', { n: vsel.bonus })}</em>`)}
       ${row('name', 'Nombre con estilo', t('Color, corona y 5 tipos de letra, que todos ven.'), '')}
+      ${row('clock', 'Adelanto de capítulos', t('Lee los capítulos programados 24 horas antes de su estreno, cuando la autoría lo permite.'), '')}
       ${packRow}
       ${row('chat', 'Chat con el bot de una historia', t('Habla con la historia después de terminarla.'), `<em class="vip3-pn">${t('Próximamente')}</em>`)}
       <button type="button" class="vip3-buy" data-act="shop-buy" data-id="vip:${vsel.id}" aria-label="${esc(t('Comprar {n} por {p} dólares', { n: t(vsel.name), p: vsel.usd }))}">${on && !own ? t('Renovar') : t('Comprar')} · $${vsel.usd}</button>
@@ -9303,7 +9326,7 @@ function vnEdit(id) {
    servidor devuelve el mismo formato (tramos con quién habla, emoción y quién está en escena). */
 const VN_USER_IC = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6"/></svg>', VN_USERADD_IC = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.2-5.8 6.5-5.8M17 14v6M14 17h6"/></svg>';
 const VNF = {};                                          // libros marcados como compatibles (para los que aún no traen vn del servidor)
-const vnReadBtn = (s, next) => vnOn() && s.mode !== 'chat' ? `<a class="button secondary" data-dir="next" style="width:100%;max-width:420px;margin-top:8px" href="#/vnr/${esc(s.id)}/${next.idx + 1}">${t('Leer en novela visual')}</a>` : '';
+const vnReadBtn = (s, next) => vnOn() && s.mode !== 'chat' && !(next.rem && chEarly(next)) ? `<a class="button secondary" data-dir="next" style="width:100%;max-width:420px;margin-top:8px" href="#/vnr/${esc(s.id)}/${next.idx + 1}">${t('Leer en novela visual')}</a>` : '';
 const VN_KW = {
   feliz: /😊|😄|🥰|\b(sonri[óo]|sonri[eé]|sonr[ií]e|r[ií]o|rieron|rio|reír|risa|feliz|felices|alegr\w*|content[ao]s?|abraz\w*|emocionad\w*|carcajad\w*)/i,
   triste: /😭|😢|💔|\b(llor\w*|l[aá]grim\w*|trist\w*|sollo\w*|dolor\w*|apenad\w*|suspir\w*|melanc\w*|extra[ñn]\w*)/i,
@@ -9384,6 +9407,7 @@ const vnLocalAdj = () => LS.get(uk('vnadj'), {});
 function vnrView(sid, n) {
   const s = findStory(sid);
   if (!vnOn() || !s) return `<main class="page">${empty('Aquí pronto habrá algo nuevo', 'Esta función todavía no está abierta.')}</main>`;
+  const vc = s.chapters[(+n || 1) - 1]; if (vc && vc.rem && chEarly(vc)) return `<main class="page">${empty(t('Adelanto VIP'), t('Los adelantos solo se leen en el lector normal.'), `<a class="button" href="#/story/${esc(sid)}/${(+n || 1)}">${t('Leer capítulo')}</a>`)}</main>`;
   return `<div class="vnr" data-sid="${esc(sid)}" data-n="${esc(n)}"${vnSkinAttrs()}><div class="vnr-bg" style="${s.cover ? `background-image:url('${esc(s.cover)}')` : ''}"></div><div class="vnr-shade"></div>
   <div class="vnr-stage"></div>
   <header class="vnr-top"><a class="button ghost sm" href="#/story/${esc(sid)}" data-dir="back">✕ ${t('Salir')}</a><span class="vnr-top-r"><a class="button ghost sm" href="#/vnmap/${esc(sid)}" data-dir="next">${t('Capítulos')}</a>${s.useReaderCharacter ? `<button type="button" class="button ghost sm" data-vnspr2>${t('Sprites')}</button>` : ''}<button type="button" class="button ghost sm" data-vncred hidden>${t('Créditos')}</button><button type="button" class="button ghost sm" data-vnadj>${t('Ajustar')}</button><a class="button ghost sm" data-replace href="#/story/${esc(sid)}/${esc(n)}">${t('Leer como texto')}</a></span></header>
