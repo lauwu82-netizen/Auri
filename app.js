@@ -976,6 +976,7 @@ async function sbSyncOwn() {
         else if (C.status === 'approved' || C.status === 'rejected' || c.status === 'approved' || c.status === 'rejected') {
           if (c.status !== C.status || (c.reason || '') !== (C.reason || '')) {
             if (C.status === 'approved' && c.status !== 'approved' && aiPend[cu]) { annList.push({ id: l.id, pre: pre0, cu }); }
+            if ((C.status === 'approved' || C.status === 'rejected') && c.status !== C.status) pushNotif(S.user, C.status === 'approved' ? { type: 'sys', href: '#/story/' + l.id, extra: 'Tu capítulo «{c}» fue aprobado.', xv: { c: C.title || c.title || '' } } : { type: 'sys', href: '#/write', extra: 'Tu capítulo «{c}» fue rechazado. Motivo: {r}. Corrígelo y envíalo de nuevo.', xv: { c: C.title || c.title || '', r: String(C.reason || 'sin detalle').slice(0, 200) } });   // avisa a la autoría cuando la IA o moderación decide
             c.status = C.status; if (C.status === 'approved') { delete c.live; delete c.reason; } else if (C.status === 'rejected') c.reason = C.reason || ''; else { delete c.reason; }
             changed = true;
           }
