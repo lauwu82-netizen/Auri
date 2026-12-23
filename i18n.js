@@ -3681,6 +3681,8 @@ window.I18N = { en: {
   "Tienes VIP: guardas hasta {n} personajes. Las tarjetas VIP (de la 4.ª en adelante) están activas mientras tengas el VIP activado.": "You have VIP: you can save up to {n} characters. VIP cards (the 4th onwards) stay active while your VIP is active.",
   "Tus tarjetas VIP están bloqueadas porque no tienes VIP activo. Se desbloquean al activarlo.": "Your VIP cards are locked because you have no active VIP. They unlock when you activate it.",
   "Las 3 primeras tarjetas son gratis. Para crear más necesitas VIP.": "The first 3 cards are free. You need VIP to create more.",
+  "Mañana sale el capítulo «{c}» de «{s}». Si eres VIP, ya puedes leerlo.": "Chapter «{c}» of «{s}» comes out tomorrow. If you are VIP, you can read it now.",
+  "Mañana sale el capítulo «{c}» de «{s}».": "Chapter «{c}» of «{s}» comes out tomorrow.",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
