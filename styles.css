@@ -6575,3 +6575,11 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 /* Degradado suave del banner con forma: la forma se ve y el banner se mezcla con lo de abajo */
 .pf-banner[data-bs][data-bf]{-webkit-mask-image:linear-gradient(to bottom,#000 36%,rgba(0,0,0,.12) 100%)!important;mask-image:linear-gradient(to bottom,#000 36%,rgba(0,0,0,.12) 100%)!important}
 .bs-fade{margin-top:14px}
+
+/* Tarjetas de personaje: etiqueta Gratis / VIP / Predeterminado y bloqueo */
+.ct-tag{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;font-size:.68rem;font-style:normal;background:var(--panel-2,rgba(128,128,128,.14));color:var(--muted,inherit)}
+.ct-tag.vip{background:rgba(214,170,60,.18);color:#a97d12}
+.char-tile.locked,.ra-card.locked{opacity:.55;filter:grayscale(.7)}
+.char-tile.locked .char-pick,.ra-card.locked{cursor:not-allowed}
+.ct-note{margin:10px 2px 0}
+.ct-img img,.ra-img img{object-fit:cover;object-position:top}

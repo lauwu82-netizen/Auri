@@ -51,16 +51,28 @@ function storageView() {
 const S = { user: LS.get('auri.session', null), theme: LS.get('auri.themeSet', false) ? LS.get('auri.theme', 'auto') : 'auto', stories: [], favs: [], progress: {}, character: {} };
 const uk = n => `auri.u.${S.user}.${n}`;           // datos separados por cuenta
 const emptyChar = () => ({ name: '', surname: '', nickname: '', hair: '', eyes: '', personality: '' });
-const saveChars = () => LS.set(uk('chars'), { list: S.chars, active: S.activeId });
-const MAX_CHARS = 10;                                  // cuántos personajes puede guardar cada persona
+const saveChars = () => LS.set(uk('chars'), { list: S.chars.filter(c => !c.def), active: S.activeId, def: S.def });
+const MAX_CHARS = 10, FREE_CHARS = 3;                  // cuántos personajes propios guarda cada persona: 3 gratis, hasta 10 con VIP
+/* Tarjeta predeterminada: no cuenta en el límite ni se borra; solo se le cambia nombre y género (chico, chica, no binario). Los sprites van en sprites/def/<género>/<emoción>.webp */
+const DEF_ID = -1, DEF_GEN = { chico: 'Chico', chica: 'Chica', nb: 'No binario' }, DEF_EMOS = ['neutral'];     // DEF_EMOS: emociones con archivo; se amplía al recibir los sprites
+const defSpr = g => { const o = {}; DEF_EMOS.forEach(k => { o[k] = new URL(`sprites/def/${DEF_GEN[g] ? g : 'chico'}/${k}.webp`, document.baseURI).href; }); return o; };
+const defCard = () => ({ id: DEF_ID, def: true, ...emptyChar(), name: (S.def && S.def.name) || 'Alex', gender: (S.def && S.def.gender) || 'chico', sprites: defSpr(S.def && S.def.gender), sprRights: true });
+const charLimit = () => vipOn(S.user) ? MAX_CHARS : FREE_CHARS;
+const ownChars = () => S.chars.filter(c => !c.def);
+const charLocked = c => !c.def && ownChars().indexOf(c) >= charLimit();       // las tarjetas de más (VIP) se bloquean al acabarse el VIP; no se borran
+const chImg = c => c.photo || (c.def && c.sprites && c.sprites.neutral) || '';
 function loadChars() {
   const saved = LS.get(uk('chars'), null), old = LS.get(uk('reader'), null);
   const list = saved && saved.list ? saved.list : old && old.name ? [{ id: 1, ...emptyChar(), ...old }] : [];   // migra la tarjeta única anterior
-  S.chars = list.filter(c => c.name || c.photo).slice(0, MAX_CHARS);
-  S.activeId = saved ? saved.active : S.chars[0] && S.chars[0].id;
-  S.character = S.chars.find(c => c.id === S.activeId) || S.chars[0] || { id: 0, ...emptyChar() }; S.activeId = S.character.id;
+  const d = saved && saved.def; S.def = { name: d && typeof d.name === 'string' ? d.name.slice(0, 30) : '', gender: d && DEF_GEN[d.gender] ? d.gender : 'chico' };
+  S.chars = [defCard(), ...list.filter(c => (c.name || c.photo) && !c.def).slice(0, MAX_CHARS)];
+  S.activeId = saved && saved.active !== undefined ? saved.active : (S.chars[1] || S.chars[0]).id;
+  setActive(S.activeId, true);
 }
-function setActive(id) { S.character = S.chars.find(c => c.id === id) || S.chars[0] || { id: 0, ...emptyChar() }; S.activeId = S.character.id; saveChars(); }
+function setActive(id, quiet) {
+  let c = S.chars.find(k => k.id === id); if (!c || charLocked(c)) c = S.chars[0];          // sin tarjeta o bloqueada: la predeterminada
+  S.character = c; S.activeId = c.id; if (!quiet) saveChars();
+}
 function loadUser() {
   fixRoles();                                          // el rol OWNER es solo del correo de la dueña; todas las demás cuentas son USER (o MODERATOR si aceptaron)
   S.stories = LS.get(uk('stories'), []).map(norm); S.favs = LS.get(uk('favs'), []);
@@ -7135,17 +7147,37 @@ function charsSection() {
   const act = S.chars.find(c => c.id === S.activeId);
   return `<section class="chars-sec"><div class="section-head"><div><h2>${t('Mis Personajes')}</h2><p>${t('Su nombre reemplaza a [TN] en las historias que lo permiten.')}</p></div></div>
   ${act ? `<p class="reading-as">${t('Leyendo como')} <b>${esc(act.name)}</b></p>` : ''}
-  <div class="char-grid"><button type="button" class="char-tile add" data-act="char-add" aria-label="${esc(t('Crear personaje'))}"><span class="plus">＋</span><span>${t('Crear personaje')}</span></button>${S.chars.map(c => {
-    const on = c.id === S.activeId;
-    return `<div class="char-tile ${on ? 'active' : ''}"><button type="button" class="char-pick" data-act="char-sel" data-cid="${c.id}" aria-pressed="${on}"><span class="ct-img">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<b>${esc([...c.name][0].toUpperCase())}</b>`}</span><strong>${esc(c.name)}</strong>${on ? `<em>${t('Leyendo como {n}', { n: esc(c.name) })}</em>` : '<em>' + t('Toca para usar') + '</em>'}</button>
-      <div class="tile-acts"><button type="button" class="icon-btn" data-act="char-edit" data-cid="${c.id}" aria-label="${esc(t('Editar {n}', { n: c.name }))}">✎</button><button type="button" class="icon-btn" data-act="char-del" data-cid="${c.id}" aria-label="${esc(t('Eliminar {n}', { n: c.name }))}">${TRASH}</button></div></div>`;
+  <div class="char-grid"><button type="button" class="char-tile add" data-act="char-add" aria-label="${esc(t('Crear personaje'))}"><span class="plus">＋</span><span>${t('Crear personaje')}</span>${ownChars().length >= charLimit() && !vipOn(S.user) ? `<em class="ct-tag">${t('Con VIP')}</em>` : ''}</button>${S.chars.map(c => {
+    const on = c.id === S.activeId, lk = charLocked(c), i = ownChars().indexOf(c), tag = c.def ? t('Predeterminado') : i >= FREE_CHARS ? 'VIP' : t('Gratis');
+    return `<div class="char-tile ${on ? 'active' : ''}${lk ? ' locked' : ''}"><button type="button" class="char-pick" ${lk ? 'disabled' : `data-act="char-sel" data-cid="${c.id}"`} aria-pressed="${on}"><span class="ct-img">${chImg(c) ? `<img src="${esc(chImg(c))}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.dataset.i}))" data-i="${esc([...c.name][0].toUpperCase())}">` : `<b>${esc([...c.name][0].toUpperCase())}</b>`}</span><small class="ct-tag${tag === 'VIP' ? ' vip' : ''}">${lk ? '🔒 ' : ''}${tag}</small><strong>${esc(c.name)}</strong>${on ? `<em>${t('Leyendo como {n}', { n: esc(c.name) })}</em>` : '<em>' + (lk ? t('Con VIP') : t('Toca para usar')) + '</em>'}</button>
+      <div class="tile-acts"><button type="button" class="icon-btn" data-act="char-edit" data-cid="${c.id}" aria-label="${esc(t('Editar {n}', { n: c.name }))}">✎</button>${c.def ? '' : `<button type="button" class="icon-btn" data-act="char-del" data-cid="${c.id}" aria-label="${esc(t('Eliminar {n}', { n: c.name }))}">${TRASH}</button>`}</div></div>`;
   }).join('')}</div>
+  <p class="helper ct-note">${vipOn(S.user) ? t('Tienes VIP: guardas hasta {n} personajes. Las tarjetas VIP (de la 4.ª en adelante) están activas mientras tengas el VIP activado.', { n: MAX_CHARS }) : ownChars().length > FREE_CHARS ? t('Tus tarjetas VIP están bloqueadas porque no tienes VIP activo. Se desbloquean al activarlo.') : t('Las 3 primeras tarjetas son gratis. Para crear más necesitas VIP.')}</p>
   <div class="chars-quick"><a class="button secondary" href="#/settings/lectura" data-dir="next">${t('Editar lectura')}</a><a class="button secondary" href="#/settings/novela" data-dir="next">${t('Novela visual')}</a><a class="button secondary" href="#/settings/chat" data-dir="next">${t('Editar estilos de chat')}</a></div></section>`;
+}
+/** Tarjeta predeterminada: solo nombre y género; los sprites salen según el género */
+function openDefForm() {
+  let g = S.def.gender; const m = document.createElement('div'); m.className = 'modal sheet';
+  const gb = () => Object.keys(DEF_GEN).map(k => `<button type="button" class="button ${k === g ? '' : 'secondary'} sm" data-g="${k}" aria-pressed="${k === g}">${t(DEF_GEN[k])}</button>`).join('');
+  m.innerHTML = `<div class="modal-box char-form" role="dialog" aria-modal="true" aria-label="${esc(t('Personaje de Auri'))}"><button class="icon-btn close-x" data-x aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Personaje de Auri')}</h2>
+  <p class="helper">${t('Para probar rápido sin crear nada. Cambia el nombre y el género, y salen los sprites que le corresponden. No cuenta en tu límite de personajes.')}</p>
+  <div class="cf-photo"><span class="cf-prev" data-prev></span></div>
+  <div class="form-group"><label>${t('Nombre del personaje')}</label><input class="field" data-name maxlength="30" placeholder="Alex" value="${esc(S.def.name)}"></div>
+  <div class="form-group"><label>${t('Género')}</label><div class="cf-two" data-gs style="gap:8px;flex-wrap:wrap">${gb()}</div></div>
+  <div class="cf-btns"><button class="button ghost" data-cancel>${t('Cancelar')}</button><button class="button" data-save>${t('Guardar')}</button></div></div>`;
+  const q = s => m.querySelector(s), prev = () => { const u = defSpr(g).neutral; q('[data-prev]').innerHTML = `<img src="${esc(u)}" alt="" onerror="this.replaceWith(document.createTextNode('🙂'))">`; };
+  prev();
+  m.onclick = ev => { const b = ev.target.closest('[data-g]'); if (b) { g = b.dataset.g; q('[data-gs]').innerHTML = gb(); prev(); return; }
+    if (ev.target === m || ev.target.closest('[data-x],[data-cancel]')) return m.remove();
+    if (ev.target.closest('[data-save]')) { S.def = { name: q('[data-name]').value.trim().slice(0, 30), gender: g }; S.chars[0] = defCard(); if (S.activeId === DEF_ID) setActive(DEF_ID); else saveChars(); m.remove(); toast(t('Personaje actualizado')); KEEP = true; render(); } };
+  document.body.appendChild(m);
 }
 /** Hoja inferior para crear / editar un personaje: nombre + foto opcional. after(id) se llama al guardar un personaje NUEVO */
 function openCharForm(id, after) {
   const cur = id ? S.chars.find(c => c.id === id) : null; let photo = cur ? cur.photo || '' : ''; const sp = { ...(cur && cur.sprites || {}) };
-  if (!cur && S.chars.length >= MAX_CHARS) return toast(t('Puedes guardar hasta {n} personajes.', { n: MAX_CHARS }));
+  if (id === DEF_ID) return openDefForm();
+  if (!cur && ownChars().length >= charLimit()) { toast(vipOn(S.user) ? t('Puedes guardar hasta {n} personajes.', { n: MAX_CHARS }) : t('Con la cuenta gratis guardas {n} personajes. Para más necesitas VIP.', { n: FREE_CHARS })); if (!vipOn(S.user) && passOn()) location.hash = '#/shop/vip'; return; }
+  if (cur && charLocked(cur)) return toast(t('Esta tarjeta está bloqueada. Se activa mientras tengas VIP.'));
   const m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box char-form" role="dialog" aria-modal="true" aria-label="${cur ? t('Editar personaje') : t('Crear personaje')}"><button class="icon-btn close-x" data-x aria-label="${esc(t('Cerrar'))}">✕</button><h2>${cur ? t('Editar personaje') : t('Nuevo personaje')}</h2>
   <div class="cf-photo"><span class="cf-prev" data-prev>${photo ? `<img src="${esc(photo)}" alt="">` : '🐱'}</span><div class="cover-fields"><label class="button secondary sm" style="cursor:pointer">${t('📷 Subir foto (opcional)')}<input type="file" accept="image/*" hidden data-file></label><button type="button" class="button ghost sm" data-nophoto ${photo ? '' : 'hidden'}>${t('Quitar foto')}</button></div></div>
@@ -7176,20 +7208,20 @@ function openCharForm(id, after) {
     if (cur) { S.chars = S.chars.map(c => c.id === cur.id ? { ...c, name, surname, photo, hair, eyes, sprites: sp, sprRights } : c); if (cur.id === S.activeId) setActive(cur.id); saveChars(); close(); toast('Personaje actualizado'); return render(); }
     let nid; do { nid = chapId(); } while (S.chars.some(c => c.id === nid));
     S.chars = [...S.chars, { id: nid, ...emptyChar(), name, surname, photo, hair, eyes, sprites: sp, sprRights }];
-    if (S.chars.length === 1) setActive(nid); else saveChars();                 // el primero queda en uso automáticamente
+    if (ownChars().length === 1 && S.activeId === DEF_ID) setActive(nid); else saveChars();                 // el primero queda en uso automáticamente
     close(); toast('Personaje creado ✨'); if (after) after(nid); else { KEEP = true; render(); }
   };
   document.body.appendChild(m);
 }
 /** "Leer como…": antes de empezar una historia con reemplazo de [TN], se elige el personaje */
 function readAs(path) {
-  const go2 = () => { NAVDIR = 'next'; goReplace(path); };
+  const go2 = () => { if (!path) { KEEP = true; return render(); } NAVDIR = 'next'; goReplace(path); };
   const m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box readas" role="dialog" aria-modal="true" aria-label="${esc(t('Leer como'))}"><button class="icon-btn close-x" data-x aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Leer como…')}</h2>
   <p class="helper">${t('Elige con qué personaje quieres leer: su nombre reemplazará a [TN] en la historia.')}</p>
   <div class="ra-car" role="listbox" aria-label="${esc(t('Personajes'))}">${S.chars.length ? S.chars.map(c => {
-    const on = c.id === S.activeId;
-    return `<button type="button" class="ra-card ${on ? 'active' : ''}" data-pick="${c.id}" role="option" aria-selected="${on}"><span class="ra-img">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<b>${esc([...c.name][0].toUpperCase())}</b>`}</span><strong class="ra-name">${esc(c.name)}</strong>${on ? `<i class="ra-badge">${t('Último usado')}</i>` : ''}</button>`; }).join('') : `<p class="helper">${t('Todavía no tienes personajes.')}</p>`}</div>
+    const on = c.id === S.activeId, lk = charLocked(c);
+    return `<button type="button" class="ra-card ${on ? 'active' : ''}${lk ? ' locked' : ''}" ${lk ? 'disabled' : `data-pick="${c.id}"`} role="option" aria-selected="${on}"><span class="ra-img">${chImg(c) ? `<img src="${esc(chImg(c))}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.dataset.i}))" data-i="${esc([...c.name][0].toUpperCase())}">` : `<b>${esc([...c.name][0].toUpperCase())}</b>`}</span><strong class="ra-name">${esc(c.name)}</strong>${lk ? `<i class="ra-badge">🔒 VIP</i>` : on ? `<i class="ra-badge">${t('Último usado')}</i>` : c.def ? `<i class="ra-badge">${t('Predeterminado')}</i>` : ''}</button>`; }).join('') : `<p class="helper">${t('Todavía no tienes personajes.')}</p>`}</div>
   ${S.chars.length > 2 ? `<p class="helper ra-hint">${t('Desliza para ver más →')}</p>` : ''}
   <button type="button" class="button secondary" data-new>＋ ${t('Crear personaje')}</button><button type="button" class="button ghost" data-skip>${t('Leer sin personaje')}</button></div>`;
   m.onclick = ev => {
@@ -7713,10 +7745,11 @@ document.addEventListener('click', e => {
       if (i < 0) return; if (!canApproveCh(bk, i)) return toast(t('Aprueba primero los capítulos anteriores.'));
       setChapterStatus(id, el.dataset.owner, +el.dataset.cid, 'approved'); toast('Capítulo aprobado'); afterReview(id); },
     reject: () => { if (!isStaff()) return; const r = (($('#rej-' + id + '-' + el.dataset.cid) || {}).value || '').trim(); if (!r) return toast('Escribe el motivo del rechazo.'); setChapterStatus(id, el.dataset.owner, +el.dataset.cid, 'rejected', r); toast('Capítulo rechazado'); afterReview(id); },
+    'vn-char': () => readAs(null),
     'char-sel': () => { setActive(+el.dataset.cid); KEEP = true; render(); },
     'char-add': () => openCharForm(null),
     'char-edit': () => openCharForm(+el.dataset.cid),
-    'char-del': () => { const cid = +el.dataset.cid, x = S.chars.find(k => k.id === cid); if (!x) return;
+    'char-del': () => { const cid = +el.dataset.cid, x = S.chars.find(k => k.id === cid); if (!x || x.def) return;
       confirmBox(t('¿Seguro que quieres eliminar a «{n}»?', { n: x.name }), () => { S.chars = S.chars.filter(k => k.id !== cid); setActive(S.activeId === cid ? undefined : S.activeId); KEEP = true; render(); }); },
     'cr-pick-open': () => { if (canNews()) openBookPicker(); },
     'report-story': () => { const s0 = findStory(id); if (s0) openReportFor('story', { sid: id, target: id, owner: s0.owner, title: s0.title, label: '«' + s0.title + '»' }); },
@@ -9330,7 +9363,8 @@ function vnEdit(id) {
    servidor devuelve el mismo formato (tramos con quién habla, emoción y quién está en escena). */
 const VN_USER_IC = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6"/></svg>', VN_USERADD_IC = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.2-5.8 6.5-5.8M17 14v6M14 17h6"/></svg>';
 const VNF = {};                                          // libros marcados como compatibles (para los que aún no traen vn del servidor)
-const vnReadBtn = (s, next) => vnOn() && s.mode !== 'chat' && !(next.rem && chEarly(next)) ? `<a class="button secondary" data-dir="next" style="width:100%;max-width:420px;margin-top:8px" href="#/vnr/${esc(s.id)}/${next.idx + 1}">${t('Leer en novela visual')}</a>` : '';
+const vnWhoLine = s => s.useReaderCharacter ? `<p class="helper vn-who-line" style="margin:8px 0 0;text-align:center">${t('Leerás como')} <b>${esc(S.character.name || '')}</b> · <button type="button" class="link-btn" data-act="vn-char">${t('Cambiar personaje')}</button></p>` : '';
+const vnReadBtn = (s, next) => vnOn() && s.mode !== 'chat' && !(next.rem && chEarly(next)) ? vnWhoLine(s) + `<a class="button secondary" data-dir="next" style="width:100%;max-width:420px;margin-top:8px" href="#/vnr/${esc(s.id)}/${next.idx + 1}">${t('Leer en novela visual')}</a>` : '';
 const VN_KW = {
   feliz: /😊|😄|🥰|\b(sonri[óo]|sonri[eé]|sonr[ií]e|r[ií]o|rieron|rio|reír|risa|feliz|felices|alegr\w*|content[ao]s?|abraz\w*|emocionad\w*|carcajad\w*)/i,
   triste: /😭|😢|💔|\b(llor\w*|l[aá]grim\w*|trist\w*|sollo\w*|dolor\w*|apenad\w*|suspir\w*|melanc\w*|extra[ñn]\w*)/i,
