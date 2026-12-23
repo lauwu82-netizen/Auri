@@ -6571,3 +6571,7 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .rf-early-ov{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:rgba(20,10,40,.72);backdrop-filter:blur(6px)}
 .rf-early-ov>div{max-width:360px;background:hsl(var(--card));color:hsl(var(--foreground));border:1.5px solid color-mix(in oklab,hsl(var(--primary)) 60%,transparent);border-radius:22px;padding:20px;text-align:center}
 .rf-early-ov b{display:block;font:700 20px Georgia,serif;margin-bottom:8px}.rf-early-ov p{font-size:13.5px;line-height:1.5;margin:0 0 10px;color:hsl(var(--muted-foreground))}
+
+/* Degradado suave del banner con forma: la forma se ve y el banner se mezcla con lo de abajo */
+.pf-banner[data-bs][data-bf]{-webkit-mask-image:linear-gradient(to bottom,#000 36%,rgba(0,0,0,.12) 100%)!important;mask-image:linear-gradient(to bottom,#000 36%,rgba(0,0,0,.12) 100%)!important}
+.bs-fade{margin-top:14px}

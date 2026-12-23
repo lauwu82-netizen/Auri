@@ -3666,6 +3666,8 @@ window.I18N = { en: {
   "Lee los capítulos programados 24 horas antes de su estreno, cuando la autoría lo permite.": "Read scheduled chapters 24 hours before release, when the author allows it.",
   "Tu capítulo «{c}» fue aprobado.": "Your chapter «{c}» was approved.",
   "Tu capítulo «{c}» fue rechazado. Motivo: {r}. Corrígelo y envíalo de nuevo.": "Your chapter «{c}» was rejected. Reason: {r}. Fix it and send it again.",
+  "Degradado suave": "Soft fade",
+  "Mezcla el banner con lo de abajo, siguiendo la forma.": "Blends the banner into what is below, following its shape.",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
