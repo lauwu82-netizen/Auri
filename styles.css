@@ -563,7 +563,7 @@ img{max-width:100%}
 .pc-box{display:flex;flex-direction:column;gap:10px}
 .pc-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pc-quote{margin:0;padding:8px 12px;border-left:3px solid hsl(var(--primary)/.65);background:hsl(var(--accent)/.4);border-radius:8px;font:italic 14px/1.5 var(--serif);color:hsl(var(--muted-foreground))}
-.pc-list{max-height:38dvh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:2px 0}
+.pc-list{max-height:38dvh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:16px 14px 6px 16px;margin:-8px -6px 0 -8px}   /* holgura para que no se recorten los adornos del avatar ni la franja de autoría */
 .pc-item{display:flex;gap:10px;align-items:flex-start}
 .pc-item .avatar{width:32px;height:32px;font-size:13px}
 .pc-body{flex:1;min-width:0}
