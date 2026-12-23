@@ -65,7 +65,7 @@ const chImg = c => c.photo || (c.def && c.sprites && c.sprites.neutral) || '';
 function loadChars() {
   const saved = LS.get(uk('chars'), null), old = LS.get(uk('reader'), null);
   const list = saved && saved.list ? saved.list : old && old.name ? [{ id: 1, ...emptyChar(), ...old }] : [];   // migra la tarjeta única anterior
-  const d = saved && saved.def; S.def = { name: d && typeof d.name === 'string' ? d.name.slice(0, 30) : '', gender: d && DEF_GEN[d.gender] ? d.gender : 'chico' };
+  const d = saved && saved.def; S.def = { name: d && typeof d.name === 'string' && d.name.trim() ? d.name.slice(0, 30) : 'Alex', gender: d && DEF_GEN[d.gender] ? d.gender : 'chico' };
   S.chars = [defCard(), ...list.filter(c => (c.name || c.photo) && !c.def).slice(0, MAX_CHARS)];
   S.activeId = saved && saved.active !== undefined ? saved.active : (S.chars[1] || S.chars[0]).id;
   setActive(S.activeId, true);
@@ -7170,7 +7170,7 @@ function openDefForm() {
   prev();
   m.onclick = ev => { const b = ev.target.closest('[data-g]'); if (b) { g = b.dataset.g; q('[data-gs]').innerHTML = gb(); prev(); return; }
     if (ev.target === m || ev.target.closest('[data-x],[data-cancel]')) return m.remove();
-    if (ev.target.closest('[data-save]')) { S.def = { name: q('[data-name]').value.trim().slice(0, 30), gender: g }; S.chars[0] = defCard(); if (S.activeId === DEF_ID) setActive(DEF_ID); else saveChars(); m.remove(); toast(t('Personaje actualizado')); KEEP = true; render(); } };
+    if (ev.target.closest('[data-save]')) { S.def = { name: q('[data-name]').value.trim().slice(0, 30) || 'Alex', gender: g }; S.chars[0] = defCard(); if (S.activeId === DEF_ID) setActive(DEF_ID); else saveChars(); m.remove(); toast(t('Personaje actualizado')); KEEP = true; render(); } };
   document.body.appendChild(m);
 }
 /** Hoja inferior para crear / editar un personaje: nombre + foto opcional. after(id) se llama al guardar un personaje NUEVO */
