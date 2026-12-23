@@ -602,7 +602,7 @@ async function run(req: Request, env: Env): Promise<Response> {
     return rs;
   }
   const cid = String(body.chapter_id || ''); if (!/^[0-9a-f-]{36}$/i.test(cid)) return json({ error: 'chapter_id' }, 400);
-  const cr = await fetch(`${URL_}/rest/v1/chapters?id=eq.${cid}&select=id,story_id,title,text,status,stories(owner,mature,title,synopsis,tags,genre)`, { headers: H });
+  const cr = await fetch(`${URL_}/rest/v1/chapters?id=eq.${cid}&select=id,story_id,title,text,status,stories(owner,mature,title,synopsis,tags,genre,use_reader_character)`, { headers: H });
   const ch = cr.ok ? (await cr.json())[0] : null; if (!ch) return json({ error: 'not_found' }, 404);
   if (ch.status !== 'approved' && ch.stories?.owner !== user.id) return json({ error: 'forbidden' }, 403);      // solo capítulos publicados (o los tuyos)
   const hash = await sha256Hex('v2\n' + (ch.title || '') + '\n' + (ch.text || ''));
@@ -700,6 +700,8 @@ async function run(req: Request, env: Env): Promise<Response> {
     // emos = todas las emociones; conSprite = las que la autoría realmente subió en algún personaje (si falta el sprite, el lector cae al neutral o a su emoción base)
     const sr = await fetch(`${URL_}/rest/v1/vn_characters?story_id=eq.${ch.story_id}&select=sprites`, { headers: H }), used = new Set<string>(['neutral']);
     for (const c of (sr.ok ? await sr.json() : []) as Array<{ sprites?: Record<string, string> }>) for (const [k, v] of Object.entries(c.sprites || {})) if (/^https:\/\//.test(String(v || ''))) used.add(k);
+    // La tarjeta predeterminada de la lectora trae arte de estas emociones: si la historia deja leer con personaje propio, la IA las usa también (no solo las que subió la autoría)
+    if (ch.stories?.use_reader_character) for (const k of ['neutral', 'feliz', 'triste', 'sonrojado', 'asustado', 'enojado']) used.add(k);
     const emos = allEmos as string[], conSprite = allEmos.filter((k: string) => used.has(k)) as string[];      // la IA conoce todas las emociones; las que tienen arte subido se prefieren
     const text = blocksAll[pn - 1] || fullText.slice(0, 3500);
     // Cadena de modelos: si uno se niega (contenido fuerte) o devuelve algo que no es el guion, se prueba el siguiente.
