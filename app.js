@@ -4386,7 +4386,7 @@ const RBG_ALL = { ...RBG_PASS, ...RBG_SHOP, ...RBG_PACK };
 const rbgKey = () => { const k = cfg('rbg'); return RBG_ALL[k] && !(S.user && hasItem(S.user, 'rbg:' + k)) ? 'auto' : k; };
 /* Dibujos estáticos: uno fijo a la pantalla (los bordes) y otro abajo; el centro queda limpio para leer */
 const RBG_ART = {
-  estrellada: ['<circle cx="320" cy="64" r="15" fill="#f4ecc8"/><circle cx="327" cy="59" r="13" fill="#17214a"/>' + [[30,40,1.4],[84,120,1],[150,30,1.2],[210,90,.9],[260,20,1],[372,150,1.3],[44,260,1],[360,330,1.1],[18,420,1.3],[386,470,1],[60,600,1.2],[350,640,1],[24,760,1.1],[200,790,.9],[290,210,.9],[110,330,.8],[120,70,.8],[250,470,.8],[330,740,1.2],[170,690,.8]].map(([x,y,r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".7"/>`).join(''), '0 0 400 800', 'xMidYMin slice', ''],
+  estrellada: ['<defs><mask id="rbg-moon" maskUnits="userSpaceOnUse" x="290" y="34" width="60" height="60"><rect x="290" y="34" width="60" height="60" fill="#fff"/><circle cx="327" cy="59" r="13" fill="#000"/></mask></defs><circle cx="320" cy="64" r="15" fill="#f4ecc8" mask="url(#rbg-moon)"/>' + [[30,40,1.4],[84,120,1],[150,30,1.2],[210,90,.9],[260,20,1],[372,150,1.3],[44,260,1],[360,330,1.1],[18,420,1.3],[386,470,1],[60,600,1.2],[350,640,1],[24,760,1.1],[200,790,.9],[290,210,.9],[110,330,.8],[120,70,.8],[250,470,.8],[330,740,1.2],[170,690,.8]].map(([x,y,r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".7"/>`).join(''), '0 0 400 800', 'xMidYMin slice', ''],
   atardecer: ['', '', '', '<circle cx="170" cy="215" r="30" fill="#fff2cf" opacity=".85"/><path d="M0 250 L0 205 Q70 180 130 210 T260 200 T340 215 V250Z" fill="#a8648c" opacity=".55"/><path d="M0 250 L0 228 Q90 208 170 232 T340 226 V250Z" fill="#7a4570" opacity=".6"/>'],
   acuarela: ['<ellipse cx="0" cy="40" rx="90" ry="70" fill="#f6b6c8" opacity=".38"/><ellipse cx="400" cy="230" rx="80" ry="90" fill="#b7d3f0" opacity=".42"/><ellipse cx="10" cy="780" rx="100" ry="70" fill="#c7e6c9" opacity=".42"/><ellipse cx="400" cy="800" rx="90" ry="70" fill="#f8dfa6" opacity=".45"/>', '0 0 400 800', 'xMidYMid slice', ''],
   jardin: ['', '', '', '<g stroke="#7aa07f" stroke-width="1.5" fill="none" opacity=".7"><path d="M10 250 Q16 200 8 160"/><path d="M30 250 Q24 210 34 175"/><path d="M320 250 Q326 205 318 165"/></g><g opacity=".85"><circle cx="8" cy="158" r="7" fill="#f2a6bd"/><circle cx="34" cy="172" r="6" fill="#f7c97a"/><circle cx="318" cy="162" r="7" fill="#c9a6e8"/><circle cx="295" cy="215" r="5" fill="#f2a6bd"/><circle cx="52" cy="226" r="5" fill="#9fc8ee"/></g><g fill="#fff"><circle cx="8" cy="158" r="2"/><circle cx="318" cy="162" r="2"/></g>'],
@@ -7478,7 +7478,8 @@ function render() {
   if (a === 'moderation' && b === 'refunds' && isOwner()) sbRefunds().then(ch => ch && softRender());
   if (a === 'moderation' && b === 'pagos' && isOwner()) sbPayments().then(ch => ch && softRender());
   if (a === 'moderation' && b === 'bugs' && isOwner()) { BUG_LAST = Date.now(); sbBugs().then(ch => ch && softRender()); }
-  if (nav) { if (a === 'shop' && !String(from).startsWith('/shop')) SHP.t = Date.now(); if (a === 'shop' && b === 'comprar' && from && (!String(from).startsWith('/shop') || String(from).startsWith('/shop/cosmeticos'))) SHOP_BACK = from; PFEDIT = false; EPD = null; SHOWC = !!HLC; LASTP = path; NAVDIR = ''; NOTIF_OPEN = false; SETDEEP = a === 'settings' && !!b && from === '/settings'; }
+  if (nav) { if (a === 'shop') { if (!String(from).startsWith('/shop')) SHOP_FROM = b && b !== 'tienda' ? from : ''; else if (!b || b === 'tienda') SHOP_FROM = ''; }
+    if (a === 'shop' && !String(from).startsWith('/shop')) SHP.t = Date.now(); if (a === 'shop' && b === 'comprar' && from && (!String(from).startsWith('/shop') || String(from).startsWith('/shop/cosmeticos'))) SHOP_BACK = from; PFEDIT = false; EPD = null; SHOWC = !!HLC; LASTP = path; NAVDIR = ''; NOTIF_OPEN = false; SETDEEP = a === 'settings' && !!b && from === '/settings'; }
   if (!S.user && a === 'user' && b) LS.set('auri.next', { p: path, t: Date.now() });
   if (!S.user && a === 'story' && b) LS.set('auri.next', { p: path, t: Date.now() });                // quien llega por un enlace sin cuenta: se recuerda a qué libro iba, para llevarlo ahí al entrar
   if (!S.user && !['login', 'register', 'signup', 'welcome', 'start'].includes(a)) return go(LS.get('auri.intro', false) ? '/start' : '/welcome');
@@ -8353,6 +8354,8 @@ function shopView(tab, sub, ext) {
 }
 /* ---------- Tienda: saldo arriba, ofertas, cosméticos y VIP; pantalla de compra de gemas y monedas ----------
    Los pagos reales todavía no están conectados (PayPal va después): el botón de precio solo avisa. */
+let SHOP_FROM = '';                                      // pantalla de fuera de la tienda desde la que se entró (para que «Volver» regrese ahí)
+const shopBackHref = () => SHOP_FROM ? '#' + SHOP_FROM : '#/shop/tienda';
 let SHOP_BACK = '';                                      // desde dónde se llegó a comprar (para volver ahí)
 const SHOP_CAP = 0;                                      // tope mensual de compras en USD (0 = aún sin definir: no se muestra la barra)
 const SHOP_PACKS = [                                     // base + extra (gemas y monedas) por cada precio en USD
@@ -8421,7 +8424,7 @@ function colView() {
       <p class="helper">${t('{n} cosméticos · se vende hasta el {d} ({l} días)', { n: (c.grants || []).length, d: ends.toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long' }), l: left })}</p>
       ${c.owned ? `<p class="sh-note">${t('Ya la tienes.')}</p>` : `<button type="button" class="button" data-act="col-buy" data-id="${esc(c.id)}">${t('Comprar')} · $${Number(c.usd).toFixed(2)}</button>`}</section>`;
   };
-  return `<main class="page shop buy"><a class="back" href="#/shop/tienda">‹ ${t('Volver')}</a>
+  return `<main class="page shop buy"><a class="back" href="${shopBackHref()}" data-dir="prev">‹ ${t('Volver')}</a>
   <div class="section-head shop-head"><div><h1>${t('Colaboraciones')}</h1><p>${t('Pagas una vez y recibes todos los cosméticos de la colección. Se compran con dinero real, no con AuriCoins. Lo que compras es tuyo para siempre.')}</p></div></div>
   ${COLS === null ? `<p class="helper">${t('Cargando…')}</p>` : COLS.length ? COLS.map(card).join('') : `<div class="panel sh-empty"><span>${t('Ahora mismo no hay colecciones a la venta.')}</span></div>`}
   <label class="check-line buy-ok"><input type="checkbox" data-act="buy-ok" ${buyOk() ? 'checked' : ''}><span>${t('Soy mayor de 18 años y acepto los')} <button type="button" class="link-btn" data-act="buy-terms">${t('Términos de compra')}</button>.</span></label></main>`;
@@ -8500,7 +8503,7 @@ const EARLY_ACK = new Set();                                  // libros cuyo avi
 function vipView() {
   const vu = getUsers()[S.user] || {};
   if (PKL === null && rwOn() && passOn()) { PKL = []; packLoad(); }
-  const back = SHOP_BACK ? '#' + SHOP_BACK : '#/shop/tienda', own = isOwner(), on = vipOn(S.user);
+  const back = SHOP_BACK ? '#' + SHOP_BACK : shopBackHref(), own = isOwner(), on = vipOn(S.user);
   const vsel = VIP_PLANS.find(p => p.id === VIPT) || VIP_PLANS[1];
   const pkClaimed = !!(PKL || []).find(x => x.id === VIP_PACK.id && x.claimed);
   const vv = (getUsers()[S.user] || {}).vipUntil, expired = !own && !on && !!vv;
@@ -8551,7 +8554,7 @@ function vipView() {
 }
 function buyView(kind) {
   kind = kind === 'monedas' ? 'monedas' : 'gemas'; shopWallet();
-  const isG = kind === 'gemas', b = shopBal(), back = SHOP_BACK ? '#' + SHOP_BACK : '#/shop/tienda';
+  const isG = kind === 'gemas', b = shopBal(), back = SHOP_BACK ? '#' + SHOP_BACK : shopBackHref();
   const amt = (n, x) => isG ? t('{n} gemas', { n: fmtN(n + x) }) : t('{n} AuriCoins', { n: fmtN(n + x) });
   const pack = (p, i) => {
     const n = isG ? p.g : p.c, x = isG ? p.gx : p.cx, best = i === SHOP_PACKS.length - 1;
@@ -8769,7 +8772,7 @@ function shopOffers() {                                  // ofertas del día (la
 function spritesView() {
   shopWallet(); if (!VN_EM) vnEmosLoad().then(() => { if (VN_EM && /^#\/shop\/cosmeticos\/sprites/.test(location.hash)) { KEEP = true; render(); } });   // solo se redibuja si las emociones recién llegaron (si no, se repetía sin parar y la pantalla se congelaba)
   const em = vnAll().filter(e => e.rarity && e.rarity !== 'basic' && !e.free), it = (getUsers()[S.user] || {}).items || [], b = shopBal();
-  return `<main class="page shop"><a class="back" href="#/shop/tienda">‹ ${t('Volver')}</a>
+  return `<main class="page shop"><a class="back" href="${shopBackHref()}" data-dir="prev">‹ ${t('Volver')}</a>
   <div class="section-head shop-head"><div><h1>${t('Sprites sorpresa')}</h1><p>${t('Tienes')} <b>${fmtN(b.coins)}</b> <i class="coin sm" aria-hidden="true"></i></p></div></div>
   <div class="panel sh-gacha"><b>${t('Una emoción al azar por 100 AuriCoins')}</b><p class="helper">${t('Probabilidades: Común 60% · Poco común 25% · Épico 12% · Legendario 3%. Las emociones de temporada no entran en el sorteo.')}</p><button type="button" class="button" data-act="sprite-gacha">${t('Probar suerte')} · 100 <i class="coin sm" aria-hidden="true"></i></button></div>
   <div class="section-head sh-sec"><div><h2>${t('Todas las emociones')}</h2></div></div>
@@ -8894,7 +8897,7 @@ function rwView(side, cat) {
   if (!SHP.rwIn) { SHP.rw = Date.now(); SHP.rwIn = true; }                 // los lazitos bajan solo al entrar (no al cambiar de lado)
   const marks = [['lectura', 'Lectura', 'reader'], ['escritura', 'Escritura', 'writer']];
   const nav = `<div class="shop-marks" role="navigation" aria-label="${esc(t('Lectura y escritura'))}">${marks.map(([k, n, ic], i) => `<a class="shop-mark ${side === k ? 'on' : ''}${Date.now() - SHP.rw < 1300 ? ' mk-in' : ''}" ${side === k ? 'aria-current="page"' : ''} href="#/shop/lyes/${k}" data-replace style="animation-delay:${i * .12}s">${shIcon(ic)}<span>${t(n)}</span></a>`).join('')}</div>`;
-  const back = `<a class="back rw-back" href="#/shop/tienda">‹ ${t('Volver')}</a>`;
+  const back = `<a class="back rw-back" href="${shopBackHref()}" data-dir="prev">‹ ${t('Volver')}</a>`;
   if (cat && sd[2].some(x => x[0] === cat)) {
     shopWallet(); shopDb(); const c = sd[2].find(x => x[0] === cat), items = rwItems(cat), sale = rwShop(cat), bal = shopBal();
     return `<main class="page shop">${back}${nav}<div class="section-head shop-head"><div><h1>${t(c[1])}</h1><p>${t(sd[0])}</p></div></div>
@@ -8910,7 +8913,7 @@ function catView(cat) {
   if (cat === 'sprites') return spritesView();
   shopWallet(); shopDb();
   const c = SHOP_CATS.find(x => x[0] === cat) || SHOP_CATS[0], items = shopCatalog().filter(x => x.cat === c[0]), b = shopBal();
-  return `<main class="page shop"><a class="back" href="#/shop/tienda">‹ ${t('Volver')}</a>
+  return `<main class="page shop"><a class="back" href="${shopBackHref()}" data-dir="prev">‹ ${t('Volver')}</a>
   <div class="section-head shop-head"><div><h1>${t(c[1])}</h1><p>${t('Tienes')} <b>${fmtN(b.coins)}</b> <i class="coin sm" aria-hidden="true"></i></p></div></div>
   ${c[0] === 'skins' ? `<p class="notice sh-note">${t('Las skins de chat sirven para chatear con otras personas y en los libros de chat. Las burbujas también se ven en las novelas visuales.')}</p>` : ''}
   ${items.length ? (c[0] === 'marcos' ? [['Pack de adornos', 'Packs Coquette'], ['Adorno Coquette', 'Adornos Coquette'], ['Lazo para el perfil', 'Lazos'], ['Borde de la foto', 'Bordes de color']].map(([ty, h]) => { const l = items.filter(x => x.ty === ty); return l.length ? `<div class="section-head sh-sec"><div><h2>${t(h)}</h2></div></div><div class="sh-cgrid">${l.map(shCard).join('')}</div>` : ''; }).join('') : `<div class="sh-cgrid">${items.map(shCard).join('')}</div>`) : `<div class="panel sh-empty"><span>${t('Aún no hay nada aquí.')}</span></div>`}
