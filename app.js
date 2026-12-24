@@ -7173,11 +7173,19 @@ function openDefForm() {
     if (ev.target.closest('[data-save]')) { S.def = { name: q('[data-name]').value.trim().slice(0, 30) || 'Alex', gender: g }; S.chars[0] = defCard(); if (S.activeId === DEF_ID) setActive(DEF_ID); else saveChars(); m.remove(); toast(t('Personaje actualizado')); KEEP = true; render(); } };
   document.body.appendChild(m);
 }
+/** Aviso de función VIP: explica y lleva a la compra (la tienda VIP solo está abierta en cuentas con pase) */
+function vipNeeded(msg) {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="modal-box" role="alertdialog" aria-modal="true"><h2>${t('Necesitas VIP para desbloquear esta función')}</h2><p class="helper">${esc(msg || t('Con la cuenta gratis guardas {n} personajes. Con VIP guardas hasta {m}.', { n: FREE_CHARS, m: MAX_CHARS }))}${passOn() ? '' : ' ' + t('El VIP estará disponible pronto.')}</p>
+  <div style="display:flex;gap:10px;margin-top:16px"><button class="button ghost" data-no style="flex:1">${t('Ahora no')}</button>${passOn() ? `<button class="button" data-yes style="flex:1">${t('Ver VIP')}</button>` : ''}</div></div>`;
+  m.onclick = ev => { if (ev.target === m || ev.target.closest('[data-no]')) m.remove(); else if (ev.target.closest('[data-yes]')) { m.remove(); document.querySelectorAll('.modal').forEach(x => x.remove()); location.hash = '#/shop/vip'; } };
+  document.body.appendChild(m);
+}
 /** Hoja inferior para crear / editar un personaje: nombre + foto opcional. after(id) se llama al guardar un personaje NUEVO */
 function openCharForm(id, after) {
   const cur = id ? S.chars.find(c => c.id === id) : null; let photo = cur ? cur.photo || '' : ''; const sp = { ...(cur && cur.sprites || {}) };
   if (id === DEF_ID) return openDefForm();
-  if (!cur && ownChars().length >= charLimit()) { toast(vipOn(S.user) ? t('Puedes guardar hasta {n} personajes.', { n: MAX_CHARS }) : t('Con la cuenta gratis guardas {n} personajes. Para más necesitas VIP.', { n: FREE_CHARS })); if (!vipOn(S.user) && passOn()) location.hash = '#/shop/vip'; return; }
+  if (!cur && ownChars().length >= charLimit()) { if (vipOn(S.user)) return toast(t('Puedes guardar hasta {n} personajes.', { n: MAX_CHARS })); return vipNeeded(); }
   if (cur && charLocked(cur)) return toast(t('Esta tarjeta está bloqueada. Se activa mientras tengas VIP.'));
   const m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box char-form" role="dialog" aria-modal="true" aria-label="${cur ? t('Editar personaje') : t('Crear personaje')}"><button class="icon-btn close-x" data-x aria-label="${esc(t('Cerrar'))}">✕</button><h2>${cur ? t('Editar personaje') : t('Nuevo personaje')}</h2>
