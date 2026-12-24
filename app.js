@@ -4386,7 +4386,7 @@ const RBG_ALL = { ...RBG_PASS, ...RBG_SHOP, ...RBG_PACK };
 const rbgKey = () => { const k = cfg('rbg'); return RBG_ALL[k] && !(S.user && hasItem(S.user, 'rbg:' + k)) ? 'auto' : k; };
 /* Dibujos estáticos: uno fijo a la pantalla (los bordes) y otro abajo; el centro queda limpio para leer */
 const RBG_ART = {
-  estrellada: ['<defs><mask id="rbg-moon" maskUnits="userSpaceOnUse" x="290" y="34" width="60" height="60"><rect x="290" y="34" width="60" height="60" fill="#fff"/><circle cx="327" cy="59" r="13" fill="#000"/></mask></defs><circle cx="320" cy="64" r="15" fill="#f4ecc8" mask="url(#rbg-moon)"/>' + [[30,40,1.4],[84,120,1],[150,30,1.2],[210,90,.9],[260,20,1],[372,150,1.3],[44,260,1],[360,330,1.1],[18,420,1.3],[386,470,1],[60,600,1.2],[350,640,1],[24,760,1.1],[200,790,.9],[290,210,.9],[110,330,.8],[120,70,.8],[250,470,.8],[330,740,1.2],[170,690,.8]].map(([x,y,r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".7"/>`).join(''), '0 0 400 800', 'xMidYMin slice', ''],
+  estrellada: ['<defs><mask id="rbg-moon" maskUnits="userSpaceOnUse" x="290" y="54" width="60" height="60"><rect x="290" y="54" width="60" height="60" fill="#fff"/><circle cx="327" cy="79" r="13" fill="#000"/></mask></defs><circle cx="320" cy="84" r="15" fill="#f4ecc8" mask="url(#rbg-moon)"/>' + [[30,40,1.4],[84,120,1],[150,30,1.2],[210,90,.9],[260,20,1],[372,150,1.3],[44,260,1],[360,330,1.1],[18,420,1.3],[386,470,1],[60,600,1.2],[350,640,1],[24,760,1.1],[200,790,.9],[290,210,.9],[110,330,.8],[120,70,.8],[250,470,.8],[330,740,1.2],[170,690,.8]].map(([x,y,r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".7"/>`).join(''), '0 0 400 800', 'xMidYMin slice', ''],
   atardecer: ['', '', '', '<circle cx="170" cy="215" r="30" fill="#fff2cf" opacity=".85"/><path d="M0 250 L0 205 Q70 180 130 210 T260 200 T340 215 V250Z" fill="#a8648c" opacity=".55"/><path d="M0 250 L0 228 Q90 208 170 232 T340 226 V250Z" fill="#7a4570" opacity=".6"/>'],
   acuarela: ['<ellipse cx="0" cy="40" rx="90" ry="70" fill="#f6b6c8" opacity=".38"/><ellipse cx="400" cy="230" rx="80" ry="90" fill="#b7d3f0" opacity=".42"/><ellipse cx="10" cy="780" rx="100" ry="70" fill="#c7e6c9" opacity=".42"/><ellipse cx="400" cy="800" rx="90" ry="70" fill="#f8dfa6" opacity=".45"/>', '0 0 400 800', 'xMidYMid slice', ''],
   jardin: ['', '', '', '<g stroke="#7aa07f" stroke-width="1.5" fill="none" opacity=".7"><path d="M10 250 Q16 200 8 160"/><path d="M30 250 Q24 210 34 175"/><path d="M320 250 Q326 205 318 165"/></g><g opacity=".85"><circle cx="8" cy="158" r="7" fill="#f2a6bd"/><circle cx="34" cy="172" r="6" fill="#f7c97a"/><circle cx="318" cy="162" r="7" fill="#c9a6e8"/><circle cx="295" cy="215" r="5" fill="#f2a6bd"/><circle cx="52" cy="226" r="5" fill="#9fc8ee"/></g><g fill="#fff"><circle cx="8" cy="158" r="2"/><circle cx="318" cy="162" r="2"/></g>'],
@@ -7478,7 +7478,7 @@ function render() {
   if (a === 'moderation' && b === 'refunds' && isOwner()) sbRefunds().then(ch => ch && softRender());
   if (a === 'moderation' && b === 'pagos' && isOwner()) sbPayments().then(ch => ch && softRender());
   if (a === 'moderation' && b === 'bugs' && isOwner()) { BUG_LAST = Date.now(); sbBugs().then(ch => ch && softRender()); }
-  if (nav) { if (a === 'shop') { if (!String(from).startsWith('/shop')) SHOP_FROM = b && b !== 'tienda' ? from : ''; else if (!b || b === 'tienda') SHOP_FROM = ''; }
+  if (nav) { if (a === 'shop') { SHOP_PREVP = String(from || ''); if (!String(from).startsWith('/shop')) SHOP_FROM = b && b !== 'tienda' ? from : ''; else if (!b || b === 'tienda') SHOP_FROM = ''; }
     if (a === 'shop' && !String(from).startsWith('/shop')) SHP.t = Date.now(); if (a === 'shop' && b === 'comprar' && from && (!String(from).startsWith('/shop') || String(from).startsWith('/shop/cosmeticos'))) SHOP_BACK = from; PFEDIT = false; EPD = null; SHOWC = !!HLC; LASTP = path; NAVDIR = ''; NOTIF_OPEN = false; SETDEEP = a === 'settings' && !!b && from === '/settings'; }
   if (!S.user && a === 'user' && b) LS.set('auri.next', { p: path, t: Date.now() });
   if (!S.user && a === 'story' && b) LS.set('auri.next', { p: path, t: Date.now() });                // quien llega por un enlace sin cuenta: se recuerda a qué libro iba, para llevarlo ahí al entrar
@@ -8354,6 +8354,7 @@ function shopView(tab, sub, ext) {
 }
 /* ---------- Tienda: saldo arriba, ofertas, cosméticos y VIP; pantalla de compra de gemas y monedas ----------
    Los pagos reales todavía no están conectados (PayPal va después): el botón de precio solo avisa. */
+let SHOP_PREVP = '';                                     // pantalla inmediatamente anterior a la de la tienda en que estás
 let SHOP_FROM = '';                                      // pantalla de fuera de la tienda desde la que se entró (para que «Volver» regrese ahí)
 const shopBackHref = () => SHOP_FROM ? '#' + SHOP_FROM : '#/shop/tienda';
 let SHOP_BACK = '';                                      // desde dónde se llegó a comprar (para volver ahí)
@@ -8897,7 +8898,7 @@ function rwView(side, cat) {
   if (!SHP.rwIn) { SHP.rw = Date.now(); SHP.rwIn = true; }                 // los lazitos bajan solo al entrar (no al cambiar de lado)
   const marks = [['lectura', 'Lectura', 'reader'], ['escritura', 'Escritura', 'writer']];
   const nav = `<div class="shop-marks" role="navigation" aria-label="${esc(t('Lectura y escritura'))}">${marks.map(([k, n, ic], i) => `<a class="shop-mark ${side === k ? 'on' : ''}${Date.now() - SHP.rw < 1300 ? ' mk-in' : ''}" ${side === k ? 'aria-current="page"' : ''} href="#/shop/lyes/${k}" data-replace style="animation-delay:${i * .12}s">${shIcon(ic)}<span>${t(n)}</span></a>`).join('')}</div>`;
-  const back = `<a class="back rw-back" href="${shopBackHref()}" data-dir="prev">‹ ${t('Volver')}</a>`;
+  const back = `<a class="back rw-back" href="${cat && SHOP_PREVP.startsWith('/shop') ? '#/shop/lyes/' + side : shopBackHref()}" data-dir="prev">‹ ${t('Volver')}</a>`;
   if (cat && sd[2].some(x => x[0] === cat)) {
     shopWallet(); shopDb(); const c = sd[2].find(x => x[0] === cat), items = rwItems(cat), sale = rwShop(cat), bal = shopBal();
     return `<main class="page shop">${back}${nav}<div class="section-head shop-head"><div><h1>${t(c[1])}</h1><p>${t(sd[0])}</p></div></div>
