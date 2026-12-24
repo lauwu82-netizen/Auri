@@ -3671,7 +3671,7 @@ window.I18N = { en: {
   "Predeterminado": "Default",
   "Con VIP": "With VIP",
   "Personaje de Auri": "Auri character",
-  "Para probar rápido sin crear nada. Cambia el nombre y el género, y salen los sprites que le corresponden. No cuenta en tu límite de personajes.": "For a quick try without creating anything. Change the name and gender and the matching sprites show up. It does not count toward your character limit.",
+  "Para probar rápido sin crear nada. Cambia el nombre y la apariencia (chico, chica o andrógino), y salen los sprites que le corresponden. No cuenta en tu límite de personajes.": "For a quick try without creating anything. Change the name and the look (boy, girl or androgynous) and the matching sprites show up. It does not count toward your character limit.",
   "Chico": "Boy",
   "Chica": "Girl",
   "Leerás como": "You will read as",

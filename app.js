@@ -54,8 +54,8 @@ const emptyChar = () => ({ name: '', surname: '', nickname: '', hair: '', eyes: 
 const saveChars = () => LS.set(uk('chars'), { list: S.chars.filter(c => !c.def), active: S.activeId, def: S.def });
 const MAX_CHARS = 10, FREE_CHARS = 3;                  // cuántos personajes propios guarda cada persona: 3 gratis, hasta 10 con VIP
 /* Tarjeta predeterminada: no cuenta en el límite ni se borra; solo se le cambia nombre y género (chico, chica, no binario). Los sprites van en sprites/def/<género>/<emoción>.webp */
-const DEF_ID = -1, DEF_GEN = { chico: 'Chico', chica: 'Chica', nb: 'No binario' }, DEF_EMOS = ['neutral', 'feliz', 'triste', 'sonrojado', 'asustado', 'enojado'];     // DEF_EMOS: emociones con archivo (por ahora solo existen las del chico; chica y no binario llegan después)
-const DEF_READY = ['chico'];                              // géneros con sprites ya subidos; los demás usan los del chico hasta tenerlos
+const DEF_ID = -1, DEF_GEN = { chico: 'Chico', chica: 'Chica', andro: 'Andrógino' }, DEF_EMOS = ['neutral', 'feliz', 'triste', 'sonrojado', 'asustado', 'enojado'];     // DEF_EMOS: emociones con archivo (por ahora solo existen las del chico; chica y no binario llegan después)
+const DEF_READY = ['chico', 'chica', 'andro'];             // apariencias con sprites subidos; si falta alguna, usa la del chico
 const defSpr = g => { const o = {}; DEF_EMOS.forEach(k => { o[k] = new URL(`sprites/def/${DEF_READY.includes(g) ? g : 'chico'}/${k}.webp`, document.baseURI).href; }); return o; };
 const defCard = () => ({ id: DEF_ID, def: true, ...emptyChar(), name: (S.def && S.def.name) || 'Alex', gender: (S.def && S.def.gender) || 'chico', sprites: defSpr(S.def && S.def.gender), sprRights: true });
 const charLimit = () => vipOn(S.user) ? MAX_CHARS : FREE_CHARS;
@@ -65,7 +65,7 @@ const chImg = c => c.photo || (c.def && c.sprites && c.sprites.neutral) || '';
 function loadChars() {
   const saved = LS.get(uk('chars'), null), old = LS.get(uk('reader'), null);
   const list = saved && saved.list ? saved.list : old && old.name ? [{ id: 1, ...emptyChar(), ...old }] : [];   // migra la tarjeta única anterior
-  const d = saved && saved.def; S.def = { name: d && typeof d.name === 'string' && d.name.trim() ? d.name.slice(0, 30) : 'Alex', gender: d && DEF_GEN[d.gender] ? d.gender : 'chico' };
+  const d = saved && saved.def; S.def = { name: d && typeof d.name === 'string' && d.name.trim() ? d.name.slice(0, 30) : 'Alex', gender: d && DEF_GEN[d && d.gender === 'nb' ? 'andro' : d && d.gender] ? (d.gender === 'nb' ? 'andro' : d.gender) : 'chico' };
   S.chars = [defCard(), ...list.filter(c => (c.name || c.photo) && !c.def).slice(0, MAX_CHARS)];
   S.activeId = saved && saved.active !== undefined ? saved.active : (S.chars[1] || S.chars[0]).id;
   setActive(S.activeId, true);
@@ -7161,10 +7161,10 @@ function openDefForm() {
   let g = S.def.gender; const m = document.createElement('div'); m.className = 'modal sheet';
   const gb = () => Object.keys(DEF_GEN).map(k => `<button type="button" class="button ${k === g ? '' : 'secondary'} sm" data-g="${k}" aria-pressed="${k === g}">${t(DEF_GEN[k])}</button>`).join('');
   m.innerHTML = `<div class="modal-box char-form" role="dialog" aria-modal="true" aria-label="${esc(t('Personaje de Auri'))}"><button class="icon-btn close-x" data-x aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Personaje de Auri')}</h2>
-  <p class="helper">${t('Para probar rápido sin crear nada. Cambia el nombre y el género, y salen los sprites que le corresponden. No cuenta en tu límite de personajes.')}</p>
+  <p class="helper">${t('Para probar rápido sin crear nada. Cambia el nombre y la apariencia (chico, chica o andrógino), y salen los sprites que le corresponden. No cuenta en tu límite de personajes.')}</p>
   <div class="cf-photo"><span class="cf-prev" data-prev></span></div>
   <div class="form-group"><label>${t('Nombre del personaje')}</label><input class="field" data-name maxlength="30" placeholder="Alex" value="${esc(S.def.name)}"></div>
-  <div class="form-group"><label>${t('Género')}</label><div class="cf-two" data-gs style="gap:8px;flex-wrap:wrap">${gb()}</div></div>
+  <div class="form-group"><label>${t('Apariencia')}</label><div class="cf-two" data-gs style="gap:8px;flex-wrap:wrap">${gb()}</div></div>
   <div class="cf-btns"><button class="button ghost" data-cancel>${t('Cancelar')}</button><button class="button" data-save>${t('Guardar')}</button></div></div>`;
   const q = s => m.querySelector(s), prev = () => { const u = defSpr(g).neutral; q('[data-prev]').innerHTML = `<img src="${esc(u)}" alt="" onerror="this.replaceWith(document.createTextNode('🙂'))">`; };
   prev();
