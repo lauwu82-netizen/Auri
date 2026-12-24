@@ -6372,36 +6372,52 @@ async function founderClaim(silent) {
   document.body.appendChild(m);
 }
 /* Postulación para el equipo de moderación: la persona cuenta por qué; la Owner ve la lista y la invita (el ascenso sigue siendo por invitación) */
-let MODAPP = null, MODAPP_LOAD = false;
+let MODAPP = null, MODAPP_LOAD = false, MODSLOTS = null;
 const modAppShown = () => !isGuest() && cloud() && !!sbSes() && (isOwner() || (roleOf(S.user) === 'USER' && isAdult(getUsers()[S.user])));
 async function modAppLoad(force) {
   if (MODAPP_LOAD || (MODAPP && !force)) return; MODAPP_LOAD = true;
-  const q = isOwner() ? '/rest/v1/mod_applications?select=id,user_id,motive,experience,availability,status,created_at,profiles(name,username)&order=created_at.desc' : '/rest/v1/mod_applications?select=id,motive,experience,availability,status,created_at&limit=1';
-  const r = await sbApi(q); MODAPP = r.ok && Array.isArray(r.data) ? r.data : []; MODAPP_LOAD = false;
+  const q = isOwner() ? '/rest/v1/mod_applications?select=id,user_id,motive,experience,availability,full_name,age,country,status,created_at,profiles(name,username)&order=created_at.desc' : '/rest/v1/mod_applications?select=id,motive,experience,availability,status,created_at&limit=1';
+  const [r, sl] = await Promise.all([sbApi(q), sbApi('/rest/v1/rpc/mod_slots', { method: 'POST', body: {} })]);
+  MODAPP = r.ok && Array.isArray(r.data) ? r.data : []; MODSLOTS = sl.ok && sl.data && typeof sl.data === 'object' ? sl.data : null; MODAPP_LOAD = false;
   if (location.hash === '#/settings/equipo') { KEEP = true; render(); }
 }
+const ownerDmKey = () => { const e = Object.entries(getUsers()).find(([k, u]) => u && u.role === 'OWNER' && k !== S.user); return e ? e[0] : ''; };
 function modAppBody() {
   if (!modAppShown()) return `<section class="panel set-sec"><p class="helper">${t('Esta sección no está disponible para tu cuenta.')}</p></section>`;
   if (MODAPP === null) { modAppLoad(); return `<section class="panel set-sec"><p class="helper">${t('Cargando…')}</p></section>`; }
+  const sl = MODSLOTS, slLine = sl ? `<p class="helper"><b>${t('Equipo: {u} de {m} lugares ocupados', { u: sl.used, m: sl.max })}</b> · ${t('Incluye moderación y administración.')}</p>` : '';
   if (isOwner()) {
-    const st = { new: '', invited: t('Invitación enviada'), discarded: t('Descartada') };
+    const st = { new: '', invited: t('Invitación enviada'), discarded: t('Descartada') }, full = sl && sl.left <= 0;
     const row = a => { const pf = a.profiles || {}, key = remoteKey(a.user_id);
-      return `<div class="log-row"><div class="log-top"><b>${esc(pf.name || '')}</b><time class="helper">${esc(fmtDate(a.created_at))}</time></div><div class="helper">@${esc(pf.username || '')}${st[a.status] ? ' · ' + esc(st[a.status]) : ''}</div>
+      return `<div class="log-row"><div class="log-top"><b>${esc(a.full_name || pf.name || '')}</b><time class="helper">${esc(fmtDate(a.created_at))}</time></div><div class="helper">@${esc(pf.username || '')} · ${esc(String(a.age || ''))} ${t('años')} · ${esc(a.country || '')}${st[a.status] ? ' · ' + esc(st[a.status]) : ''}</div>
       <p style="white-space:pre-wrap;margin:8px 0 0"><b>${t('Por qué quiere ser parte del equipo')}</b><br>${esc(a.motive)}</p>
       ${a.experience ? `<p style="white-space:pre-wrap;margin:8px 0 0"><b>${t('Experiencia')}</b><br>${esc(a.experience)}</p>` : ''}
       ${a.availability ? `<p style="margin:8px 0 0"><b>${t('Disponibilidad')}</b><br>${esc(a.availability)}</p>` : ''}
-      <div class="rp-acts" style="margin-top:10px"><a class="button ghost sm" href="#/user/${encodeURIComponent(key)}">${t('Ver perfil')}</a>${a.status === 'new' ? `<button type="button" class="button sm" data-act="modapp-invite" data-id="${esc(a.id)}" data-key="${esc(key)}">${t('Invitar a moderar')}</button><button type="button" class="button ghost sm" data-act="modapp-discard" data-id="${esc(a.id)}">${t('Descartar')}</button>` : ''}</div></div>`; };
-    return `<section class="panel set-sec"><p class="helper">${t('Postulaciones recibidas')} (${MODAPP.length}). ${t('Para ascender a alguien, usa «Invitar a moderar»: le llega la invitación como siempre.')}</p>${MODAPP.length ? MODAPP.map(row).join('') : `<p class="helper">${t('Todavía no hay postulaciones.')}</p>`}</section>`;
+      <div class="rp-acts" style="margin-top:10px"><a class="button ghost sm" href="#/user/${encodeURIComponent(key)}">${t('Ver perfil')}</a>${a.status === 'new' ? `${full ? '' : `<button type="button" class="button sm" data-act="modapp-invite" data-id="${esc(a.id)}" data-key="${esc(key)}">${t('Invitar a moderar')}</button>`}<button type="button" class="button ghost sm" data-act="modapp-discard" data-id="${esc(a.id)}">${t('Descartar')}</button>` : ''}</div></div>`; };
+    return `<section class="panel set-sec">${slLine}${full ? `<p class="notice">${t('El equipo está completo: no se pueden enviar más invitaciones ni recibir postulaciones nuevas.')}</p>` : ''}<p class="helper">${t('Postulaciones recibidas')} (${MODAPP.length}). ${t('Para ascender a alguien, usa «Invitar a moderar»: le llega la invitación como siempre.')}</p>${MODAPP.length ? MODAPP.map(row).join('') : `<p class="helper">${t('Todavía no hay postulaciones.')}</p>`}</section>`;
   }
-  const mine = MODAPP[0], note = `<p class="notice">${t('Por ahora este puesto no tiene sueldo, por cuestiones económicas. La idea es que lo tenga en el futuro, si el proyecto continúa.')}</p>`;
+  const mine = MODAPP[0];
+  const terms = `<div class="notice"><b>${t('Antes de postularte, lee con calma')}</b><ul style="margin:8px 0 0;padding-left:18px">
+    <li>${t('Al principio este puesto no tiene pago. El trabajo que se haga antes de que Auri empiece a recibir ingresos no cuenta para ningún pago.')}</li>
+    <li>${t('Cuando Auri empiece a recibir dinero, desde ese momento sí habrá sueldo. Los pagos se harán por PayPal.')}</li>
+    <li>${t('No hay una fecha fija: depende del éxito de Auri. Si empieza bien y recibe ingresos, los pagos llegarán muy pronto; si tarda en recibirlos, el sueldo también tardará un poco.')}</li>
+    <li>${t('Para que funcione, se necesita tu colaboración para promocionar Auri y conseguir más usuarios.')}</li>
+    <li>${t('La Owner siempre aclarará las novedades sobre este tema.')}</li></ul></div>`;
   if (mine) {
-    const msg = mine.status === 'invited' ? t('La Owner te envió una invitación: revisa tus notificaciones.') : mine.status === 'discarded' ? t('Esta vez no fue posible. ¡Gracias por postularte!') : t('Tu postulación está en revisión. Te avisaremos si hay novedades.');
-    return `<section class="panel set-sec">${note}<p><b>${msg}</b></p>${mine.status === 'new' ? `<button type="button" class="button ghost" data-act="modapp-withdraw">${t('Retirar postulación')}</button>` : ''}</section>`;
+    const dm = ownerDmKey(), msg = mine.status === 'invited' ? t('La Owner te envió una invitación: revisa tus notificaciones.') : mine.status === 'discarded' ? t('Esta vez no fue posible. ¡Gracias por postularte!') : t('Tu postulación está en revisión. Te avisaremos si hay novedades.');
+    return `<section class="panel set-sec">${terms}<p><b>${msg}</b></p>${mine.status === 'new' ? `<p class="helper">${t('Siguiente paso: mándame un mensaje directo para hacerte una entrevista.')}</p>${dm ? `<a class="button" href="#/messages/${encodeURIComponent(dm)}" data-dir="next" style="display:block;text-align:center;margin-bottom:10px">${t('Escribir a la Owner')}</a>` : ''}<button type="button" class="button ghost" data-act="modapp-withdraw">${t('Retirar postulación')}</button>` : ''}</section>`;
   }
-  return `<section class="panel set-sec"><p class="helper">${t('El equipo de moderación revisa los capítulos y cuida la comunidad. Cuéntanos un poco sobre ti.')}</p>${note}
+  if (sl && sl.left <= 0) return `<section class="panel set-sec">${slLine}<p><b>${t('Por ahora el equipo de moderación está completo. ¡Gracias por tu interés!')}</b></p></section>`;
+  return `<section class="panel set-sec"><p class="helper">${t('El equipo de moderación revisa los capítulos y cuida la comunidad. Cuéntanos un poco sobre ti.')}</p>${slLine}${terms}
+    <div class="form-group"><label for="ma-name">${t('Nombre completo')}</label><input id="ma-name" class="field" maxlength="80" autocomplete="name"></div>
+    <div class="form-group"><label for="ma-age">${t('Edad')}</label><input id="ma-age" class="field" type="number" inputmode="numeric" min="18" max="120"></div>
+    <div class="form-group"><label for="ma-country">${t('País')}</label><input id="ma-country" class="field" maxlength="60" autocomplete="country-name"></div>
     <div class="form-group"><label for="ma-motive">${t('¿Por qué quieres ser parte del equipo?')}</label><textarea id="ma-motive" class="textarea" maxlength="1500"></textarea></div>
     <div class="form-group"><label for="ma-exp">${t('Experiencia (opcional)')}</label><textarea id="ma-exp" class="textarea" maxlength="1000" placeholder="${esc(t('Ej: he moderado otras comunidades o foros'))}"></textarea></div>
     <div class="form-group"><label for="ma-av">${t('Disponibilidad (opcional)')}</label><input id="ma-av" class="field" maxlength="200" placeholder="${esc(t('Ej: tardes y fines de semana'))}"></div>
+    <label class="imgr-opt" style="margin-top:8px"><input type="checkbox" id="ma-ok"><span>${t('He leído y acepto las condiciones de arriba.')}</span></label>
+    <div class="form-group"><label for="ma-sig">${t('Firma (escribe tu nombre completo)')}</label><input id="ma-sig" class="field" maxlength="80" autocomplete="off"></div>
+    <p class="helper">${t('Al final, te pediremos que me escribas un mensaje directo para hacerte una entrevista.')}</p>
     <p class="error-line" id="ma-err" role="alert"></p><button type="button" class="button" style="width:100%" data-act="modapp-send">${t('Enviar postulación')}</button></section>`;
 }
 function badgeModal(keys, one) {
@@ -7997,9 +8013,10 @@ document.addEventListener('click', e => {
       rwModal(rows.filter(x => x.kind !== 'sprite_pick' && x.kind !== 'sprite_random'), t('Nivel {n}', { n }), `<p class="rw-lab">${esc(t(lab))}</p><p class="helper">${esc(t(done ? 'Ya lo reclamaste.' : pend ? 'Listo para reclamar: usa el botón Reclamar.' : st.level < n ? 'Todavía no llegas a este nivel.' : 'Necesitas el pase para reclamar esto.'))}</p>`); },
     'badges-pick': () => openBadgePick(),
     'founder-gift': () => founderClaim(),
-    'modapp-send': async () => { const g = q => (($(q) || {}).value || '').trim(), er = $('#ma-err'), motive = g('#ma-motive');
-      if (motive.length < 20) { er.textContent = t('Cuéntanos con un poco más de detalle por qué quieres ser parte del equipo (mínimo 20 caracteres).'); return; }
-      el.disabled = true; const r = await sbApi('/rest/v1/rpc/apply_moderation', { method: 'POST', body: { p_motive: motive, p_exp: g('#ma-exp'), p_av: g('#ma-av') } }); el.disabled = false;
+    'modapp-send': async () => { const g = q => (($(q) || {}).value || '').trim(), er = $('#ma-err'), motive = g('#ma-motive'), nm = g('#ma-name'), age = parseInt(g('#ma-age'), 10), ct = g('#ma-country'), sig = g('#ma-sig');
+      const bad = nm.length < 3 ? t('Escribe tu nombre completo.') : !(age >= 18 && age <= 120) ? t('Escribe una edad válida (18 años o más).') : ct.length < 2 ? t('Escribe tu país.') : motive.length < 20 ? t('Cuéntanos con un poco más de detalle por qué quieres ser parte del equipo (mínimo 20 caracteres).') : !($('#ma-ok') || {}).checked ? t('Marca la casilla para aceptar las condiciones.') : sig.toLowerCase() !== nm.toLowerCase() ? t('La firma debe ser igual a tu nombre completo.') : '';
+      if (bad) { er.textContent = bad; return; }
+      el.disabled = true; const r = await sbApi('/rest/v1/rpc/apply_moderation', { method: 'POST', body: { p_motive: motive, p_exp: g('#ma-exp'), p_av: g('#ma-av'), p_name: nm, p_age: age, p_country: ct, p_signature: sig, p_accept: true } }); el.disabled = false;
       if (!r.ok) { er.textContent = rpcMsg(r); return; } toast(t('¡Postulación enviada! Gracias.')); await modAppLoad(true); KEEP = true; render(); },
     'modapp-withdraw': () => dialog('¿Retirar tu postulación?', 'Podrás volver a postularte cuando quieras.', 'Retirar', 'Cancelar', async () => { const r = await sbApi('/rest/v1/mod_applications?user_id=eq.' + (sbSes().user || {}).id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); if (!r.ok) return toast(rpcMsg(r)); MODAPP = null; KEEP = true; render(); }),
     'modapp-invite': async () => { el.disabled = true; const e = await inviteMod(el.dataset.key); if (e) { el.disabled = false; return toast(e); }

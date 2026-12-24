@@ -59,3 +59,6 @@ J. Documentos legales a preparar para su revisión: términos y condiciones gene
 
 ## Colaboraciones mensuales con novelas visuales (pendiente, prioridad)
 Daniela quiere hacer colaboraciones mensuales con novelas visuales. Aprovechar a la abogada para los términos de colaboración (derechos de autor y licencia de la obra, pagos o reparto, plazos y exclusividad, créditos, uso de imágenes y personajes, contenido +18 y menores, cómo se termina la colaboración). Se arma después de los términos de compra y de menores.
+
+## Equipo de moderación sin sueldo al inicio (pendiente de revisión)
+Texto de la postulación (Ajustes → Equipo de moderación): puesto sin pago al principio, el trabajo previo no cuenta para pago, sueldo por PayPal cuando Auri reciba ingresos, sin fecha fija, se pide ayuda para promocionar Auri. Se firma con el nombre completo. Preguntar a la abogada: si conviene un acuerdo de voluntariado por escrito, si hay riesgo de que se considere relación laboral, cómo redactar el pago futuro y los impuestos, y qué datos de las personas postuladas se pueden guardar (nombre, edad, país).
