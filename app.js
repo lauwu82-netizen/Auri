@@ -742,7 +742,7 @@ async function sha(text) {
   } catch { let h = 5381; for (const c of text) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0; return 'x' + h; }
 }
 /* --- Registro con cuestionario: cumpleaños, género e intereses --- */
-const MIN_AGE = 13;                                    // edad mínima para crear una cuenta (ajústala según tu país)
+const MIN_AGE = 18;                                    // beta cerrada: solo mayores de edad (el servidor también lo exige; ver supabase/168)
 const GENDERS = ['Hombre', 'Mujer', 'No binario', 'Otro'];
 const INTERESTS = [['Anime', '🌸'], ['AU', '🌀'], ['Enemies to lovers', '⚔️'], ['Dark romance', '🖤'], ['Cute', '🧸'], ['Fluff', '☁️'], ['Slow burn', '🕯️'], ['Friends to lovers', '🤝'], ['Angst', '💔'], ['Hurt/comfort', '🩹'],
   ['Comedia', '😂'], ['Drama', '🎭'], ['Romance', '💞'], ['Fantasía', '🧙'], ['Ciencia ficción', '🚀'], ['Misterio', '🔍'], ['Terror', '👻'], ['Slice of life', '🍵'], ['Escuela', '🏫'], ['Mafia', '🕶️'],
@@ -1725,6 +1725,7 @@ async function register({ name, username, email, pass, pass2 }) {      // paso 0
   if (pass !== pass2) return t('Las contraseñas no coinciden.');
   if (await usernameTaken(username)) return t('Ese nombre de usuario ya está en uso.');
   if (!cloud() && users[email]) return t('Ese correo ya tiene una cuenta.');
+  if (cloud()) { const o = await sbFetch('/rest/v1/rpc/signup_open', { method: 'POST', token: await sbToken(), body: {} }); if (o.ok && o.data === false) return t('Los cupos de la beta de Auri ya están llenos. ¡Gracias por tu interés!'); }   // tope de cuentas (el servidor también lo exige)
   const salt = Math.random().toString(36).slice(2);
   PENDING = { name, username, email, salt, hash: cloud() ? '' : await sha(salt + pass), pass: cloud() ? pass : '' }; QZ = { step: 1, comm: detectComm(), birth: '', gender: '', interests: [], mature: false, blocked: false, terms: false };
   go('/signup'); return '';
@@ -1811,7 +1812,7 @@ const interestChips = (sel, act) => `<div class="qz-chips">${INTERESTS.map(([n, 
 function signupView() {
   const q = QZ, adult = validBirth(q.birth) && ageOf(q.birth) >= 18;
   const top = `<div class="qz-top"><button class="icon-btn" data-act="qz-back" aria-label="${esc(t('Atrás'))}">‹</button><div class="qz-dots" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${q.step}" aria-label="${esc(t('Paso {n} de 3', { n: q.step }))}">${[1, 2, 3].map(i => `<i class="qz-dot ${i < q.step ? 'done' : i === q.step ? 'on' : ''}"></i>`).join('')}</div><span style="width:40px"></span></div>`;
-  if (q.blocked) return `<main class="qz-wrap"><div class="qz-card" style="justify-content:center;text-align:center"><div class="end-emoji">🌙</div><h1>${t('Todavía no puedes unirte')}</h1><p class="helper">${t('Auri es para personas de {n} años o más, así que no podemos crear tu cuenta. ¡Gracias por entender!', { n: MIN_AGE })}</p><div class="qz-foot"><button class="button" data-act="qz-exit">${t('Volver al inicio')}</button></div></div></main>`;
+  if (q.blocked) return `<main class="qz-wrap"><div class="qz-card" style="justify-content:center;text-align:center"><div class="end-emoji">🌙</div><h1>${t('Todavía no puedes unirte')}</h1><p class="helper">${t('Por ahora Auri es solo para personas de {n} años o más, así que no podemos crear tu cuenta. ¡Gracias por entender!', { n: MIN_AGE })}</p><div class="qz-foot"><button class="button" data-act="qz-exit">${t('Volver al inicio')}</button></div></div></main>`;
   let body;
   if (q.step === 1) body = `<span class="eyebrow">${t('Paso {n} de 3', { n: 1 })}</span><h1>${t('¿Cuándo es tu cumpleaños? 🎂')}</h1><p class="helper">${t('Lo usamos para mostrarte contenido adecuado para tu edad. No se muestra en tu perfil.')}</p>
     <input id="qz-birth" type="date" class="field" style="margin-top:18px" min="1900-01-01" max="${today()}" value="${esc(q.birth)}" aria-label="${esc(t('Fecha de nacimiento'))}"><p class="error" id="qz-err"></p>
@@ -3005,7 +3006,7 @@ const TERMS = `<ol>
 /** Términos generales de uso (BORRADOR: debe revisarlos una persona con formación legal antes de lanzar) */
 const TERMS_GEN = `<ol>
 <li><b>Aceptación y cambios.</b> Al crear una cuenta o usar Auri aceptas estos términos, los de contenido, los de compra (si compras) y la política de privacidad. Podemos actualizarlos; si el cambio es importante te avisaremos dentro de la app. Si sigues usando Auri después del aviso, entendemos que los aceptas.</li>
-<li><b>Edad.</b> Para tener una cuenta debes tener al menos ${MIN_AGE} años. Si eres menor de edad según las leyes de tu país, necesitas el permiso de tu madre, padre o tutor para usar Auri, y esa persona es responsable de que cumplas estos términos. Las compras con dinero real son solo para personas mayores de 18 años.</li>
+<li><b>Edad.</b> Por ahora Auri es solo para personas mayores de ${MIN_AGE} años: para tener una cuenta debes tener al menos esa edad. Las compras con dinero real son solo para personas mayores de 18 años.</li>
 <li><b>Una cuenta por persona.</b> Cada persona usa su propia cuenta. No se permiten varias cuentas de la misma persona, bots, hacerse pasar por otra persona ni declarar una edad falsa. Sí puede tener cuenta otra persona (por ejemplo, un familiar o una amistad), y puedes crear una cuenta nueva si perdiste el acceso a la anterior: en ese caso escríbenos a ${SUPPORT_EMAIL}.</li>
 <li><b>Tu cuenta.</b> Eres responsable de tu contraseña y de lo que se haga con tu cuenta. No la prestes ni la vendas. Si crees que alguien entró sin permiso, avísanos cuanto antes.</li>
 <li><b>Uso permitido.</b> No uses Auri para hacer daño: no intentes entrar a cuentas ajenas, saltarte la seguridad, sobrecargar los servidores, usar bots ni copiar datos o contenido de forma masiva.</li>
