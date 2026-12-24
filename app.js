@@ -6398,6 +6398,7 @@ function modAppBody() {
   }
   const mine = MODAPP[0];
   const terms = `<div class="notice"><b>${t('Antes de postularte, lee con calma')}</b><ul style="margin:8px 0 0;padding-left:18px">
+    <li>${t('Por ahora tu trabajo será aprobar o rechazar capítulos y revisar reportes. Todo lo demás lo hace la Owner. Cuando haya sueldo, las funciones serán más amplias.')}</li>
     <li>${t('Al principio este puesto no tiene pago. El trabajo que se haga antes de que Auri empiece a recibir ingresos no cuenta para ningún pago.')}</li>
     <li>${t('Cuando Auri empiece a recibir dinero, desde ese momento sí habrá sueldo. Los pagos se harán por PayPal.')}</li>
     <li>${t('No hay una fecha fija: depende del éxito de Auri. Si empieza bien y recibe ingresos, los pagos llegarán muy pronto; si tarda en recibirlos, el sueldo también tardará un poco.')}</li>

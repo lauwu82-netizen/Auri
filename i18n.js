@@ -3756,6 +3756,7 @@ window.I18N = { en: {
   "Escribe tu país.": "Enter your country.",
   "Marca la casilla para aceptar las condiciones.": "Tick the box to accept the conditions.",
   "La firma debe ser igual a tu nombre completo.": "The signature must match your full name.",
+  "Por ahora tu trabajo será aprobar o rechazar capítulos y revisar reportes. Todo lo demás lo hace la Owner. Cuando haya sueldo, las funciones serán más amplias.": "For now your work will be approving or rejecting chapters and reviewing reports. Everything else is handled by the Owner. Once there is a salary, the duties will be broader.",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
