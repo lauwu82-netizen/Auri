@@ -4312,7 +4312,7 @@ function chaptersView() {
   return `<main class="page story-layout" data-chapter-index="${esc(chapterIndexSkin())}"><div class="section-head" style="margin-top:0"><div><span class="eyebrow">☰ ${t('Capítulos')}</span><h2 style="margin-top:8px">${esc(W.title)}</h2><p>${t('Cada capítulo se escribe en su propia pantalla.')}</p></div><button class="button secondary sm" data-act="info-go">✎ ${t('Datos de la historia')}</button></div>
   ${statusNote(W) ? `<p class="notice" style="margin-bottom:14px">${esc(statusNote(W))}</p>` : ''}
   ${!W.chapters.some(c => chKind(c) === 'prologue') ? `<button type="button" class="button ghost ch-extra" data-act="ch-pro">＋ ${t('Añadir prólogo (opcional)')}</button>` : ''}
-  <div class="ch-list ch-list-big">${W.chapters.map((c, i) => `<div class="ch-item"><button type="button" class="ch-open ${chKind(c) ? 'ch-special' : ''}" data-act="ch-go" data-cid="${c.id}" aria-label="${esc(t('Abrir capítulo {n}: {title}', { n: chKind(c) ? chLabel(W.chapters, i) : chNumOf(W.chapters, i), title: c.title || t('Sin título') }))}">${cardsSkin() ? `${chapterIndexNumberHTML(chNumOf(W.chapters, i), chKind(c))}<b class="ic-title">${esc(c.title || t('Sin título'))}</b><span class="ic-state">${esc(t(CH_STATUS[c.status || 'draft'] || CH_STATUS.draft))}</span>${chapterIndexArrowHTML()}` : `<b>${chLabel(W.chapters, i)}</b><span class="ic-title">${esc(c.title || t('Sin título'))}</span><i class="ic-state">${CH_MARK[c.status] || ''}</i>`}${schTag(c)}</button><button type="button" class="icon-btn ch-trash" data-act="ch-trash" data-cid="${c.id}" aria-label="${esc(t('Eliminar {x}', { x: c.title || t('capítulo {n}', { n: i + 1 }) }))}">${TRASH}</button></div>`).join('')}</div>
+  <div class="ch-list ch-list-big">${W.chapters.map((c, i) => `<div class="ch-item"><button type="button" class="ch-open ${chKind(c) ? 'ch-special' : ''}" data-act="ch-go" data-cid="${c.id}" aria-label="${esc(t('Abrir capítulo {n}: {title}', { n: chKind(c) ? chLabel(W.chapters, i) : chNumOf(W.chapters, i), title: c.title || t('Sin título') }))}">${cardsSkin() ? `${chapterIndexNumberHTML(chNumOf(W.chapters, i), chKind(c))}<b class="ic-title">${esc(c.title || t('Sin título'))}</b><span class="ic-state">${esc(t(CH_STATUS[c.status || 'draft'] || CH_STATUS.draft))}</span>${chapterIndexArrowHTML()}` : `<b>${chLabel(W.chapters, i)}</b><span class="ic-title">${esc(c.title || t('Sin título'))}</span><i class="ic-state">${CH_MARK[c.status] || ''}</i>`}${schTag(c)}</button><button type="button" class="icon-btn ch-trash" data-act="ch-menu" data-cid="${c.id}" aria-haspopup="dialog" aria-label="${esc(t('Opciones de {x}', { x: c.title || t('capítulo {n}', { n: i + 1 }) }))}">${DOTS_V}</button></div>`).join('')}</div>
   ${boostActive(W.id) ? `<p class="notice bst-on" style="margin-top:12px">${t('Impulso activo')} · ${esc(boostLeft(boostActive(W.id)))}</p>` : ''}
   ${!W.chapters.some(c => chKind(c) === 'epilogue') ? `<button type="button" class="button ghost ch-extra" data-act="ch-epi">＋ ${t('Añadir epílogo (opcional)')}</button>` : ''}
   ${vnEntry()}
@@ -4614,7 +4614,7 @@ function chapterView(cid) {
   <div class="wf-paper"><input id="w-ch-title" class="wf-title" data-cid="${ch.id}" value="${esc(ch.title)}" placeholder="${esc(t('Título del capítulo'))}">
   <textarea id="w-ch-text" class="wf-text" autocomplete="off" autocapitalize="sentences" data-cid="${ch.id}" placeholder="${esc(W.mode === 'chat' ? t('Toca 💬 Chat para añadir una conversación.') : t('Érase una vez…'))}">${esc(chToView(ch.text))}</textarea>${editorPaperDecor(ebgKey())}</div>${chatCards(ch)}
   <div class="fmt-bar" role="toolbar" aria-label="${esc(t('Formato del texto'))}"><button type="button" class="fmt-b" data-act="fmt" data-id="plain" aria-label="${esc(t('Texto normal'))}"><span>A</span></button><button type="button" class="fmt-b" data-act="fmt" data-id="bold" aria-pressed="false" aria-label="${esc(t('Negrita'))}"><span style="font-weight:800">A</span></button><button type="button" class="fmt-b" data-act="fmt" data-id="italic" aria-pressed="false" aria-label="${esc(t('Cursiva'))}"><span style="font-style:italic">A</span></button><span class="fmt-sep" aria-hidden="true"></span><button type="button" class="fmt-b fmt-al" data-act="scene-sep" aria-label="${esc(t('Separador de escena'))}" title="${esc(t('Separador de escena'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h6M15 12h6"/><path d="M12 8.5l3.5 3.5-3.5 3.5-3.5-3.5z"/></svg></button><button type="button" class="fmt-b fmt-chat" data-act="chat-add" aria-label="${esc(t('Añadir un chat'))}" title="${esc(t('Añadir un chat'))}">💬 <span>${t('Chat')}</span></button><label class="fmt-b fmt-chat fmt-img" role="button" tabindex="0" aria-label="${esc(t('Añadir una imagen entre párrafos'))}" title="${esc(t('Añadir una imagen entre párrafos'))}">🖼 <span>${t('Imagen')}</span><input id="ch-img-file" type="file" accept="image/*" hidden></label>${vnOn() && VN_AI.cg && W.mode !== 'chat' ? `<button type="button" class="fmt-b fmt-chat" data-act="cg-add" aria-label="${esc(t('Añadir un CG (ilustración especial)'))}" title="${esc(t('Añadir un CG (ilustración especial)'))}">🎬 <span>CG</span></button>` : ''}<span class="fmt-sep" aria-hidden="true"></span>${[['left', 'Alinear a la izquierda', '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'], ['c', 'Centrar', '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>'], ['r', 'Alinear a la derecha', '<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'], ['j', 'Justificar', '<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>']].map(a => `<button type="button" class="fmt-b fmt-al" data-act="align" data-id="${a[0]}" aria-pressed="${a[0] === 'left'}" aria-label="${esc(t(a[1]))}" title="${esc(t(a[1]))}"><svg viewBox="0 0 24 24" aria-hidden="true">${a[2]}</svg></button>`).join('')}<span class="helper fmt-hint">${t('Selecciona texto o escribe para aplicar el formato')}</span></div>
-  <footer class="wf-bottom">  <details class="wf-music wf-sched" ${ch.at ? 'open' : ''}><summary class="helper" style="cursor:pointer">${t('Programar publicación (opcional)')}</summary><input id="w-ch-at" type="datetime-local" class="field" style="margin-top:8px" value="${ch.at ? esc(atLocal(ch.at)) : ''}" min="${esc(atLocal(new Date().toISOString()))}"><label class="check-line" style="margin-top:8px"><input type="checkbox" id="w-ch-novip" ${ch.noVip ? 'checked' : ''}><span>${t('Los VIP no pueden leerlo antes')}</span></label><span class="helper">${t('Se estrena en la fecha elegida, cuando ya esté aprobado. Los VIP pueden leerlo 24 horas antes, salvo que marques esta casilla.')}</span>${ch.at ? `<button type="button" class="button ghost sm" style="margin-top:8px" data-act="ch-at-clear">${t('Quitar fecha')}</button>` : ''}</details>
+  <footer class="wf-bottom">  
   <details class="wf-music" ${ch.music ? 'open' : ''}><summary class="helper" style="cursor:pointer">🎵 ${t('Canción del capítulo (opcional)')}</summary><input id="w-ch-music" class="field" style="margin-top:8px" value="${esc(ch.music || '')}" placeholder="${esc(t('Enlace de YouTube, Spotify o un .mp3'))}"><span class="helper">${t('Quien lee decide si la reproduce. Se revisa junto con el capítulo.')} ${t('Cada capítulo tiene su propio enlace: la música se detiene al pasar al siguiente capítulo.')}</span></details>
   <div class="wf-actions"><span class="wf-cnt"><span class="helper" id="w-count">${wc(ch.text)}</span><button type="button" class="copy-ch" data-act="copy-ch" aria-label="${esc(t('Copiar este capítulo'))}" title="${esc(t('Copiar este capítulo'))}"><span class="copy-ic" aria-hidden="true"></span></button></span><span class="wf-btns">${before ? `<button type="button" class="button ghost sm" data-act="ch-go" data-cid="${before.id}">‹ ${chLabel(W.chapters, i - 1)}</button>` : ''}<button class="button secondary sm" data-act="save-draft">💾 ${t('Guardar borrador')}</button>${after ? `<button type="button" class="button sm" data-act="ch-go" data-cid="${after.id}">${chLabel(W.chapters, i + 1)} ›</button>` : chKind(ch) === 'epilogue' ? '' : `<button type="button" class="button sm" data-act="ch-add">＋ ${t('Cap. {n}', { n: W.chapters.filter(c => !chKind(c)).length + 1 })}</button>`}</span></div></footer></div>`;
 }
@@ -7173,6 +7173,50 @@ function openDefForm() {
     if (ev.target.closest('[data-save]')) { S.def = { name: q('[data-name]').value.trim().slice(0, 30) || 'Alex', gender: g }; S.chars[0] = defCard(); if (S.activeId === DEF_ID) setActive(DEF_ID); else saveChars(); m.remove(); toast(t('Personaje actualizado')); KEEP = true; render(); } };
   document.body.appendChild(m);
 }
+const DOTS_V = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
+/** Menú de un capítulo (⋮): programar o eliminar */
+function openChMenu(cid) {
+  const c = W.chapters.find(x => x.id === cid); if (!c) return;
+  const m = document.createElement('div'); m.className = 'modal sheet';
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true" aria-label="${esc(c.title || t('Capítulo'))}"><h2 style="font-size:1.05rem">${esc(c.title || t('Sin título'))}</h2>
+  <div style="display:grid;gap:10px;margin-top:12px"><button type="button" class="button secondary" data-sch>${c.at ? t('Cambiar programación') : t('Programar capítulo')}</button>${c.at ? `<button type="button" class="button ghost" data-unsch>${t('Quitar programación')}</button>` : ''}<button type="button" class="button danger" data-del>${t('Eliminar capítulo')}</button><button type="button" class="button ghost" data-x>${t('Cerrar')}</button></div></div>`;
+  m.onclick = ev => {
+    if (ev.target === m || ev.target.closest('[data-x]')) return m.remove();
+    if (ev.target.closest('[data-sch]')) { m.remove(); return openSchedule(cid); }
+    if (ev.target.closest('[data-unsch]')) { m.remove(); delete c.at; delete c.noVip; autosave(); KEEP = true; render(); return toast(t('Programación quitada')); }
+    if (ev.target.closest('[data-del]')) { m.remove(); confirmBox(t('¿Seguro que quieres eliminar «{title}»?', { title: c.title || t('capítulo') }), () => deleteChapter(c.id)); }
+  };
+  document.body.appendChild(m);
+}
+/** Lógica de fechas: un capítulo nunca sale antes que el anterior ni después que el siguiente; tampoco en el pasado */
+function schedCheck(cid, ms) {
+  const L = W.chapters, i = L.findIndex(x => x.id === cid);
+  if (!(ms > Date.now())) return t('Elige una fecha y hora que todavía no hayan pasado.');
+  for (let k = i - 1; k >= 0; k--) { const p = chAtMs(L[k]); if (p && ms < p) return t('El {x} está programado para el {d}. Este capítulo no puede salir antes.', { x: chLabel(L, k), d: fmtAt(L[k].at) }); }
+  for (let k = i + 1; k < L.length; k++) { const n = chAtMs(L[k]); if (n && ms > n) return t('El {x} ya está programado para el {d}. Este capítulo tiene que salir antes o a la misma hora.', { x: chLabel(L, k), d: fmtAt(L[k].at) }); }
+  return '';
+}
+function openSchedule(cid) {
+  const c = W.chapters.find(x => x.id === cid); if (!c) return;
+  const m = document.createElement('div'); m.className = 'modal sheet';
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true" aria-label="${esc(t('Programar capítulo'))}"><h2>${t('Programar capítulo')}</h2><p class="helper">${esc(c.title || t('Sin título'))}</p>
+  <div class="form-group"><label>${t('Fecha y hora de estreno')}</label><input type="datetime-local" class="field" data-at value="${c.at ? esc(atLocal(c.at)) : ''}" min="${esc(atLocal(new Date().toISOString()))}"></div>
+  <label class="check-line"><input type="checkbox" data-nv ${c.noVip ? 'checked' : ''}><span>${t('Los VIP no pueden leerlo antes')}</span></label>
+  <p class="helper">${t('Se estrena en la fecha elegida, cuando ya esté aprobado. Los VIP pueden leerlo 24 horas antes, salvo que marques esta casilla.')}</p>
+  <p class="helper" data-err role="alert" style="color:var(--danger,#c0392b);display:none"></p>
+  <div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="button ghost" data-x style="flex:1">${t('Cancelar')}</button><button type="button" class="button" data-ok style="flex:1">${t('Guardar')}</button></div></div>`;
+  const q = s => m.querySelector(s);
+  m.onclick = ev => {
+    if (ev.target === m || ev.target.closest('[data-x]')) return m.remove();
+    if (!ev.target.closest('[data-ok]')) return;
+    const d = q('[data-at]').value ? new Date(q('[data-at]').value) : null, er = q('[data-err]');
+    if (!d || isNaN(d)) { er.textContent = t('Elige la fecha y la hora.'); er.style.display = ''; return; }
+    const bad = schedCheck(cid, d.getTime()); if (bad) { er.textContent = bad; er.style.display = ''; return; }
+    c.at = d.toISOString(); if (q('[data-nv]').checked) c.noVip = true; else delete c.noVip;
+    m.remove(); autosave(); KEEP = true; render(); toast(t('Capítulo programado'));
+  };
+  document.body.appendChild(m);
+}
 /** Aviso de función VIP: explica y lleva a la compra (la tienda VIP solo está abierta en cuentas con pase) */
 function vipNeeded(msg) {
   const m = document.createElement('div'); m.className = 'modal';
@@ -7704,6 +7748,7 @@ document.addEventListener('click', e => {
     'info-save': () => { if (saveInfoOnly()) { toast(t('Cambios guardados ✓')); KEEP = true; render(); } },
     comments: () => { SHOWC = !SHOWC; KEEP = true; render(); if (SHOWC) { const c = $('#comments'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
     'ch-add': addChapter, 'ch-pro': () => addSpecial('prologue'), 'ch-epi': () => addSpecial('epilogue'), 'start-pro': () => startWith('prologue'), 'start-ch': () => startWith('chapter'), 'nt-toggle': ntToggle,
+    'ch-menu': () => openChMenu(+el.dataset.cid),
     'ch-trash': () => { const c = W.chapters.find(x => x.id === +el.dataset.cid); if (c) confirmBox(t('¿Seguro que quieres eliminar «{title}»?', { title: c.title || t('capítulo') }), () => deleteChapter(c.id)); },
     'warn-toggle': () => { W.warns = W.warns || []; const on = !W.warns.includes(id); W.warns = on ? [...W.warns, id] : W.warns.filter(x => x !== id); el.classList.toggle('active', on); el.setAttribute('aria-pressed', String(on)); },
     'avoid-warn': () => { const l = avoidWarns(), on = !l.includes(id); setCfg('avoidWarns', on ? [...l, id] : l.filter(x => x !== id)); KEEP = true; render(); },
@@ -7921,7 +7966,6 @@ document.addEventListener('click', e => {
     'pass-all': () => { const st = MS[MS.track]; if (!st) return; el.disabled = true; passClaimMany(rwReady(st)); },
     'pass-pick': () => vnPick(),
     'vip-tab': () => { VIPT = el.dataset.id; KEEP = true; render(); },
-    'ch-at-clear': () => { const i = $('#w-ch-at'); if (i) i.value = ''; const n = $('#w-ch-novip'); if (n) n.checked = false; autosave(); KEEP = true; render(); },
     'early-ack': () => { EARLY_ACK.add(el.dataset.id); const o = el.closest('.rf-early-ov'); if (o) o.remove(); },
     'vg-go': () => el.closest('.vip2-gala').classList.toggle('two'),
     'pack-claim': async () => { el.disabled = true; await packClaim(el.dataset.id); el.disabled = false; },
