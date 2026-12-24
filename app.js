@@ -6034,6 +6034,7 @@ function settingsView(secId) {
       <button class="button" style="margin-top:12px;width:100%" data-act="acct-save">${t('Guardar cambios de cuenta')}</button></section>
       <section class="panel set-sec danger-zone"><h2>${t('⚠️ Zona de peligro')}</h2><p class="helper" style="margin:8px 0 12px">${t('Eliminar tu cuenta borra tus historias (publicadas, en revisión y borradores), biblioteca, personajes, comentarios, likes y seguidores. No se puede deshacer.')}</p><button class="button danger" data-act="acct-delete">${t('Eliminar cuenta')}</button></section>` },
     colab: { ico: '🤝', c: '#d98a3c', t: 'Panel de colaboración', sub: t('Tu crédito y tus artículos'), body: colabBody },
+    equipo: { ico: '🛡', c: '#3f8f7b', t: 'Equipo de moderación', sub: isOwner() ? t('Postulaciones recibidas') : t('Postúlate para moderar'), body: modAppBody },
     acerca: { ico: 'ℹ️', c: '#7a869a', t: 'Acerca de', sub: t('Versión {v}', { v: APP_VERSION }), body: () => `<section class="panel set-sec"><div class="set-btns"><button class="button secondary" data-act="terms">${t('Términos y condiciones')}</button><button class="button secondary" data-act="buy-terms">${t('Términos de compra')}</button><button class="button secondary" data-act="refund-ask">${t('Pedir un reembolso')}</button><button class="button secondary" data-act="privacy">${t('Política de privacidad')}</button><button class="button secondary" data-act="report">${t('Reportar un error')}</button></div><p class="helper" style="margin:12px 0 0">${t('Soporte, pagos y reembolsos:')} <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>${sw('hideBugFab', !!cfg('hideBugFab'), 'Ocultar el botón flotante de errores', 'Sigue disponible aquí, en Acerca de.')}<p class="helper" style="margin:14px 0 0;text-align:center">${t('Auri · versión {v}', { v: APP_VERSION })}</p></section>` }
   };
   const SECSUB = { novela: 'Burbuja del texto y opacidad', chat: 'Burbujas, letra y fondo', apariencia: 'Tema, color e idioma', lectura: 'Letra, fuente y música', escritura: 'Skins y funciones para escribir', contenido: '+18, etiquetas y avisos', intereses: 'Temas que te gustan', bloqueos: 'Personas que bloqueaste o silenciaste', notificaciones: 'Qué avisos recibes', datos: 'Exportar, importar y borrar', cuenta: 'Usuario, correo y sesión', acerca: 'Términos, privacidad y versión' };
@@ -6046,7 +6047,7 @@ function settingsView(secId) {
   const role = t(ROLE_LABEL[roleOf(S.user)]);
   return `<main class="page story-layout settings"><div class="set-head"><button class="icon-btn" data-act="settings-back" aria-label="${esc(t('Volver'))}">‹</button><h2>${t('Ajustes')}</h2></div>
   <a class="set-me" style="${isGuest() ? 'display:none' : ''}" href="#/profile" data-dir="next">${userAvatar(S.user, 'big')}<span class="set-txt"><b>${esc(u.name || t('Mi cuenta'))}</b><small>${esc(S.user)}</small>${role ? `<em class="role-tag ${roleOf(S.user).toLowerCase()}">🛡 ${role}</em>` : ''}</span>${CHEV}</a>
-  ${isGuest() ? group('Cuenta', ['cuenta']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'chat']) + group('Ayuda', ['acerca']) : group('Cuenta', ['cuenta', 'intereses', 'bloqueos']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'escritura', 'chat', 'contenido', 'notificaciones']) + group('Datos y ayuda', colabOn() ? ['colab', 'datos', 'acerca'] : ['datos', 'acerca'])}
+  ${isGuest() ? group('Cuenta', ['cuenta']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'chat']) + group('Ayuda', ['acerca']) : group('Cuenta', ['cuenta', 'intereses', 'bloqueos']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'escritura', 'chat', 'contenido', 'notificaciones']) + group('Datos y ayuda', (modAppShown() ? ['equipo'] : []).concat(colabOn() ? ['colab', 'datos', 'acerca'] : ['datos', 'acerca']))}
   <button class="button danger set-logout" data-act="logout">${isGuest() ? t('Salir del modo invitado') : t('Cerrar sesión')}</button></main>`;
 }
 
@@ -6369,6 +6370,39 @@ async function founderClaim(silent) {
   m.innerHTML = `<div class="modal-box rw-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('¡Eres fundador de Auri!')}</h2><div class="rw-gots"><div class="rw-got"><div class="rw-big">${badgeImg('fundador')}</div><b>${esc(BADGES.fundador[0])}</b></div><div class="rw-got"><div class="rw-big"><span class="rw-chat"><i></i><i class="me"></i></span></div><b>${t('Chat Retro 2000')}</b></div></div><p class="helper">${t('Gracias por estar desde el principio. Ya están en tu cuenta para siempre.')}</p><button type="button" class="button" data-no>${t('Listo')}</button></div>`;
   m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-no]')) m.remove(); });
   document.body.appendChild(m);
+}
+/* Postulación para el equipo de moderación: la persona cuenta por qué; la Owner ve la lista y la invita (el ascenso sigue siendo por invitación) */
+let MODAPP = null, MODAPP_LOAD = false;
+const modAppShown = () => !isGuest() && cloud() && !!sbSes() && (isOwner() || (roleOf(S.user) === 'USER' && isAdult(getUsers()[S.user])));
+async function modAppLoad(force) {
+  if (MODAPP_LOAD || (MODAPP && !force)) return; MODAPP_LOAD = true;
+  const q = isOwner() ? '/rest/v1/mod_applications?select=id,user_id,motive,experience,availability,status,created_at,profiles(name,username)&order=created_at.desc' : '/rest/v1/mod_applications?select=id,motive,experience,availability,status,created_at&limit=1';
+  const r = await sbApi(q); MODAPP = r.ok && Array.isArray(r.data) ? r.data : []; MODAPP_LOAD = false;
+  if (location.hash === '#/settings/equipo') { KEEP = true; render(); }
+}
+function modAppBody() {
+  if (!modAppShown()) return `<section class="panel set-sec"><p class="helper">${t('Esta sección no está disponible para tu cuenta.')}</p></section>`;
+  if (MODAPP === null) { modAppLoad(); return `<section class="panel set-sec"><p class="helper">${t('Cargando…')}</p></section>`; }
+  if (isOwner()) {
+    const st = { new: '', invited: t('Invitación enviada'), discarded: t('Descartada') };
+    const row = a => { const pf = a.profiles || {}, key = remoteKey(a.user_id);
+      return `<div class="log-row"><div class="log-top"><b>${esc(pf.name || '')}</b><time class="helper">${esc(fmtDate(a.created_at))}</time></div><div class="helper">@${esc(pf.username || '')}${st[a.status] ? ' · ' + esc(st[a.status]) : ''}</div>
+      <p style="white-space:pre-wrap;margin:8px 0 0"><b>${t('Por qué quiere ser parte del equipo')}</b><br>${esc(a.motive)}</p>
+      ${a.experience ? `<p style="white-space:pre-wrap;margin:8px 0 0"><b>${t('Experiencia')}</b><br>${esc(a.experience)}</p>` : ''}
+      ${a.availability ? `<p style="margin:8px 0 0"><b>${t('Disponibilidad')}</b><br>${esc(a.availability)}</p>` : ''}
+      <div class="rp-acts" style="margin-top:10px"><a class="button ghost sm" href="#/user/${encodeURIComponent(key)}">${t('Ver perfil')}</a>${a.status === 'new' ? `<button type="button" class="button sm" data-act="modapp-invite" data-id="${esc(a.id)}" data-key="${esc(key)}">${t('Invitar a moderar')}</button><button type="button" class="button ghost sm" data-act="modapp-discard" data-id="${esc(a.id)}">${t('Descartar')}</button>` : ''}</div></div>`; };
+    return `<section class="panel set-sec"><p class="helper">${t('Postulaciones recibidas')} (${MODAPP.length}). ${t('Para ascender a alguien, usa «Invitar a moderar»: le llega la invitación como siempre.')}</p>${MODAPP.length ? MODAPP.map(row).join('') : `<p class="helper">${t('Todavía no hay postulaciones.')}</p>`}</section>`;
+  }
+  const mine = MODAPP[0], note = `<p class="notice">${t('Por ahora este puesto no tiene sueldo, por cuestiones económicas. La idea es que lo tenga en el futuro, si el proyecto continúa.')}</p>`;
+  if (mine) {
+    const msg = mine.status === 'invited' ? t('La Owner te envió una invitación: revisa tus notificaciones.') : mine.status === 'discarded' ? t('Esta vez no fue posible. ¡Gracias por postularte!') : t('Tu postulación está en revisión. Te avisaremos si hay novedades.');
+    return `<section class="panel set-sec">${note}<p><b>${msg}</b></p>${mine.status === 'new' ? `<button type="button" class="button ghost" data-act="modapp-withdraw">${t('Retirar postulación')}</button>` : ''}</section>`;
+  }
+  return `<section class="panel set-sec"><p class="helper">${t('El equipo de moderación revisa los capítulos y cuida la comunidad. Cuéntanos un poco sobre ti.')}</p>${note}
+    <div class="form-group"><label for="ma-motive">${t('¿Por qué quieres ser parte del equipo?')}</label><textarea id="ma-motive" class="textarea" maxlength="1500"></textarea></div>
+    <div class="form-group"><label for="ma-exp">${t('Experiencia (opcional)')}</label><textarea id="ma-exp" class="textarea" maxlength="1000" placeholder="${esc(t('Ej: he moderado otras comunidades o foros'))}"></textarea></div>
+    <div class="form-group"><label for="ma-av">${t('Disponibilidad (opcional)')}</label><input id="ma-av" class="field" maxlength="200" placeholder="${esc(t('Ej: tardes y fines de semana'))}"></div>
+    <p class="error-line" id="ma-err" role="alert"></p><button type="button" class="button" style="width:100%" data-act="modapp-send">${t('Enviar postulación')}</button></section>`;
 }
 function badgeModal(keys, one) {
   const m = document.createElement('div'); m.className = 'modal sheet';
@@ -7963,6 +7997,14 @@ document.addEventListener('click', e => {
       rwModal(rows.filter(x => x.kind !== 'sprite_pick' && x.kind !== 'sprite_random'), t('Nivel {n}', { n }), `<p class="rw-lab">${esc(t(lab))}</p><p class="helper">${esc(t(done ? 'Ya lo reclamaste.' : pend ? 'Listo para reclamar: usa el botón Reclamar.' : st.level < n ? 'Todavía no llegas a este nivel.' : 'Necesitas el pase para reclamar esto.'))}</p>`); },
     'badges-pick': () => openBadgePick(),
     'founder-gift': () => founderClaim(),
+    'modapp-send': async () => { const g = q => (($(q) || {}).value || '').trim(), er = $('#ma-err'), motive = g('#ma-motive');
+      if (motive.length < 20) { er.textContent = t('Cuéntanos con un poco más de detalle por qué quieres ser parte del equipo (mínimo 20 caracteres).'); return; }
+      el.disabled = true; const r = await sbApi('/rest/v1/rpc/apply_moderation', { method: 'POST', body: { p_motive: motive, p_exp: g('#ma-exp'), p_av: g('#ma-av') } }); el.disabled = false;
+      if (!r.ok) { er.textContent = rpcMsg(r); return; } toast(t('¡Postulación enviada! Gracias.')); await modAppLoad(true); KEEP = true; render(); },
+    'modapp-withdraw': () => dialog('¿Retirar tu postulación?', 'Podrás volver a postularte cuando quieras.', 'Retirar', 'Cancelar', async () => { const r = await sbApi('/rest/v1/mod_applications?user_id=eq.' + (sbSes().user || {}).id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); if (!r.ok) return toast(rpcMsg(r)); MODAPP = null; KEEP = true; render(); }),
+    'modapp-invite': async () => { el.disabled = true; const e = await inviteMod(el.dataset.key); if (e) { el.disabled = false; return toast(e); }
+      await sbApi('/rest/v1/mod_applications?id=eq.' + id, { method: 'PATCH', body: { status: 'invited' }, headers: { Prefer: 'return=minimal' } }); toast(t('Invitación enviada.')); await modAppLoad(true); KEEP = true; render(); },
+    'modapp-discard': async () => { await sbApi('/rest/v1/mod_applications?id=eq.' + id, { method: 'PATCH', body: { status: 'discarded' }, headers: { Prefer: 'return=minimal' } }); await modAppLoad(true); KEEP = true; render(); },
     'share-open': () => { const st = findStory(id); if (st) openShare(st); },
     'badge-one': () => { if (BADGES[id]) badgeModal([id], true); },
     'badge-all': () => badgeModal(badgesOf(id)),
