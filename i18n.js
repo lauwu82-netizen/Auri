@@ -3698,6 +3698,8 @@ window.I18N = { en: {
   "Fecha y hora de estreno": "Release date and time",
   "Elige la fecha y la hora.": "Pick the date and time.",
   "Capítulo programado": "Chapter scheduled",
+  "Cosméticos de lectura y escritura": "Reading and writing cosmetics",
+  "Fondos, marcapáginas, resaltadores y más para leer y escribir a tu estilo": "Backgrounds, bookmarks, highlighters and more to read and write your way",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
