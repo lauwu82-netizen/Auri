@@ -6717,3 +6717,15 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .mc.has-bg .mc-h1{text-shadow:0 1px 10px hsl(var(--background)/.95),0 0 3px hsl(var(--background)/.8)}
 .mc-isl{background:hsl(var(--card)/.93)}
 .mc-pi{position:absolute;top:-7px;right:-5px;width:20px;height:20px;margin:0;border-radius:50%;background:hsl(var(--primary));color:#fff;display:flex;align-items:center;justify-content:center;opacity:1;vertical-align:baseline}
+
+/* ===== Chats individuales · mismo diseño moderno ===== */
+.dm-cr .dm-top{background:transparent;border:0;box-shadow:none;gap:8px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.dm-cr .dm-top .icon-btn{width:40px;height:40px;flex:none;border-radius:50%;padding:0;background:hsl(var(--card)/.66);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid hsl(var(--border)/.7)}
+.dm-cr .dm-top .dm-who{flex:0 1 auto;margin-right:auto;padding:4px 16px 4px 5px;border-radius:999px;background:hsl(var(--card)/.66);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid hsl(var(--border)/.7)}
+.dm-cr .dm-foot{background:transparent;border:0;box-shadow:none;padding:6px 12px calc(14px + env(safe-area-inset-bottom,0px))}
+.dm-cr .dm-pill{background:hsl(var(--card)/.66);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid hsl(var(--border)/.7)}
+.dm-cr .dm-tb{background:hsl(var(--card)/.66);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid hsl(var(--border)/.7);width:44px;height:44px}
+.dm-cr .cr-day{background:hsl(var(--card)/.66);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:10px;padding:3px 10px;width:fit-content;margin-left:auto;margin-right:auto}
+.dm-cr:not(.has-bg){background:radial-gradient(120% 55% at 12% 0%,hsl(var(--primary)/.14),transparent 62%),radial-gradient(90% 50% at 100% 100%,hsl(var(--primary)/.09),transparent 60%),hsl(var(--background))}
+.dm-cr:not(.has-bg) .cr-body{background:transparent!important}
+.dm-cr:not(.has-bg) .cr-body::before,.dm-cr:not(.has-bg) .cr-body::after{display:none!important}
