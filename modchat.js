@@ -113,7 +113,7 @@
     return `<div class="mc-m" id="mc-m-${E(m.id)}"><span class="mc-av ${avCls(role)}" aria-hidden="true">${E(nm.slice(0, 1).toUpperCase())}</span>
       <div class="mc-mb"><div class="mc-mh"><b>${E(nm)}</b>${role ? `<span class="mc-role ${avCls(role)}">${E(ROLE(role))}</span>` : ''}<time>${E(hm(m.created_at))}</time>${m.pinned ? `<span class="mc-pinned">${svg('pin', 13)}${t('Fijado')}</span>` : ''}
       <button type="button" class="mc-dots" data-mc="menu" data-id="${E(m.id)}" aria-label="${E(t('Opciones del mensaje'))}">${svg('dots', 18)}</button></div>
-      <div class="mc-bub ${mine ? 'mine' : ''} ${m.kind}">${body}</div></div></div>`;
+      <div class="dm-bs mc-bs" ${typeof dmSkAttrs === 'function' ? dmSkAttrs(mine ? S.user : remoteKey(m.user_id)) : ''}><div class="cr-b ${mine ? 'me' : 'them'} tail mc-bub ${m.kind === 'image' ? 'img' : ''} ${m.kind}">${body}</div></div></div></div>`;
   }
   function paint(force) {
     const box = Q('#mc-msgs'); if (!box) return; const ch = MC.ch, l = MC.msgs[ch];
