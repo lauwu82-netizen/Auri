@@ -2117,6 +2117,7 @@ function dmView(sub) {
   const row = (e, sub, right, href) => `<a class="dm-item" href="#/messages/${encodeURIComponent(e)}" data-dir="next">${framedAvatar(e)}<span class="dm-it"><b${vcAttr(e)}>${esc(uName(e))}</b><small>${sub}</small></span>${right}</a>`;
   const prev = m => m.sid ? t('Obra recomendada') : m.img ? t('Foto') : dmIsBg(m) ? t('Cambió el fondo del chat') : esc(clip(m.text, 60));
   return `<main class="page story-layout"><div class="set-head"><a class="icon-btn" href="#/" data-dir="prev" aria-label="${esc(t('Volver'))}">‹</a><h2>${t('Mensajes')}</h2></div>
+  ${typeof mcRow === 'function' ? mcRow() : ''}
   ${inc.length ? `<h3 class="set-group">${t('Solicitudes de mensaje')}</h3><div class="set-list">${inc.map(x => row(x.other, esc(clip(x.last.text, 60)), `<span class="dm-meta"><i class="dm-dot" aria-label="${esc(t('Sin leer'))}"></i></span>`)).join('')}</div>` : ''}
   ${cv.length ? `<div class="set-list">${cv.map(x => { const mu = dmMuteOn(x.other), un = !mu && x.last.by !== S.user && x.last.id > (r[x.key] || 0); return row(x.other, mu ? t('Mensajes silenciados') : `${x.last.by === S.user ? t('Tú: ') : ''}${prev(x.last)}`, `<span class="dm-meta">${relSpan(x.last)}${un ? '<i class="dm-dot" aria-label="' + esc(t('Sin leer')) + '"></i>' : ''}</span>`); }).join('')}</div>` : ''}
   ${cand.length ? `<h3 class="set-group">${t('Escribir a')}</h3><div class="set-list">${cand.map(e => row(e, ageGroup(S.user) === 'minor' ? t('Se siguen mutuamente') : t('Enviar solicitud de mensaje'), '<span class="dm-meta">›</span>')).join('')}</div>` : ''}
@@ -5111,7 +5112,7 @@ function modBookCard(s) {
   const np = s.chapters.filter(c => c.status === 'pending').length, fl = s.chapters.filter(c => c.status === 'pending' && aiState(c) === 'flag').length, first = !publicPrefix(s.chapters).length, cl = claimOf(s.id), href = '#/moderation/book/' + encodeURIComponent(s.id);
   return `<div class="mod-card ${fl ? 'has-flag' : ''}"><a class="mod-card-main" href="${href}" data-dir="next">${s.cover ? `<img class="book-thumb" src="${esc(s.cover)}" alt="">` : '<span class="book-thumb">📖</span>'}
     <span class="mod-card-txt"><strong class="serif">${esc(s.title)}</strong><small>${t('por {a}', { a: esc(s.author) })}${s.mature ? ' · +18' : ''}</small><small>${t('{n} en revisión', { n: np })}${first ? ' · ' + t('Historia nueva') : ''}</small>${cl ? `<span class="pill claim">👀 ${t('{n} lo está revisando', { n: esc(cl.name || uName(cl.by)) })}</span>` : ''}</span></a>
-    <a class="mod-ai ${fl ? 'flag' : ''}" href="${href}" data-dir="next" aria-label="${esc(t('Ver qué detectó la IA'))}"><span>🤖</span><small>${fl ? t('Marcado') : t('IA')}</small></a></div>`;
+    <a class="mod-ai ${fl ? 'flag' : ''}" href="${href}" data-dir="next" aria-label="${esc(t('Ver qué detectó la IA'))}"><span>🤖</span><small>${fl ? t('Marcado') : t('IA')}</small></a>${typeof mcShare === 'function' && cloud() ? `<button type="button" class="mod-ai mc-share" data-act="mc-share" data-kind="book" data-id="${esc(s.id)}" aria-label="${esc(t('Enviar al chat de moderadores'))}"><span>💬</span><small>${t('Chat')}</small></button>` : ''}</div>`;
 }
 function modBookView(id) {
   if (!isStaff()) return `<main class="page">${empty('Sin acceso', 'Solo el equipo de moderación puede entrar aquí.', '<a class="button" href="#/">' + t('Volver') + '</a>')}</main>`;
@@ -5188,7 +5189,7 @@ const isleKey = () => isleEditor() ? ISLE_K + '.ed' : ISLE_K;
 const isleSaved = () => { const v = LS.get(isleKey(), null); return v && (v.side === 'l' || v.side === 'r') ? v : { side: 'r', y: isleEditor() ? Math.round(innerHeight * .42) : 6 }; };
 const isleHidden = () => {
   const p = location.hash.slice(1) || '/', [, a, b, c] = p.split('/');
-  return !S.user || ['welcome', 'start', 'login', 'register', 'signup'].includes(a) || (S.user && activeBan(S.user)) || (a === 'story' && /^\d+$|^fin$/.test(c || '')) || (a === 'write' && c === 'ch' && WPREVIEW) || a === 'vnr' || a === 'redes' || (a === 'messages' && !!b) || !!document.querySelector('.modal');
+  return !S.user || ['welcome', 'start', 'login', 'register', 'signup'].includes(a) || (S.user && activeBan(S.user)) || (a === 'story' && /^\d+$|^fin$/.test(c || '')) || (a === 'write' && c === 'ch' && WPREVIEW) || a === 'vnr' || a === 'redes' || a === 'modchat' || (a === 'messages' && !!b) || !!document.querySelector('.modal');
 };
 function isleBuild() {
   if (ISLE) return ISLE;
@@ -5831,7 +5832,7 @@ function reportCard(r) {
   const who = ty === 'user' ? r.target : owner;
   return `<article class="panel rp ${open ? '' : 'done'}"><div class="rp-head"><span class="pill">${t(RTYPE[ty])}</span>${rWtTier(rWt(r)) ? `<span class="pill rw rw-${rWtTier(rWt(r))}" title="${esc(t('Qué tanto pesa este reporte según la antigüedad y actividad de quien reporta'))}">${t(RW_NAME[rWtTier(rWt(r))])}</span>` : ''}<span class="helper">${esc(fmtDate(r.date) || r.date)} · ${t('reporta {n}', { n: esc(uName(r.by)) })}</span></div>${ctx}
   ${(r.reasons || []).length ? `<div class="tags rp-why">${r.reasons.map(x => `<span class="tag">${esc(t(x))}</span>`).join('')}</div>` : ''}${r.text ? `<p class="rp-text">${esc(r.text)}</p>` : ''}${repImgs(r)}
-  <div class="rp-acts">${link}${who && getUsers()[who] ? `<a class="button ghost sm" href="#/user/${encodeURIComponent(who)}" data-dir="next">${t('👤 Perfil')}</a>` : ''}
+  <div class="rp-acts">${link}${typeof mcShare === 'function' && cloud() ? `<button type="button" class="button ghost sm" data-act="mc-share" data-kind="report" data-id="${esc(r.id)}">${t('Enviar al chat')}</button>` : ''}${who && getUsers()[who] ? `<a class="button ghost sm" href="#/user/${encodeURIComponent(who)}" data-dir="next">${t('👤 Perfil')}</a>` : ''}
   ${open ? `${ty === 'reclass' ? `<button class="button sm" data-act="rc-ok" data-id="${r.id}">${t('Aprobar: quitar +18')}</button><button class="button secondary sm" data-act="rc-no" data-id="${r.id}">${t('Mantener +18')}</button>` : ''}${ty === 'story' && s ? `<button class="button secondary sm" data-act="rc-set" data-id="${esc(r.sid)}" data-v="${s.mature ? 0 : 1}">${s.mature ? t('Quitar +18') : t('Marcar como +18')}</button>` : ''}${ty === 'story' && s ? (td ? `<button class="button secondary sm" data-act="td-off" data-id="${esc(r.sid)}">${t('Restaurar')}</button>` : `<button class="button danger sm" data-act="td-on" data-id="${esc(r.sid)}">${t('Retirar de Descubrir')}</button>`) : ''}${ty === 'comment' && r.sid && comments(r.sid).some(c => String(c.id) === String(r.cid)) ? `<button class="button danger sm" data-act="rp-delcomment" data-id="${esc(r.sid)}" data-cid="${esc(r.cid)}">${t('Eliminar comentario')}</button>` : ''}${who && canAct(who) ? `<button class="button ghost sm" data-act="adm-strike" data-id="${esc(who)}">${t('⚠️ Strike')}</button><button class="button ghost sm" data-act="adm-ban" data-id="${esc(who)}">${t('🚫 Suspender')}</button>` : ''}
   <button class="button sm" data-act="rp-done" data-id="${r.id}">${t('✓ Resuelto')}</button><button class="button ghost sm" data-act="rp-dismiss" data-id="${r.id}">${t('Descartar')}</button>`
     : `<span class="helper">${t(r.status === 'dismissed' ? 'Descartado por {n} · {d}' : 'Resuelto por {n} · {d}', { n: esc(uName(r.handledBy)), d: esc(fmtDate(r.handledDate) || r.handledDate || '') })}</span><button class="button ghost sm" data-act="rp-reopen" data-id="${r.id}">${t('Reabrir')}</button>`}
@@ -7546,7 +7547,7 @@ function render() {
   if (a === 'welcome') app.innerHTML = welcomeView();
   else if (a === 'start') app.innerHTML = startView();
   else if (a === 'login' || a === 'register') app.innerHTML = authView(a);
-  else if (isGuest() && ['write', 'stats', 'moderation', 'strike', 'messages', 'gift'].includes(a)) app.innerHTML = shell(a === 'write' ? '/write' : '', guestWall(a === 'write' ? 'escribir historias' : a === 'stats' ? 'ver estadísticas' : a === 'messages' ? 'enviar mensajes' : 'entrar aquí'));
+  else if (isGuest() && ['write', 'stats', 'moderation', 'strike', 'messages', 'gift', 'modchat'].includes(a)) app.innerHTML = shell(a === 'write' ? '/write' : '', guestWall(a === 'write' ? 'escribir historias' : a === 'stats' ? 'ver estadísticas' : a === 'messages' ? 'enviar mensajes' : 'entrar aquí'));
   else if (a === 'signup') app.innerHTML = signupView();
   else if (a === 'cumple') { app.innerHTML = shell('', `<main class="page"><p class="helper">${t('Sorpresa de cumpleaños')}</p><button type="button" class="button" id="cum-go">${t('Ver de nuevo')}</button></main>`); if (isOwner()) { setTimeout(cumpleOpen, 200); document.getElementById('cum-go').onclick = cumpleOpen; } }
   else if (a === 'vnr') app.innerHTML = vnrView(b, c);
@@ -7578,6 +7579,7 @@ function render() {
   else if (a === 'moments') app.innerHTML = shell('', momentsView());
   else if (a === 'aispend') { app.innerHTML = shell('', aiSpendView()); aiSpendLoad(); }
   else if (a === 'desk' && typeof deskView === 'function') { app.innerHTML = shell('', deskView(b)); deskLoad(); }          // Auri Desk (solo la Owner; ver desk.js)
+  else if (a === 'modchat' && typeof mcView === 'function') { app.innerHTML = mcView(b); mcAfter(); }          // Chat de moderadores (solo el equipo; ver modchat.js)
   else if (a === 'messages') app.innerHTML = b ? dmView(b) : shell('', dmView(''));
   else if (a === 'shop') app.innerHTML = shell('/shop', shopView(b, c, d));
   else if (a === 'news') app.innerHTML = shell('/news', newsView(b));
@@ -8014,6 +8016,12 @@ document.addEventListener('click', e => {
       rwModal(rows.filter(x => x.kind !== 'sprite_pick' && x.kind !== 'sprite_random'), t('Nivel {n}', { n }), `<p class="rw-lab">${esc(t(lab))}</p><p class="helper">${esc(t(done ? 'Ya lo reclamaste.' : pend ? 'Listo para reclamar: usa el botón Reclamar.' : st.level < n ? 'Todavía no llegas a este nivel.' : 'Necesitas el pase para reclamar esto.'))}</p>`); },
     'badges-pick': () => openBadgePick(),
     'founder-gift': () => founderClaim(),
+    'mc-share': () => {
+      if (el.dataset.kind === 'book') { const s = allStories().find(x => x.id === id); if (!s) return; const np = s.chapters.filter(c => c.status === 'pending').length;
+        return mcShare('book', String(s.id), { title: s.title, sub: t('por {a}', { a: s.author }) + ' · ' + t('{n} en revisión', { n: np }), href: '#/moderation/book/' + encodeURIComponent(s.id) }); }
+      const r = reportsAll().find(x => String(x.id) === String(id)); if (!r) return; const st = r.sid ? findStory(r.sid) : null;
+      mcShare('report', String(r.id), { title: t(RTYPE[r.type || 'problem']).replace(/^\S+\s/, '') + ((r.title || (st && st.title)) ? ': ' + (r.title || st.title) : ''), sub: (r.reasons || []).map(x => t(x)).join(', ') || String(r.text || r.excerpt || '').slice(0, 120), href: '#/moderation/reports' });
+    },
     'modapp-send': async () => { const g = q => (($(q) || {}).value || '').trim(), er = $('#ma-err'), motive = g('#ma-motive'), nm = g('#ma-name'), age = parseInt(g('#ma-age'), 10), ct = g('#ma-country'), sig = g('#ma-sig');
       const bad = nm.length < 3 ? t('Escribe tu nombre completo.') : !(age >= 18 && age <= 120) ? t('Escribe una edad válida (18 años o más).') : ct.length < 2 ? t('Escribe tu país.') : motive.length < 20 ? t('Cuéntanos con un poco más de detalle por qué quieres ser parte del equipo (mínimo 20 caracteres).') : !($('#ma-ok') || {}).checked ? t('Marca la casilla para aceptar las condiciones.') : sig.toLowerCase() !== nm.toLowerCase() ? t('La firma debe ser igual a tu nombre completo.') : '';
       if (bad) { er.textContent = bad; return; }
