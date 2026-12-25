@@ -103,15 +103,15 @@
   /* ---------- dibujo ---------- */
   const avCls = r => r === 'OWNER' ? 'ow' : r === 'ADMIN' ? 'ad' : 'mo';
   function msgHTML(m) {
-    const p = m.profiles || {}, role = p.role || '', nm = p.name || p.username || '?', mine = m.user_id === me();
+    const p = m.profiles || {}, role = p.role || '', mine = m.user_id === me(), key = mine && S.user ? S.user : remoteKey(m.user_id), nm = (typeof uName === 'function' && getUsers()[key] ? uName(key) : '') || p.name || p.username || '?';
     let body = '';
     if (m.kind === 'image' && m.img) body = `<img class="mc-img" data-mcimg="${E(m.img)}" data-mc="zoom" alt="">`;
     else if (m.kind === 'book' || m.kind === 'report') {
       const c = m.card || {}, ok = /^#\/(moderation|story)\//.test(c.href || '') || c.href === '#/moderation';
       body = `${m.body ? `<p class="mc-t">${E(m.body).replace(/\n/g, '<br>')}</p>` : ''}<a class="mc-card" ${ok ? `href="${E(c.href)}" data-dir="next"` : ''}><span class="mc-card-ic">${svg(m.kind === 'book' ? 'book' : 'flag', 20)}</span><span class="mc-card-tx"><small>${m.kind === 'book' ? t('Libro en revisión') : t('Reporte')}</small><b>${E(c.title || '')}</b>${c.sub ? `<small>${E(c.sub)}</small>` : ''}</span><span class="mc-card-go">${t('Abrir')}</span></a>`;
     } else body = `<p class="mc-t">${E(m.body).replace(/\n/g, '<br>')}${m.edited_at ? ` <small class="mc-ed">${t('(editado)')}</small>` : ''}</p>`;
-    return `<div class="mc-m" id="mc-m-${E(m.id)}"><span class="mc-av ${avCls(role)}" aria-hidden="true">${E(nm.slice(0, 1).toUpperCase())}</span>
-      <div class="mc-mb"><div class="mc-mh"><b>${E(nm)}</b>${role ? `<span class="mc-role ${avCls(role)}">${E(ROLE(role))}</span>` : ''}<time>${E(hm(m.created_at))}</time>${m.pinned ? `<span class="mc-pinned">${svg('pin', 13)}${t('Fijado')}</span>` : ''}
+    return `<div class="mc-m" id="mc-m-${E(m.id)}"><a class="mc-av2 dm-av" href="#/user/${encodeURIComponent(key)}" data-dir="next" aria-label="${E(nm)}">${typeof framedAvatar === 'function' && getUsers()[key] ? framedAvatar(key, 's38') : `<span class="mc-av ${avCls(role)}" aria-hidden="true">${E(nm.slice(0, 1).toUpperCase())}</span>`}</a>
+      <div class="mc-mb"><div class="mc-mh"><b class="mc-nm"${typeof nfAttr === 'function' && getUsers()[key] ? nfAttr(key) : ''}>${E(nm)}</b>${role ? `<span class="mc-role ${avCls(role)}">${E(ROLE(role))}</span>` : ''}<time>${E(hm(m.created_at))}</time>${m.pinned ? `<span class="mc-pinned">${svg('pin', 13)}${t('Fijado')}</span>` : ''}
       <button type="button" class="mc-dots" data-mc="menu" data-id="${E(m.id)}" aria-label="${E(t('Opciones del mensaje'))}">${svg('dots', 18)}</button></div>
       <div class="dm-bs mc-bs" ${typeof dmSkAttrs === 'function' ? dmSkAttrs(mine ? S.user : remoteKey(m.user_id)) : ''}><div class="cr-b ${mine ? 'me' : 'them'} tail mc-bub ${m.kind === 'image' ? 'img' : ''} ${m.kind}">${body}</div></div></div></div>`;
   }

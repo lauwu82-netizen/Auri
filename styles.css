@@ -6657,3 +6657,5 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .mc-pinic{color:hsl(var(--muted-foreground));display:inline-flex}.mc-list{margin-bottom:12px}
 .mod-ai.mc-share{border:0;font:inherit;cursor:pointer;background:none}
 @media (prefers-reduced-motion:reduce){.mc-m,.mc-sw,.mc-sw i{transition:none}}
+
+.mc-bs .cr-b,.mc-bs .cr-b.me,.mc-bs .cr-b.them{align-self:flex-start}.mc-av2{margin:4px 4px 0 0}.mc-nm{min-width:0;overflow-wrap:anywhere}.mc-m .fr{margin:2px}
