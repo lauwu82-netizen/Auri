@@ -34,12 +34,13 @@
   const CHANS = [['avisos', true], ['reglas', true], ['trabajo', true], ['chat', false], ['dudas', false], ['eventos', true]];
   const NAME = id => ({ avisos: t('Avisos'), reglas: t('Reglas'), trabajo: t('Trabajo'), chat: t('Chat'), dudas: t('Dudas'), eventos: t('Eventos') }[id] || id);
   const ROLE = r => ({ OWNER: t('Owner'), ADMIN: t('Administración'), MODERATOR: t('Moderación') }[r] || '');
-  const MC = { ch: 'avisos', msgs: {}, more: {}, unread: {}, tot: 0, ann: false, annOk: false, draft: {}, urls: {}, at: 0, full: 0, busy: false, uTick: 0, isl: false, reply: {}, mem: null, memBy: {}, memAt: 0, mn: [], ev: null, evImg: '' };
+  const MC = { ch: 'avisos', msgs: {}, more: {}, unread: {}, tot: 0, ann: false, annOk: false, draft: {}, urls: {}, at: 0, full: 0, busy: false, uTick: 0, isl: false, reply: {}, mem: null, memBy: {}, memAt: 0, mn: [], ev: null, evImg: '', err: {} };
   const staffOn = () => typeof isStaff === 'function' && isStaff() && cloud() && !!sbSes();
   const me = () => (sbSes() || {}).uid || '';
   const isAdm = () => roleOf(S.user) === 'ADMIN';
   const ownerOnly = id => { const c = CHANS.find(x => x[0] === id); return !!(c && c[1]); };
   const canWrite = id => !ownerOnly(id) || isOwner() || (isAdm() && MC.ann);
+  const canAll = () => isOwner() || isAdm();
   const canPin = () => isOwner() || (isAdm() && MC.ann);
   const onChat = () => /^#\/modchat(\/|$)/.test(location.hash);
   const repaintAll = () => { if (onChat()) { try { KEEP = true; } catch (e) { /* */ } render(); } };
@@ -51,10 +52,14 @@
 
   /* ---------- datos ---------- */
   const SEL0 = 'id,channel,user_id,body,kind,ref,card,img,pinned,created_at,edited_at,profiles(name,username,role)', SEL1 = SEL0 + ',reply_to,mod_reactions(user_id,emoji)';
-  let SEL = SEL1;                                                         // si Supabase aún no tiene la SQL 172, se pide sin reacciones ni respuestas
-  async function getM(f) { let r = await sbApi(f(SEL)); if (!r.ok && SEL === SEL1 && r.status === 400) { SEL = SEL0; r = await sbApi(f(SEL)); } return r; }
+  const SEL2 = 'id,channel,user_id,body,kind,ref,card,img,pinned,created_at,edited_at', SELS = [SEL1, SEL0, SEL2]; let SELI = 0;                                                         // si Supabase aún no tiene la SQL 172, se pide sin reacciones ni respuestas
+  /** Pide los mensajes; si Supabase rechaza la consulta completa prueba con una más simple (y guarda el motivo si todo falla) */
+  async function getM(f, ch) {
+    let r; for (let i = SELI; i < SELS.length; i++) { r = await sbApi(f(SELS[i])); if (r.ok) { SELI = i; if (ch) delete MC.err[ch]; return r; } if (r.status === 401 || r.status === 403) break; }
+    if (ch) MC.err[ch] = (r && r.status ? r.status + ' · ' : '') + clip(rpcMsg(r), 140); return r;
+  }
   async function load(ch) {
-    const r = await getM(S0 => `/rest/v1/mod_messages?select=${S0}&channel=eq.${ch}&order=created_at.desc&limit=100`);
+    const r = await getM(S0 => `/rest/v1/mod_messages?select=${S0}&channel=eq.${ch}&order=created_at.desc&limit=100`, ch);
     if (!r.ok || !Array.isArray(r.data)) return false;
     const rows = r.data.slice().reverse(), old = MC.msgs[ch] || [];
     const keep = rows.length >= 100 ? old.filter(m => m.created_at < rows[0].created_at) : [];
@@ -149,7 +154,7 @@
   const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   const prevOf = m => m.kind === 'text' ? m.body : m.kind === 'image' ? t('Imagen') : (m.card || {}).title || '';
   function who(m) {
-    const p = m.profiles || {}, mine = m.user_id === me(), key = mine && S.user ? S.user : remoteKey(m.user_id), known = typeof getUsers === 'function' && !!getUsers()[key];
+    const p = m.profiles || MC.mem && MC.mem.find(x => x.id === m.user_id) || {}, mine = m.user_id === me(), key = mine && S.user ? S.user : remoteKey(m.user_id), known = typeof getUsers === 'function' && !!getUsers()[key];
     return { p, mine, key, known, role: p.role || '', nm: (typeof uName === 'function' && known ? uName(key) : '') || p.name || p.username || '?' };
   }
   function groups(l) {
@@ -172,9 +177,10 @@
   const MN_RE = /(^|[^A-Za-z0-9_.@])@([A-Za-z0-9_.]{3,20})/g;
   function mnText(h, m) {
     if (!MC.mem) return h; const ow = ((m.profiles || {}).role) === 'OWNER';
-    return h.replace(MN_RE, (all, pre, u) => { const un = u.replace(/\.+$/, ''), x = MC.memBy[un.toLowerCase()]; if (!x) return all;
+    return h.replace(MN_RE, (all, pre, u) => { const un = u.replace(/\.+$/, ''), all2 = un.toLowerCase() === 'todos', x = all2 ? { id: me() } : MC.memBy[un.toLowerCase()]; if (!x) return all;
       return `${pre}<span class="mc-mn${ow ? ' ow' : ''}${x.id === me() ? ' me' : ''}">@${E(un)}</span>${E(u.slice(un.length))}`; });
   }
+  const hasAll = tx => canAll() && /(^|[^A-Za-z0-9_.@])@todos(?![A-Za-z0-9_])/i.test(tx);
   const mnIds = tx => { const ids = new Set(); let m; MN_RE.lastIndex = 0; while ((m = MN_RE.exec(tx))) { const x = MC.memBy[m[2].replace(/\.+$/, '').toLowerCase()]; if (x && x.id !== me()) ids.add(x.id); } return [...ids].slice(0, 10); };
   function bubHTML(m, last) {
     const w = who(m); let body = '';
@@ -194,7 +200,7 @@
   function paint(force) {
     const box = Q('#mc-msgs'); if (!box) return; const ch = MC.ch, l = MC.msgs[ch];
     if (ch === 'eventos') return paintEvents(force);
-    if (!l) { box.innerHTML = `<p class="mc-empty">${t('Cargando…')}</p>`; box.dataset.sig = ''; return; }
+    if (!l) { box.innerHTML = MC.err[ch] ? `<div class="mc-empty mc-fail"><p>${t('No se pudo cargar el chat.')}</p><small>${E(MC.err[ch])}</small><button type="button" class="button" data-mc="retry">${t('Reintentar')}</button></div>` : `<p class="mc-empty">${t('Cargando…')}</p>`; box.dataset.sig = ''; return; }
     const sig = ch + '|' + MC.more[ch] + '|' + l.map(m => m.id + (m.pinned ? 'p' : '') + (m.edited_at || '') + (m.reply_to || '') + (m.mod_reactions || []).map(x => x.user_id.slice(0, 4) + x.emoji).join('')).join(',') + (MC.mem ? '|m' : '') + '|' + MC.mn.map(x => x.message_id.slice(0, 6)).join('');
     if (!force && box.dataset.sig === sig) return;
     const first = !box.dataset.sig || box.dataset.ch !== ch, near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
@@ -253,9 +259,9 @@
     const lt = x => { const c = fold(nmOf(x)).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
     const rows = (l, hl) => { let last = '', out = ''; l.forEach(x => { const c = lt(x); if (c !== last) { last = c; out += `<div class="mc-gl${hl ? ' on' : ''}" data-l="${c}">${c}</div>`; }
       const a = avOf(x.id, x); out += `<button type="button" class="mc-mrw" data-mc="mn-pick" data-u="${E(x.username || '')}">${a.av}<span class="mc-mi"><b>${E(nmOf(x))}</b><small>@${E(x.username || '')}</small></span>${x.role && x.role !== 'MODERATOR' ? `<span class="mc-role ${avCls(x.role)}">${E(ROLE(x.role))}</span>` : ''}</button>`; }); return out; };
-    const letters = [...new Set(pre.map(lt))];
-    if (!pre.length && !con.length) return `<p class="mc-mp-e">${t('No hay miembros con ese nombre.')}</p>`;
-    return `<div class="mc-mp-h">${t('Mencionar a un miembro')}</div><div class="mc-mp-w"><div class="mc-mp-b" id="mc-mp-b">${rows(pre, true)}${con.length ? `<div class="mc-mp-s">${E(t('También contienen «{q}»', { q }))}</div>${rows(con, false)}` : ''}</div>${letters.length > 1 ? `<div class="mc-mp-r" aria-hidden="true">${letters.map(c => `<button type="button" tabindex="-1" data-mc="mn-l" data-l="${c}">${c}</button>`).join('')}</div>` : ''}</div>`;
+    const letters = [...new Set(pre.map(lt))], todos = canAll() && (!qq || 'todos'.startsWith(qq)) ? `<button type="button" class="mc-mrw mc-all" data-mc="mn-pick" data-u="todos"><span class="mc-av ow" aria-hidden="true">@</span><span class="mc-mi"><b>todos</b><small>${E(t('Avisar a todo el equipo'))}</small></span></button>` : '';
+    if (!pre.length && !con.length && !todos) return `<p class="mc-mp-e">${t('No hay miembros con ese nombre.')}</p>`;
+    return `<div class="mc-mp-h">${t('Mencionar a un miembro')}</div><div class="mc-mp-w"><div class="mc-mp-b" id="mc-mp-b">${todos}${rows(pre, true)}${con.length ? `<div class="mc-mp-s">${E(t('También contienen «{q}»', { q }))}</div>${rows(con, false)}` : ''}</div>${letters.length > 1 ? `<div class="mc-mp-r" aria-hidden="true">${letters.map(c => `<button type="button" tabindex="-1" data-mc="mn-l" data-l="${c}">${c}</button>`).join('')}</div>` : ''}</div>`;
   }
   function mnCheck() {
     const ta = Q('#mc-in'), f = Q('#mc-foot'); if (!ta || !f) return; let p = Q('#mc-mp');
@@ -302,7 +308,7 @@
     if (!staffOn()) return; const ch = MC.ch;
     paint(true); loadAnn(); loadMembers().then(() => { if (onChat() && MC.ch === ch) { paint(true); paintMnb(); } });
     if (ch === 'eventos') { await loadEvents(); if (onChat() && MC.ch === ch) { paint(true); markRead(ch); } loadUnread().then(unrPaint); return; }
-    const ok = await load(ch); MC.at = Date.now(); if (location.hash.indexOf('#/modchat') === 0 && MC.ch === ch) { if (ok) paint(true); markRead(ch); } loadUnread().then(unrPaint);
+    const ok = await load(ch); MC.at = Date.now(); if (location.hash.indexOf('#/modchat') === 0 && MC.ch === ch) { paint(true); if (ok) markRead(ch); } loadUnread().then(unrPaint);
   }
 
   /* ---------- hojas (menús desde abajo) ---------- */
@@ -408,13 +414,15 @@
   }
 
   /* ---------- enviar ---------- */
-  async function post(ch, body, kind, ref, card, img, reply, mentions) {
-    const r = await sbApi('/rest/v1/rpc/mod_post', { method: 'POST', body: { p_channel: ch, p_body: body || '', p_kind: kind || 'text', p_ref: ref || '', p_card: card || null, p_img: img || null, ...(reply ? { p_reply: reply } : {}), ...(mentions && mentions.length ? { p_mentions: mentions } : {}) } });
+  async function post(ch, body, kind, ref, card, img, reply, mentions, all) {
+    const b = { p_channel: ch, p_body: body || '', p_kind: kind || 'text', p_ref: ref || '', p_card: card || null, p_img: img || null, ...(reply ? { p_reply: reply } : {}), ...(mentions && mentions.length ? { p_mentions: mentions } : {}), ...(all ? { p_all: true } : {}) };
+    let r = await sbApi('/rest/v1/rpc/mod_post', { method: 'POST', body: b });
+    if (!r.ok && all && r.status === 404) { delete b.p_all; r = await sbApi('/rest/v1/rpc/mod_post', { method: 'POST', body: b }); }   // aún sin la SQL 175
     if (!r.ok) { toast(rpcMsg(r)); return false; } return true;
   }
   async function send() {
     const ta = Q('#mc-in'); if (!ta || MC.busy) return; const tx = ta.value.trim(); if (!tx) return;
-    const ch = MC.ch, rp = MC.reply[ch]; MC.busy = true; const ok = await post(ch, tx, 'text', '', null, null, rp, mnIds(tx)); MC.busy = false; if (!ok) return; const mp = Q('#mc-mp'); if (mp) mp.remove();
+    const ch = MC.ch, rp = MC.reply[ch]; MC.busy = true; const ok = await post(ch, tx, 'text', '', null, null, rp, mnIds(tx), hasAll(tx)); MC.busy = false; if (!ok) return; const mp = Q('#mc-mp'); if (mp) mp.remove();
     ta.value = ''; MC.draft[ch] = ''; ta.style.height = ''; if (rp) { MC.reply[ch] = ''; const f = Q('#mc-foot'); if (f) f.innerHTML = footHTML(); } await poll(MC.ch); paint(true); const b = Q('#mc-msgs'); if (b) b.scrollTop = b.scrollHeight;
   }
   function pickImg(file) {
@@ -509,6 +517,7 @@
     const el = ev.target.closest && ev.target.closest('[data-mc]'); if (!el) return; const a = el.dataset.mc, id = el.dataset.id;
     if (a === 'isl') island(!MC.isl);
     else if (a === 'mngo') mnGo();
+    else if (a === 'retry') { MC.full = Date.now(); const ch = MC.ch; await load(ch); if (MC.ch === ch) paint(true); }
     else if (a === 'mn-pick') mnPick(el.dataset.u);
     else if (a === 'mn-l') { const b = Q('#mc-mp-b'), g = b && b.querySelector('.mc-gl.on[data-l="' + el.dataset.l + '"]'); if (b && g) b.scrollTop = g.offsetTop - b.offsetTop; }
     else if (a === 'evnew') evNew();
@@ -572,7 +581,8 @@
     if (onChat()) {
       const ch = MC.ch;
       if (ch === 'eventos') { if (Date.now() - MC.full > 15000) { MC.full = Date.now(); const c = await loadEvents(); loadUnread().then(unrPaint); if (c && MC.ch === ch && !Q('#mc-sh')) paintEvents(false); } return; }
-      if (!MC.msgs[ch]) return; const n0 = MC.msgs[ch].length, full = Date.now() - MC.full > 15000;
+      if (!MC.msgs[ch]) { if (Date.now() - MC.full > 12000) { MC.full = Date.now(); await load(ch); if (MC.ch === ch) paint(true); } return; }
+      const n0 = MC.msgs[ch].length, full = Date.now() - MC.full > 15000;
       if (full) { MC.full = Date.now(); await load(ch); loadUnread().then(unrPaint); } else await poll(ch);
       if (MC.ch === ch) { const grew = MC.msgs[ch].length > n0; paint(false); if (grew) markRead(ch); }
     } else if (++MC.uTick % 5 === 0) { const c = await loadUnread(); if (c && /^#\/messages\/?$/.test(location.hash)) { KEEP = true; render(); } }

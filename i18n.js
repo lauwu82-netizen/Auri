@@ -3854,6 +3854,8 @@ window.I18N = { en: {
   "¿Eliminar este evento?": "Delete this event?",
   "{n} te ha mencionado en el chat de moderadores": "{n} mentioned you in the moderators chat",
   "Nuevo evento del equipo: {t}": "New team event: {t}",
+  "No se pudo cargar el chat.": "The chat could not be loaded.",
+  "Avisar a todo el equipo": "Notify the whole team",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",

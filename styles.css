@@ -6805,3 +6805,4 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 #mc-evpv img{display:block;width:56px;height:56px;object-fit:cover;border-radius:10px}
 .isle-note.gold{background:rgba(58,42,4,.96);pointer-events:auto;cursor:pointer}.isle-note.gold b{color:#ffe08a}.isle-note.gold span{color:#fff}
 .mc-mnb.off{display:none}
+.mc-fail{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:40px 24px}.mc-fail p{margin:0}.mc-fail small{color:hsl(var(--muted-foreground));word-break:break-word}
