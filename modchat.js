@@ -267,7 +267,7 @@
   }
   function mnPick(u) {
     const ta = Q('#mc-in'); if (!ta || !u) return; const pos = ta.selectionStart || ta.value.length, before = ta.value.slice(0, pos), after = ta.value.slice(pos), nb = before.replace(/@([^\s@]{0,20})$/, '@' + u + ' ');
-    ta.value = nb + after; MC.draft[MC.ch] = ta.value; ta.focus(); try { ta.setSelectionRange(nb.length, nb.length); } catch (e) { /* */ } const p = Q('#mc-mp'); if (p) p.remove(); const nb = Q('#mc-mnb'); if (nb) nb.classList.remove('off');
+    ta.value = nb + after; MC.draft[MC.ch] = ta.value; ta.focus(); try { ta.setSelectionRange(nb.length, nb.length); } catch (e) { /* */ } const p = Q('#mc-mp'); if (p) p.remove(); const mb = Q('#mc-mnb'); if (mb) mb.classList.remove('off');
   }
   function footHTML() {
     const ch = MC.ch;
