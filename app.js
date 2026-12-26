@@ -8407,11 +8407,13 @@ function msNotify(list) {
   isleNote(list.length === 1 ? t('Misión completada') : t('{n} misiones completadas', { n: list.length }), '+' + xp + ' XP');
 }
 /** Aviso del gatito en la isla: aparece un ratito al lado y se va */
-function isleNote(a, b) {
+function isleNote(a, b, o) {
+  o = o || {};
   if (!ISLE) isleSync(); if (!ISLE || isleHidden()) { toast(a + ' ' + b); return; }
   ISLE.querySelectorAll('.isle-note').forEach(n => n.remove());
-  const n = document.createElement('div'); n.className = 'isle-note'; n.setAttribute('role', 'status'); n.innerHTML = `<b>${esc(a)}</b><span>${esc(b)}</span>`; ISLE.appendChild(n);
-  setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 450); }, 4000);
+  const n = document.createElement('div'); n.className = 'isle-note' + (o.gold ? ' gold' : ''); n.setAttribute('role', 'status'); n.innerHTML = `<b>${esc(a)}</b><span>${esc(b)}</span>`; ISLE.appendChild(n);
+  if (o.href) n.addEventListener('click', ev => { ev.stopPropagation(); n.remove(); location.hash = o.href; });
+  setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 450); }, o.gold ? 6500 : 4000);
 }
 /** La misión más cercana a terminar (entre lector y escritor) */
 function msBest() {
