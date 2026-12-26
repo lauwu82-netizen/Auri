@@ -20,6 +20,7 @@
     flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    users: '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.4-3.6 3-5.6 6.2-5.6s5.8 2 6.2 5.6"/><circle cx="17" cy="9" r="2.6"/><path d="M17.2 14.4c2.3.2 3.7 1.9 4 4.6"/>',
     grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
     reply: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -192,6 +193,7 @@
     return `<main class="mc${bgGet() ? ' has-bg' : ''}" id="mc">${bgHTML()}
       <header class="mc-top"><button type="button" class="mc-cb" data-mc="isl" id="mc-isb" aria-label="${E(t('Canales'))}" aria-expanded="false" aria-controls="mc-isl">${svg('grid', 20)}<i class="mc-cd" id="mc-cb-dot" ${others ? '' : 'hidden'}></i></button>
         <h1 class="mc-h1">${E(NAME(ch))}${ownerOnly(ch) && !canWrite(ch) ? `<span class="mc-h1l" aria-label="${E(t('Solo lectura'))}">${svg('lock', 14)}</span>` : ''}</h1><span class="mc-sp"></span>
+        <button type="button" class="mc-cb" data-mc="members" aria-label="${E(t('Miembros del equipo'))}">${svg('users', 20)}</button>
         <button type="button" class="mc-cb" data-mc="opts" aria-label="${E(t('Opciones del chat'))}">${svg('gear', 20)}</button></header>
       <div class="mc-scrim" data-mc="isl" hidden></div>
       <nav class="mc-isl" id="mc-isl" aria-label="${E(t('Canales'))}" aria-hidden="true"><a class="mc-ch" href="#/messages" data-dir="prev" tabindex="-1"><span class="mc-ri">${svg('back', 20)}</span><span class="mc-rn">${t('Salir')}</span></a>
@@ -213,34 +215,43 @@
   const opt = (a, ic, lab, id, bad) => `<button type="button" class="mc-opt ${bad ? 'bad' : ''}" data-mc="${a}" data-id="${E(id || '')}">${svg(ic, 22)}<span>${E(lab)}</span></button>`;
   const findMsg = id => { for (const k in MC.msgs) { const m = (MC.msgs[k] || []).find(x => x.id === id); if (m) return m; } return null; };
   const closeOv = () => { const o = Q('#mc-ov'); if (o) { o.classList.remove('in'); setTimeout(() => o.remove(), 160); } };
-  /** Mantener presionado un mensaje: se desenfoca todo, queda solo el mensaje con las reacciones arriba y las acciones abajo */
+  /** Cuadro de mantener presionado (también lo usan los chats individuales): todo se desenfoca y queda el mensaje con reacciones arriba y acciones abajo.
+   *  cfg: { html, right, mr:[emojis míos], acts:[[clave, icono, texto, rojo]], onReact(e), onAct(clave), onMore() } */
+  function ovShow(el, cfg) {
+    closeOv(); const r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, o = document.createElement('div'); o.id = 'mc-ov'; o.className = 'mc-ov';
+    o.innerHTML = `<div class="mc-ov-bg"></div><div class="mc-ov-in" id="mc-ovi" style="left:${Math.max(10, Math.min(r.left, vw - 60))}px;top:${r.top}px">
+      <div class="mc-eb" role="group" aria-label="${E(t('Reacciones'))}">${EMO.map(e => `<button type="button" class="${cfg.mr.includes(e) ? 'on' : ''}" data-e="${E(e)}" aria-label="${E(e)}">${e}</button>`).join('')}<button type="button" class="mc-eb-p" data-more aria-label="${E(t('Más reacciones'))}">${svg('plus', 18)}</button></div>
+      <div class="mc-ov-msg">${cfg.html || el.outerHTML}</div>
+      <div class="mc-am" role="menu">${cfg.acts.map(([a, ic, lab, bad]) => `<button type="button" role="menuitem" class="${bad ? 'bad' : ''}" data-a="${E(a)}"><span>${E(lab)}</span>${svg(ic, 19)}</button>`).join('')}</div></div>`;
+    document.body.appendChild(o);
+    o.addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b) { if (ev.target.classList.contains('mc-ov-bg')) closeOv(); return; }
+      if (b.dataset.e) { closeOv(); cfg.onReact(b.dataset.e); } else if (b.hasAttribute('data-more')) { closeOv(); emojiSheet(cfg.mr, cfg.onReact); } else if (b.dataset.a) { closeOv(); cfg.onAct(b.dataset.a); }
+    });
+    const box = Q('#mc-ovi', o), cl = Q('.mc-ov-msg', o), eb = Q('.mc-eb', o), top0 = 8 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0);
+    cl.style.maxWidth = Math.min(vw - 24, 360) + 'px';
+    let h = box.offsetHeight, top = r.top - eb.offsetHeight - 10; const maxH = vh - 40;
+    if (h > maxH) { cl.style.maxHeight = Math.max(80, maxH - eb.offsetHeight - Q('.mc-am', o).offsetHeight - 24) + 'px'; h = box.offsetHeight; }
+    top = Math.max(top0 + 36, Math.min(top, vh - 14 - h)); box.style.top = top + 'px';
+    const w = box.offsetWidth; box.style.left = Math.max(10, Math.min(cfg.right ? r.right - w : r.left, vw - w - 10)) + 'px';
+    if (cfg.right) box.style.alignItems = 'flex-end';
+    requestAnimationFrame(() => o.classList.add('in'));
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* */ }
+  }
+  function emojiSheet(mr, cb) {
+    sheet(`<h2>${t('Reacciones')}</h2><div class="mc-eg" id="mc-eg">${EMO.concat(EMO_MORE).map(e => `<button type="button" class="${mr.includes(e) ? 'on' : ''}" data-e="${E(e)}" aria-label="${E(e)}">${e}</button>`).join('')}</div>`);
+    const g = Q('#mc-eg'); if (g) g.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && b.dataset.e) { closeSheet(); cb(b.dataset.e); } });
+  }
+  window.mcOv = ovShow;
   function overlay(id, el) {
-    const m = findMsg(id); if (!m || !el) return; closeOv();
-    const mine = m.user_id === me(), okw = canWrite(m.channel), txt = m.kind === 'text', mr = (m.mod_reactions || []).filter(x => x.user_id === me()).map(x => x.emoji);
+    const m = findMsg(id); if (!m || !el) return;
+    const mine = m.user_id === me(), okw = canWrite(m.channel), txt = m.kind === 'text';
     const acts = [['reply', 'reply', t('Responder')]];
     if (txt) acts.push(['copy', 'copy', t('Copiar')]);
     if (canPin()) acts.push(['pin', 'pin', m.pinned ? t('Quitar de fijados') : t('Fijar')]);
     if (txt && (isOwner() || (mine && okw))) acts.push(['edit', 'edit', t('Editar')]);
     if (isOwner() || (mine && okw)) acts.push(['del', 'trash', t('Eliminar'), 1]);
-    const r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
-    const o = document.createElement('div'); o.id = 'mc-ov'; o.className = 'mc-ov';
-    o.innerHTML = `<div class="mc-ov-bg" data-mc="ovx"></div><div class="mc-ov-in" id="mc-ovi" style="left:${Math.max(10, Math.min(r.left, vw - 60))}px;top:${r.top}px">
-      <div class="mc-eb" role="group" aria-label="${E(t('Reacciones'))}">${EMO.map(e => `<button type="button" class="${mr.includes(e) ? 'on' : ''}" data-mc="rx" data-id="${E(id)}" data-e="${E(e)}" aria-label="${E(e)}">${e}</button>`).join('')}<button type="button" class="mc-eb-p" data-mc="rxmore" data-id="${E(id)}" aria-label="${E(t('Más reacciones'))}">${svg('plus', 18)}</button></div>
-      <div class="mc-ov-msg">${el.outerHTML}</div>
-      <div class="mc-am" role="menu">${acts.map(([a, ic, lab, bad]) => `<button type="button" role="menuitem" class="${bad ? 'bad' : ''}" data-mc="${a}" data-id="${E(id)}"><span>${E(lab)}</span>${svg(ic, 19)}</button>`).join('')}</div></div>`;
-    document.body.appendChild(o);
-    const box = Q('#mc-ovi', o), cl = Q('.mc-ov-msg', o), eb = Q('.mc-eb', o), top0 = 8 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0);
-    cl.style.maxWidth = Math.min(vw - 24, 360) + 'px';
-    let h = box.offsetHeight, top = r.top - eb.offsetHeight - 10;
-    const maxH = vh - 40; if (h > maxH) { cl.style.maxHeight = Math.max(80, maxH - eb.offsetHeight - Q('.mc-am', o).offsetHeight - 24) + 'px'; h = box.offsetHeight; }
-    top = Math.max(top0 + 36, Math.min(top, vh - 14 - h)); box.style.top = top + 'px';
-    const w = box.offsetWidth; box.style.left = Math.max(10, Math.min(r.left, vw - w - 10)) + 'px';
-    requestAnimationFrame(() => o.classList.add('in'));
-    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* */ }
-  }
-  function reactSheet(id) {
-    closeOv(); const mr = ((findMsg(id) || {}).mod_reactions || []).filter(x => x.user_id === me()).map(x => x.emoji);
-    sheet(`<h2>${t('Reacciones')}</h2><div class="mc-eg">${EMO.concat(EMO_MORE).map(e => `<button type="button" class="${mr.includes(e) ? 'on' : ''}" data-mc="rx" data-id="${E(id)}" data-e="${E(e)}" aria-label="${E(e)}">${e}</button>`).join('')}</div>`);
+    ovShow(el, { right: false, mr: (m.mod_reactions || []).filter(x => x.user_id === me()).map(x => x.emoji), acts, onReact: e => react(id, e), onAct: a => act(a, id) });
   }
   async function react(id, e) {
     closeOv(); closeSheet(); const m = findMsg(id); if (!m) return; const l = m.mod_reactions = m.mod_reactions || [], i = l.findIndex(x => x.user_id === me() && x.emoji === e), had = i >= 0;
@@ -260,6 +271,18 @@
   /** Opciones del chat: fondo propio (solo en este dispositivo) y, para la Owner, permisos */
   function opts() {
     sheet(`<h2>${t('Opciones del chat')}</h2>${opt('wall', 'img', t('Cambiar el fondo'))}${bgGet() ? opt('wallrm', 'trash', t('Quitar el fondo'), '', true) : ''}${isOwner() ? opt('perm', 'gear', t('Permisos del chat')) : ''}`);
+  }
+  /** Lista de miembros del equipo (Owner, administradores y moderadores) */
+  async function members() {
+    sheet(`<h2>${t('Equipo de moderación')}</h2><div id="mc-mem"><p class="helper">${t('Cargando…')}</p></div>`);
+    const r = await sbApi('/rest/v1/profiles?select=id,name,username,role&role=in.(OWNER,ADMIN,MODERATOR)&order=name.asc&limit=200'), box = Q('#mc-mem'); if (!box) return;
+    if (!r.ok || !Array.isArray(r.data)) { box.innerHTML = `<p class="helper">${t('No se pudo cargar.')}</p>`; return; }
+    try { if (typeof sbKnow === 'function') await sbKnow(r.data.map(x => x.id)); } catch (e) { /* */ }
+    const rows = r.data, sec = (role, lab) => { const l = rows.filter(x => x.role === role); if (!l.length) return '';
+      return `<h3 class="mc-mt">${E(lab)} · ${l.length}</h3>` + l.map(x => { const key = x.id === me() && S.user ? S.user : remoteKey(x.id), known = typeof getUsers === 'function' && !!getUsers()[key];
+        return `<a class="mc-mr" href="#/user/${encodeURIComponent(key)}" data-dir="next">${typeof framedAvatar === 'function' && known ? framedAvatar(key, 's38') : `<span class="mc-av ${avCls(x.role)}" aria-hidden="true">${E((x.name || '?').slice(0, 1).toUpperCase())}</span>`}<span class="mc-mi"><b${typeof nfAttr === 'function' && known ? nfAttr(key) : ''}>${E(x.name || x.username || '?')}</b><small>@${E(x.username || '')}</small></span></a>`; }).join(''); };
+    box.innerHTML = (sec('OWNER', t('Owner')) + sec('ADMIN', t('Administradores')) + sec('MODERATOR', t('Moderadores'))) || `<p class="helper">${t('Todavía no hay miembros.')}</p>`;
+    box.addEventListener('click', ev => { if (ev.target.closest('a')) closeSheet(); });
   }
   function wallPick() {
     sheet(`<h2>${t('Fondo del chat')}</h2><p class="helper">${t('Solo tú verás este fondo, en este dispositivo.')}</p><label class="button" style="display:block;text-align:center;cursor:pointer">${t('Elegir imagen')}<input type="file" accept="image/*" hidden data-mcw></label>`);
@@ -317,10 +340,9 @@
     if (a === 'isl') island(!MC.isl);
     else if (a === 'send') send();
     else if (a === 'pick') { const f = Q('#mc-file'); if (f) f.click(); }
-    else if (a === 'ovx') closeOv();
     else if (a === 'rx') react(id, el.dataset.e);
-    else if (a === 'rxmore') reactSheet(id);
     else if (a === 'opts') opts();
+    else if (a === 'members') members();
     else if (a === 'wall') wallPick();
     else if (a === 'wallrm') { try { LS.set(uk('mcbg'), null); } catch (e) { /* */ } closeSheet(); toast(t('Fondo quitado')); repaintAll(); }
     else if (a === 'rpx') { MC.reply[MC.ch] = ''; const f = Q('#mc-foot'); if (f) f.innerHTML = footHTML(); }
@@ -350,16 +372,18 @@
     if (b) b.setAttribute('aria-expanded', String(MC.isl)); if (sc) sc.hidden = !MC.isl;
   }
   /* ---------- mantener presionado ---------- */
+  const pressEl = n => { const b = onChat() ? n.closest('.mc-bs') : n.closest('#dm-msgs') ? n.closest('.cr-b[data-mid]') : null; return b && (b.dataset.mcb || b.dataset.mid) ? b : null; };
+  const open = (id, el) => { if (el.dataset.mcb) overlay(id, el); else if (typeof dmPress === 'function') dmPress(el); };
   let PR = null, SUP = 0;
   const prClear = () => { if (PR) { clearTimeout(PR.t1); clearTimeout(PR.t2); if (PR.el) PR.el.classList.remove('press'); PR = null; } };
   document.addEventListener('pointerdown', ev => {
-    if (!onChat() || (ev.pointerType === 'mouse' && ev.button !== 0) || (ev.target.closest && ev.target.closest('#mc-ov'))) return; const b = ev.target.closest && ev.target.closest('.mc-bs'); if (!b || !b.dataset.mcb) return; prClear();
-    PR = { x: ev.clientX, y: ev.clientY, el: b, id: b.dataset.mcb, t1: setTimeout(() => { if (PR && PR.el) PR.el.classList.add('press'); }, 140), t2: setTimeout(() => { if (!PR) return; const x = PR; prClear(); SUP = Date.now(); overlay(x.id, x.el); }, 460) };
+    if ((ev.pointerType === 'mouse' && ev.button !== 0) || !ev.target.closest || ev.target.closest('#mc-ov')) return; const b = pressEl(ev.target); if (!b) return; prClear();
+    PR = { x: ev.clientX, y: ev.clientY, el: b, id: b.dataset.mcb || b.dataset.mid, t1: setTimeout(() => { if (PR && PR.el) PR.el.classList.add('press'); }, 140), t2: setTimeout(() => { if (!PR) return; const x = PR; prClear(); SUP = Date.now(); open(x.id, x.el); }, 460) };
   });
   document.addEventListener('pointermove', ev => { if (PR && Math.hypot(ev.clientX - PR.x, ev.clientY - PR.y) > 10) prClear(); });
   ['pointerup', 'pointercancel', 'scroll'].forEach(n => document.addEventListener(n, prClear, true));
   document.addEventListener('click', ev => { if (Date.now() - SUP < 700) { ev.preventDefault(); ev.stopPropagation(); SUP = 0; } }, true);
-  document.addEventListener('contextmenu', ev => { const b = onChat() && ev.target.closest && ev.target.closest('.mc-bs'); if (b && b.dataset.mcb) { ev.preventDefault(); prClear(); SUP = Date.now(); overlay(b.dataset.mcb, b); } });
+  document.addEventListener('contextmenu', ev => { const b = ev.target.closest && pressEl(ev.target); if (b) { ev.preventDefault(); prClear(); SUP = Date.now(); open(b.dataset.mcb || b.dataset.mid, b); } });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { closeOv(); closeSheet(); if (MC.isl) island(false); } });
 
   /* ---------- sondeo: pocas veces y solo lo necesario ---------- */

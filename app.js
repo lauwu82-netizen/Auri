@@ -1340,7 +1340,7 @@ async function sbSyncMsgs() {
     out.sort((a, b) => a.m.id - b.m.id);
     for (const x of out) {
       const su = x.m.sid ? sUuid(x.m.sid) : null, imgUrl = x.m.img ? await sbImgConv(x.m.img) : '';
-      const r = await sbApi('/rest/v1/messages', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { sender: me, recipient: x.ru, text: x.m.text || '', story_id: su, img: imgUrl } });
+      const r = await sbApi('/rest/v1/messages', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { sender: me, recipient: x.ru, text: x.m.text || '', story_id: su, img: imgUrl, ...(isUuid(x.m.re) ? { reply_to: x.m.re } : {}) } });
       if (r.net || r.status >= 500) break;                                   // sin conexión: se intenta de nuevo luego
       const all = G.get('dm', {}), l = all[x.k] || [], i = l.findIndex(z => z.id === x.m.id && z.by === S.user && !z.u); if (i < 0) continue;
       if (r.ok && Array.isArray(r.data) && r.data[0]) { l[i] = { ...l[i], u: r.data[0].id, ok: 1, id: Date.parse(r.data[0].created_at) || l[i].id, ...(imgUrl ? { img: imgUrl } : {}) }; delete l[i].n; }
@@ -1355,16 +1355,24 @@ async function sbSyncMsgs() {
       sbApi('/rest/v1/messages?select=*&or=(sender.eq.' + me + ',recipient.eq.' + me + ')&order=created_at.asc&limit=2000' + (cur ? '&created_at=gt.' + encodeURIComponent(cur) : '')),
       sbApi('/rest/v1/dm_requests?select=*&limit=2000'),
       sbApi('/rest/v1/notifications?select=*&user_id=eq.' + me + '&order=created_at.desc&limit=100')]);
+    const rx = await sbApi('/rest/v1/dm_reactions?select=message_id,user_id,emoji&limit=5000');   // reacciones (si aún no existe la tabla, se ignora)
     const ok = r => r.ok && Array.isArray(r.data), pool = [];
     if (ok(rm)) rm.data.forEach(r => pool.push(r.sender, r.recipient)); if (ok(rr)) rr.data.forEach(r => pool.push(r.sender, r.recipient)); if (ok(rn)) rn.data.forEach(r => pool.push(r.from_user));
+    if (rx.ok && Array.isArray(rx.data)) rx.data.forEach(r => pool.push(r.user_id));
     ids = await sbKnow(pool); if (await sbAdults()) changed = true;
     if (ok(rm) && rm.data.length) {
       const all = G.get('dm', {}); let ch = false;
       for (const r of rm.data) { const a = ids.key(r.sender), b = ids.key(r.recipient); if (!a || !b) continue; const k = dmKey(a, b), l = all[k] = all[k] || [];
         if (l.some(z => z.u === r.id)) continue;
-        l.push({ id: Date.parse(r.created_at) || Date.now(), by: a, text: r.text || '', ...(r.story_id ? { sid: sBack(r.story_id) } : {}), ...(r.img ? { img: r.img } : {}), u: r.id, ok: 1 }); ch = true; }
+        l.push({ id: Date.parse(r.created_at) || Date.now(), by: a, text: r.text || '', ...(r.story_id ? { sid: sBack(r.story_id) } : {}), ...(r.img ? { img: r.img } : {}), ...(r.reply_to ? { re: r.reply_to } : {}), u: r.id, ok: 1 }); ch = true; }
       if (ch) { for (const k in all) all[k] = all[k].sort((x, y) => x.id - y.id).slice(-300); AST.setItem('auri.dm', JSON.stringify(all)); changed = true; }
       LS.set(CK, rm.data.reduce((a, r) => (r.created_at > a ? r.created_at : a), cur));
+    }
+    if (rx.ok && Array.isArray(rx.data)) {                                   // reacciones: la nube manda
+      const by = {}; rx.data.forEach(r => { const k = ids.key(r.user_id); if (k) ((by[r.message_id] = by[r.message_id] || {})[r.emoji] = (by[r.message_id][r.emoji] || [])).push(k); });
+      const all = G.get('dm', {}); let ch = false;
+      for (const k in all) for (const m of all[k]) { if (!m.u) continue; const n = by[m.u], a = JSON.stringify(m.rx || null), b = JSON.stringify(n || null); if (a !== b) { if (n) m.rx = n; else delete m.rx; ch = true; } }
+      if (ch) { AST.setItem('auri.dm', JSON.stringify(all)); changed = true; }
     }
     if (ok(rr)) {
       const rq = dmReq(), nq = {}, unpushed = (a, b) => (G.get('dm', {})[dmKey(a, b)] || []).some(m => m.by === a && !m.ok);
@@ -2064,11 +2072,45 @@ function dmSkOf(e) {
   return { bubble: b, hue: h };
 }
 const dmSkAttrs = e => { const s = dmSkOf(e); csFont({ [s.bubble]: s.bubble }); return `data-sk-bubble="${esc(s.bubble)}" data-sk-hue="${esc(s.hue)}"`; };
+const DM_EMO = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+let DM_RE = null;                                         // mensaje al que se está respondiendo { to, re, by, text }
+const dmPrev = m => m.sid ? t('Obra recomendada') : m.img ? t('Foto') : String(m.text || '').slice(0, 90) + (String(m.text || '').length > 90 ? '…' : '');
+const dmRid = m => String(m.u || m.id);
+function dmQuote(m, th) {
+  if (!m.re) return ''; const o = th.find(z => dmRid(z) === String(m.re));
+  return `<button type="button" class="dm-q" data-act="dm-qjump" data-id="${esc(String(m.re))}"><b>${esc(o ? (o.by === S.user ? t('Tú') : uName(o.by)) : t('Mensaje anterior'))}</b><span>${esc(o ? dmPrev(o) : t('Ya no está disponible'))}</span></button>`;
+}
+function dmRx(m) {
+  const e = Object.keys(m.rx || {}); if (!e.length) return '';
+  return `<div class="dm-rx">${e.map(x => `<button type="button" class="dm-rc${m.rx[x].includes(S.user) ? ' me' : ''}" data-act="dm-rx" data-id="${esc(String(m.id))}" data-e="${esc(x)}" aria-pressed="${m.rx[x].includes(S.user)}" aria-label="${esc(x + ' ' + m.rx[x].length)}"><span>${esc(x)}</span><b>${m.rx[x].length}</b></button>`).join('')}</div>`;
+}
+const dmTo = () => decodeURIComponent((location.hash.match(/^#\/messages\/(.+)$/) || [])[1] || '');
+function dmReact(to, id, e) {
+  const all = dmAll(), l = all[dmKey(S.user, to)] || [], m = l.find(z => String(z.id) === String(id)); if (!m) return;
+  if (cloud() && !m.u) return toast(t('Espera a que el mensaje se envíe para reaccionar.'));
+  const rx = m.rx = m.rx || {}, a = rx[e] = rx[e] || [], i = a.indexOf(S.user);
+  if (i >= 0) { a.splice(i, 1); if (!a.length) delete rx[e]; } else { if (Object.values(rx).filter(x => x.includes(S.user)).length >= 5) { if (!a.length) delete rx[e]; return toast(t('Puedes poner hasta 5 reacciones por mensaje')); } a.push(S.user); }
+  if (!Object.keys(rx).length) delete m.rx; G.set('dm', all); paintDm(to, true);
+  if (cloud() && sbSes() && m.u) sbApi('/rest/v1/rpc/dm_react', { method: 'POST', body: { p_id: m.u, p_emoji: e } }).then(r => { if (!r.ok) { toast(t('No se pudo guardar la reacción.')); sbSyncMsgs().then(c => c && msgUi()); } });
+}
+function dmRpPaint() {
+  const b = $('#dm-rp'); if (!b) return; const to = dmTo(); if (DM_RE && DM_RE.to !== to) DM_RE = null;
+  b.innerHTML = DM_RE ? `<div class="dm-rp"><span class="dm-rpi" aria-hidden="true">↩</span><div><b>${esc(t('Respondiendo a {n}', { n: DM_RE.by === S.user ? t('ti') : uName(DM_RE.by) }))}</b><small>${esc(DM_RE.text)}</small></div><button type="button" class="dm-rpx" data-act="dm-rpx" aria-label="${esc(t('Cancelar respuesta'))}">×</button></div>` : '';
+}
+/** Mantener presionado un mensaje del chat (lo llama modchat.js) */
+function dmPress(el) {
+  const to = dmTo(), th = dmThread(to), m = th.find(z => String(z.id) === el.dataset.mid); if (!m || dmIsBg(m) || !window.mcOv) return;
+  const acts = [['reply', 'reply', t('Responder')]]; if (m.text && !m.sid && !m.img) acts.push(['copy', 'copy', t('Copiar')]);
+  window.mcOv(el, { right: el.classList.contains('me'), html: `<div class="dm-bs" ${dmSkAttrs(m.by)}>${el.outerHTML}</div>`, mr: Object.keys(m.rx || {}).filter(x => m.rx[x].includes(S.user)), acts,
+    onReact: e => dmReact(to, m.id, e),
+    onAct: a => { if (a === 'reply') { if (cloud() && !isUuid(m.u)) return toast(t('Espera a que el mensaje se envíe para responderlo.')); DM_RE = { to, re: dmRid(m), by: m.by, text: dmPrev(m) }; dmRpPaint(); const i = $('#dm-text'); if (i) i.focus(); }
+      else if (a === 'copy') { try { navigator.clipboard.writeText(m.text).then(() => toast(t('Copiado')), () => toast(t('No se pudo copiar.'))); } catch (_) { toast(t('No se pudo copiar.')); } } } });
+}
 function dmMsgsHTML(to) {
   const th = dmHidden(to) ? [] : dmThread(to); if (!th.length) return '<p class="helper dm-empty">' + t('Aún no hay mensajes. Escribe el primero o recomienda una obra.') + '</p>';
   let out = '', lastDay = '', g = null;
   const flush = () => { if (!g) return; const mine = g.by === S.user, n = g.l.length;
-    const bs = g.l.map((m, i) => `<div class="cr-b ${(mine) !== !!cfg('dmSwap') ? 'me' : 'them'}${i === n - 1 ? ' tail' : ''}${m.img && safeImg(m.img) ? ' img' : ''}">${dmBody(m)}${i === n - 1 ? `<time class="cr-time">${hm(m.id)}</time>` : ''}</div>`).join('');
+    const bs = g.l.map((m, i) => `<div class="cr-b ${(mine) !== !!cfg('dmSwap') ? 'me' : 'them'}${i === n - 1 ? ' tail' : ''}${m.img && safeImg(m.img) ? ' img' : ''}" data-mid="${esc(String(m.id))}">${dmQuote(m, th)}${dmBody(m)}${dmRx(m)}${i === n - 1 ? `<time class="cr-time">${hm(m.id)}</time>` : ''}</div>`).join('');
     out += mine ? `<div class="dm-grp me"><div class="dm-bs" ${dmSkAttrs(S.user)}>${bs}</div></div>`
       : `<div class="dm-grp you"><b class="dm-nm"${vcAttr(g.by)}>${esc(uName(g.by))}</b><div class="dm-gr"><a class="dm-av" href="#/user/${encodeURIComponent(g.by)}" data-dir="next" aria-label="${esc(uName(g.by))}">${framedAvatar(g.by)}</a><div class="dm-bs" ${dmSkAttrs(g.by)}>${bs}</div></div></div>`;
     g = null; };
@@ -2080,7 +2122,7 @@ function dmMsgsHTML(to) {
 /** Muestra "Leer más" solo en los textos que de verdad quedaron recortados */
 function dmClamp(box) { box.querySelectorAll('.dm-more').forEach(b => { const tx = b.previousElementSibling; if (!tx) return; const open = DM_OPEN.has(b.dataset.id); b.hidden = !(open || tx.scrollHeight - tx.clientHeight > 2); }); }
 function paintDm(to, force) {
-  const box = $('#dm-msgs'); if (!box) return; const th = dmHidden(to) ? [] : dmThread(to), sig = th.length + ':' + ((th[th.length - 1] || {}).id || 0) + ':' + dmMode(S.user, to) + ':' + [...DM_OPEN].join(',') + ':' + JSON.stringify([dmSkOf(S.user), dmSkOf(to)]);
+  const box = $('#dm-msgs'); if (!box) return; const th = dmHidden(to) ? [] : dmThread(to), sig = th.length + ':' + ((th[th.length - 1] || {}).id || 0) + ':' + dmMode(S.user, to) + ':' + [...DM_OPEN].join(',') + ':' + JSON.stringify([dmSkOf(S.user), dmSkOf(to)]) + ':' + th.reduce((a, m) => a + (m.rx ? JSON.stringify(m.rx) : '') + (m.re || ''), '');
   if (!force && box.dataset.sig === sig) return;
   const sc = $('#dm-body'), near = !sc || force || box.dataset.sig == null || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140;
   box.innerHTML = dmMsgsHTML(to); box.dataset.sig = sig; dmClamp(box); if (sc && near) sc.scrollTop = sc.scrollHeight;
@@ -2088,7 +2130,7 @@ function paintDm(to, force) {
 }
 function dmAfter() {
   const m = location.hash.match(/^#\/messages\/(.+)$/); if (!m || !S.user || isGuest()) return; const to = decodeURIComponent(m[1]);
-  paintDm(to, true); const root = $('#dm-cr'); if (root) { crSh(root); if (DM_PETAL !== to) { DM_PETAL = to; crPetals(root); } } dmBgSync(to);
+  paintDm(to, true); dmRpPaint(); const root = $('#dm-cr'); if (root) { crSh(root); if (DM_PETAL !== to) { DM_PETAL = to; crPetals(root); } } dmBgSync(to);
 }
 let DM_PETAL = '';
 function dmView(sub) {
@@ -2103,7 +2145,7 @@ function dmView(sub) {
     const muted = dmMuteOn(to), bg = dmBgOf(to), skin = csAttrs(bg ? { bg: '', bubble: '' } : { bubble: '' }), bgl = bg ? `<div class="dm-bgl" style="background-image:url('${esc(bg.u)}')"></div>${bg.fx ? `<div class="dm-bgb" style="background-image:url('${esc(bg.u)}')"></div>` : ''}<div class="dm-bgd" style="--d:${bg.dim / 100}"></div>` : '';
     const pic = `<span class="dm-ib img" aria-hidden="true"><i class="sun"></i><i class="hl"></i><i class="hr"></i></span>`, bk = `<span class="dm-ib bk" aria-hidden="true"><i class="pg"></i><i class="rb"></i></span>`;
     const compose = why ? `<div class="notice dm-lock">${esc(why)}</div>` : mode !== 'ok' ? reqBox + reqForm
-      : `<form data-form="dm" data-to="${esc(to)}" class="dm-cf"><div class="dm-tl">${minor ? '' : `<label class="dm-tb" title="${esc(t('Enviar una foto'))}" aria-label="${esc(t('Enviar una foto'))}">${pic}<input id="dm-img" type="file" accept="image/*" data-to="${esc(to)}" hidden></label>`}<button type="button" class="dm-tb" data-act="dm-book" data-id="${esc(to)}" title="${esc(t('Enviar una obra para recomendar'))}" aria-label="${esc(t('Enviar una obra para recomendar'))}">${bk}</button></div>
+      : `<div id="dm-rp"></div><form data-form="dm" data-to="${esc(to)}" class="dm-cf"><div class="dm-tl">${minor ? '' : `<label class="dm-tb" title="${esc(t('Enviar una foto'))}" aria-label="${esc(t('Enviar una foto'))}">${pic}<input id="dm-img" type="file" accept="image/*" data-to="${esc(to)}" hidden></label>`}<button type="button" class="dm-tb" data-act="dm-book" data-id="${esc(to)}" title="${esc(t('Enviar una obra para recomendar'))}" aria-label="${esc(t('Enviar una obra para recomendar'))}">${bk}</button></div>
         <div class="c-pill dm-pill"><textarea id="dm-text" rows="1" maxlength="${DM_MAX}" placeholder="${esc(t('Escribe un mensaje…'))}" aria-label="${esc(t('Escribe un mensaje'))}" autocomplete="off"></textarea><button class="c-send" type="submit" aria-label="${esc(t('Enviar mensaje'))}">${ICO_SEND}</button></div></form><p class="error" id="dm-err" role="alert"></p>`;
     return `<main class="cr dm-cr${bg ? ' has-bg' : ''}" id="dm-cr" ${skin}>${bgl}<header class="cr-top dm-top"><a class="icon-btn" href="#/messages" data-dir="prev" aria-label="${esc(t('Volver a mensajes'))}">‹</a>
       <a class="cr-who dm-who" href="#/user/${encodeURIComponent(to)}" data-dir="next">${framedAvatar(to)}<span class="dm-wn"><b${vcAttr(to)}>${esc(u.name)}</b>${muted ? `<small>${t('Mensajes silenciados')}</small>` : ''}</span></a>
@@ -7743,6 +7785,9 @@ document.addEventListener('click', e => {
       document.body.appendChild(w); },
     'dm-mute': () => { const on = !dmMuteOn(id); dmMuteSet(id, on); toast(on ? t('Mensajes silenciados. No verás avisos de esta conversación; los leerás al abrir el chat.') : t('Dejaste de silenciar esta conversación.')); KEEP = true; render(); },
     'ext-link': () => openExtLink(el.dataset.id, +el.dataset.i), 'prof-share': () => openShareProfile(id), 'links-edit': () => { linksLoad(S.user); openLinksEdit(); },
+    'dm-rx': () => dmReact(dmTo(), el.dataset.id, el.dataset.e),
+    'dm-rpx': () => { DM_RE = null; dmRpPaint(); },
+    'dm-qjump': () => { const th = dmThread(dmTo()), o = th.find(z => dmRid(z) === el.dataset.id), n = o && document.querySelector('[data-mid="' + CSS.escape(String(o.id)) + '"]'); if (n) { n.scrollIntoView({ block: 'center' }); n.classList.add('flash'); setTimeout(() => n.classList.remove('flash'), 1600); } else toast(t('Ese mensaje es más antiguo.')); },
     'dm-more': () => { const k = el.dataset.id; if (DM_OPEN.has(k)) DM_OPEN.delete(k); else DM_OPEN.add(k); paintDm(decodeURIComponent((location.hash.match(/^#\/messages\/(.+)$/) || [])[1] || ''), true); }, 'dm-why': () => toast(dmWhy(S.user, id) || 'Ya pueden escribirse.'),
     'wl-next': () => { WLI = Math.min(WLI + 1, WL_SLIDES.length - 1); KEEP = true; render(); }, 'wl-prev': () => { WLI = Math.max(WLI - 1, 0); KEEP = true; render(); },
     'wl-go': () => { WLI = +el.dataset.i || 0; KEEP = true; render(); }, 'wl-done': () => { LS.set('auri.intro', true); WLI = 0; go('/start'); },
@@ -8234,7 +8279,7 @@ document.addEventListener('submit', async e => {
   const kind = form.dataset.form, v = id => ($(id) ? $(id).value : '');
   if (isGuest() && ['comment', 'reply', 'pcreply', 'myprofile', 'dm'].includes(kind)) return guestGate(kind === 'dm' ? 'enviar mensajes' : 'comentar');
   if (kind === 'dm') { const to = form.dataset.to, inp = $('#dm-text'), er = $('#dm-err'), tx0 = ((inp || {}).value || '').trim(); if (!tx0) return;
-    const m0 = dmMode(S.user, to), r = dmSend(to, { text: tx0.slice(0, m0 === 'new' ? REQ_MAX : DM_MAX) }); if (er) er.textContent = r; if (r) return; inp.value = ''; dmGrow(inp); if (m0 === 'new') { toast(t('Solicitud enviada')); KEEP = true; render(); return; } paintDm(to, true); return; }
+    const m0 = dmMode(S.user, to), re = DM_RE && DM_RE.to === to ? DM_RE.re : '', r = dmSend(to, { text: tx0.slice(0, m0 === 'new' ? REQ_MAX : DM_MAX), ...(re ? { re } : {}) }); if (er) er.textContent = r; if (r) return; inp.value = ''; dmGrow(inp); if (re) { DM_RE = null; dmRpPaint(); } if (m0 === 'new') { toast(t('Solicitud enviada')); KEEP = true; render(); return; } paintDm(to, true); return; }
   if (kind === 'myprofile') {
     const name = $('#pf-name').value.trim(); if (!name) return toast(t('Escribe tu nombre para mostrar.'));
     const un = unKey($('#pf-un') ? $('#pf-un').value : (getUsers()[S.user] || {}).username), un0 = unKey((getUsers()[S.user] || {}).username);
