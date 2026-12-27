@@ -1,7 +1,7 @@
 -- Ajustes del recorrido de bienvenida:
 -- 1) El regalo de fundador se puede reclamar solo hasta el 28 de febrero de 2027 (desde marzo ya no se entrega).
--- 2) Quien termina el recorrido (no quien lo salta) recibe ademas 50 de experiencia en el pase de lector y 50 en el de escritor,
---    solo si hay una temporada en curso (el pase empieza en febrero). Ademas de las 6 gemas moradas.
+-- 2) Extra por terminar el recorrido (no por saltarlo): desde que empieza el pase (febrero) da 50 de experiencia en el pase de lector
+--    y 50 en el de escritor, SIN gemas. Antes de que empiece el pase (25 al 31 de enero) da 6 gemas moradas.
 -- Pegar COMPLETO en el editor SQL de Supabase (con el traductor de Safari apagado) y ejecutar.
 
 update public.founder_window set ends = $q$2027-02-28$q$::date where id = 1;
@@ -25,26 +25,23 @@ begin
     gift := true;
   end if;
 
-  -- extra: solo si termino el recorrido (no si lo salto)
-  if not coalesce(p_skipped, false) and not r.bonus then
-    gems := 6;
-    insert into public.wallets (uid, purple) values (me, gems)
-    on conflict (uid) do update set purple = public.wallets.purple + gems, updated_at = now();
-    insert into public.gem_ledger (uid, kind, delta, reason, ref) values (me, $q$purple$q$, gems, $q$recorrido de bienvenida$q$, $q$tour:$q$ || me::text);
-  end if;
-
-  -- experiencia del pase: solo si termino y hay una temporada en curso (el pase empieza en febrero)
+  -- extra por terminar el recorrido (no si lo salto): con temporada en curso (desde febrero) da experiencia; antes del pase, 6 gemas moradas
   if not coalesce(p_skipped, false) and not r.bonus then
     select * into sn from public.pass_seasons where current_date between starts and ends order by starts desc limit 1;
     if found then
       insert into public.mission_claims (uid, mission_id, period, season, xp)
       values (me, $q$dr_r$q$, $q$tour$q$, sn.id, 50), (me, $q$dr_w$q$, $q$tour$q$, sn.id, 50) on conflict do nothing;
       gxp := 50;
+    else
+      gems := 6;
+      insert into public.wallets (uid, purple) values (me, gems)
+      on conflict (uid) do update set purple = public.wallets.purple + gems, updated_at = now();
+      insert into public.gem_ledger (uid, kind, delta, reason, ref) values (me, $q$purple$q$, gems, $q$recorrido de bienvenida$q$, $q$tour:$q$ || me::text);
     end if;
   end if;
 
   update public.tour_progress
-     set done = true, skipped = coalesce(p_skipped, false), bonus = (gems > 0) or bonus, step = 0, updated_at = now()
+     set done = true, skipped = coalesce(p_skipped, false), bonus = (gems > 0) or (gxp > 0) or bonus, step = 0, updated_at = now()
    where uid = me;
   return jsonb_build_object($q$ok$q$, true, $q$gift$q$, gift, $q$purple$q$, gems, $q$xp$q$, gxp);
 end $fn$;

@@ -49,7 +49,7 @@
     if (c.demo) x += `<div class="tour-demo"><span class="from">TN TA ${t('miró el cielo y sonrió.')}</span><span class="to"><mark>Luna Rivas</mark> ${t('miró el cielo y sonrió.')}</span></div>`;
     if (c.list) x += `<ul class="tour-list">${c.list.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>`;
     if (c.gift) x += `<ul class="tour-list gift"><li><b>${esc(BADGES.fundador[0])}</b><span>${t('Insignia para tu perfil')}</span></li><li><b>${t('Chat Retro 2000')}</b><span>${t('Estilo exclusivo de chat')}</span></li>${['cq:orquidea', 'cq:luna', 'cq:origen'].map(k => `<li><b>${esc(t(CQ[k][0]))}</b><span>${t('Marco de perfil')}</span></li>`).join('')}</ul>`;
-    if (c.bonus) x += `<div class="tour-extra"><small>${t('Extra por terminar el recorrido')}</small><b>${t('6 gemas moradas')}</b><span>${t('Alcanzan para leer un capítulo de novela visual gratis.')}</span><span>${t('Y si el pase ya empezó, también recibes experiencia.')}</span></div>`;
+    if (c.bonus) x += `<div class="tour-extra"><small>${t('Extra por terminar el recorrido')}</small>${Date.now() >= Date.parse('2027-02-01T00:00:00-04:00') ? `<b>${t('Experiencia para tu pase')}</b><span>${t('Sube de nivel más rápido en el pase de lector y en el de escritor.')}</span>` : `<b>${t('6 gemas moradas')}</b><span>${t('Alcanzan para leer un capítulo de novela visual gratis.')}</span>`}</div>`;
     return x;
   }
   function paint() {
@@ -90,7 +90,7 @@
       res = r.data && typeof r.data === 'object' ? r.data : {};
     }
     LS.set(K('done'), true); closeIsle(); ST = null; paint();
-    if (res) { await passRefresh(); if (res.gift) founderShow(); if (res.purple > 0) toast(res.xp > 0 ? t('Recibiste {n} gemas moradas y experiencia del pase', { n: res.purple }) : t('Recibiste {n} gemas moradas', { n: res.purple })); }
+    if (res) { await passRefresh(); if (res.gift) founderShow(); if (res.purple > 0) toast(t('Recibiste {n} gemas moradas', { n: res.purple })); else if (res.xp > 0) toast(t('Recibiste experiencia para tu pase')); }
   }
   function onClick(e) {
     const b = e.target.closest('[data-t]'); if (!b || !ST) return; const a = b.dataset.t;
