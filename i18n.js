@@ -3919,6 +3919,8 @@ window.I18N = { en: {
   "Saltar recorrido": "Skip the tour",
   "Continuar recorrido": "Continue the tour",
   "Recibiste {n} gemas moradas": "You received {n} purple gems",
+  "Y si el pase ya empezó, también recibes experiencia.": "And if the pass has already started, you also get experience.",
+  "Recibiste {n} gemas moradas y experiencia del pase": "You received {n} purple gems and pass experience",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
