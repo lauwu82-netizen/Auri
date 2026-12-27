@@ -6078,6 +6078,7 @@ function settingsView(secId) {
       <section class="panel set-sec danger-zone"><h2>${t('⚠️ Zona de peligro')}</h2><p class="helper" style="margin:8px 0 12px">${t('Eliminar tu cuenta borra tus historias (publicadas, en revisión y borradores), biblioteca, personajes, comentarios, likes y seguidores. No se puede deshacer.')}</p><button class="button danger" data-act="acct-delete">${t('Eliminar cuenta')}</button></section>` },
     colab: { ico: '🤝', c: '#d98a3c', t: 'Panel de colaboración', sub: t('Tu crédito y tus artículos'), body: colabBody },
     equipo: { ico: '🛡', c: '#3f8f7b', t: 'Equipo de moderación', sub: isOwner() ? t('Postulaciones recibidas') : t('Postúlate para moderar'), body: modAppBody },
+    recorrido: { ico: '✦', c: '#8c5fc1', t: 'Recorrido de Auri', sub: t('Repite la bienvenida'), body: () => `<section class="panel set-sec"><p class="helper">${t('Un repaso corto por la isla, los personajes, los modos de lectura y cómo escribir.')}</p><button type="button" class="button" style="width:100%" data-tour-start>${t('Ver el recorrido')}</button></section>` },
     acerca: { ico: 'ℹ️', c: '#7a869a', t: 'Acerca de', sub: t('Versión {v}', { v: APP_VERSION }), body: () => `<section class="panel set-sec"><div class="set-btns"><button class="button secondary" data-act="terms">${t('Términos y condiciones')}</button><button class="button secondary" data-act="buy-terms">${t('Términos de compra')}</button><button class="button secondary" data-act="refund-ask">${t('Pedir un reembolso')}</button><button class="button secondary" data-act="privacy">${t('Política de privacidad')}</button><button class="button secondary" data-act="report">${t('Reportar un error')}</button></div><p class="helper" style="margin:12px 0 0">${t('Soporte, pagos y reembolsos:')} <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>${sw('hideBugFab', !!cfg('hideBugFab'), 'Ocultar el botón flotante de errores', 'Sigue disponible aquí, en Acerca de.')}<p class="helper" style="margin:14px 0 0;text-align:center">${t('Auri · versión {v}', { v: APP_VERSION })}</p></section>` }
   };
   const SECSUB = { novela: 'Burbuja del texto y opacidad', chat: 'Burbujas, letra y fondo', apariencia: 'Tema, color e idioma', lectura: 'Letra, fuente y música', escritura: 'Skins y funciones para escribir', contenido: '+18, etiquetas y avisos', intereses: 'Temas que te gustan', bloqueos: 'Personas que bloqueaste o silenciaste', notificaciones: 'Qué avisos recibes', datos: 'Exportar, importar y borrar', cuenta: 'Usuario, correo y sesión', acerca: 'Términos, privacidad y versión' };
@@ -6090,7 +6091,7 @@ function settingsView(secId) {
   const role = t(ROLE_LABEL[roleOf(S.user)]);
   return `<main class="page story-layout settings"><div class="set-head"><button class="icon-btn" data-act="settings-back" aria-label="${esc(t('Volver'))}">‹</button><h2>${t('Ajustes')}</h2></div>
   <a class="set-me" style="${isGuest() ? 'display:none' : ''}" href="#/profile" data-dir="next">${userAvatar(S.user, 'big')}<span class="set-txt"><b>${esc(u.name || t('Mi cuenta'))}</b><small>${esc(S.user)}</small>${role ? `<em class="role-tag ${roleOf(S.user).toLowerCase()}">🛡 ${role}</em>` : ''}</span>${CHEV}</a>
-  ${isGuest() ? group('Cuenta', ['cuenta']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'chat']) + group('Ayuda', ['acerca']) : group('Cuenta', ['cuenta', 'intereses', 'bloqueos']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'escritura', 'chat', 'contenido', 'notificaciones']) + group('Datos y ayuda', (modAppShown() ? ['equipo'] : []).concat(colabOn() ? ['colab', 'datos', 'acerca'] : ['datos', 'acerca']))}
+  ${isGuest() ? group('Cuenta', ['cuenta']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'chat']) + group('Ayuda', ['acerca']) : group('Cuenta', ['cuenta', 'intereses', 'bloqueos']) + group('Preferencias', ['apariencia', 'lectura', 'novela', 'escritura', 'chat', 'contenido', 'notificaciones']) + group('Datos y ayuda', (modAppShown() ? ['equipo'] : []).concat(colabOn() ? ['colab', 'datos', 'recorrido', 'acerca'] : ['datos', 'recorrido', 'acerca']))}
   <button class="button danger set-logout" data-act="logout">${isGuest() ? t('Salir del modo invitado') : t('Cerrar sesión')}</button></main>`;
 }
 
@@ -6408,7 +6409,9 @@ async function founderAuto() {                           // durante la ventana, 
 async function founderClaim(silent) {
   const r = await sbApi('/rest/v1/rpc/founder_claim', { method: 'POST', body: {} });
   if (!r.ok) return silent ? passRefresh() : toast(rpcMsg(r));
-  await passRefresh();
+  await passRefresh(); founderShow();
+}
+function founderShow() {
   const m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box rw-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('¡Eres fundador de Auri!')}</h2><div class="rw-gots"><div class="rw-got"><div class="rw-big">${badgeImg('fundador')}</div><b>${esc(BADGES.fundador[0])}</b></div><div class="rw-got"><div class="rw-big"><span class="rw-chat"><i></i><i class="me"></i></span></div><b>${t('Chat Retro 2000')}</b></div>${['cq:orquidea', 'cq:luna', 'cq:origen'].map(k => `<div class="rw-got"><div class="rw-big"><img class="rw-fr" src="${esc(COS_IMG[k])}" alt="" loading="lazy" decoding="async"></div><b>${esc(t(CQ[k][0]))}</b></div>`).join('')}</div><p class="helper">${t('Gracias por estar desde el principio. Ya están en tu cuenta para siempre.')}</p><button type="button" class="button" data-no>${t('Listo')}</button></div>`;
   m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-no]')) m.remove(); });
@@ -7644,7 +7647,7 @@ function render() {
   if (nav && a === 'vnr') vnrBoot(b, c);
   if (passOn()) msAll();
   ntMount();
-  if (S.user) { showModOverlay(); showGiftOverlay(); founderAuto(); }                                      // moderador/a sin marco puesto: el aviso reaparece hasta que se lo ponga
+  if (S.user) { showModOverlay(); showGiftOverlay(); if (typeof tourAuto === 'function') tourAuto(); else founderAuto(); }                                      // moderador/a sin marco puesto: el aviso reaparece hasta que se lo ponga
   if (nav) { const m = from.match(/^\/story\/([^/]+)\/\d+$/); if (m && !(path + '/').startsWith('/story/' + m[1] + '/')) askSaveLib(decodeURIComponent(m[1])); }   // saliste de un capítulo por otro camino (p. ej. "atrás")
 }
 window.addEventListener('hashchange', render);
