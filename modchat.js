@@ -31,14 +31,21 @@
   const svg = (k, s, lab) => `<svg viewBox="0 0 24 24" width="${s || 22}" height="${s || 22}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${lab ? `role="img" aria-label="${E(lab)}"` : 'aria-hidden="true"'}>${IC[k]}</svg>`;
   function E(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   const Q = (s, r) => (r || document).querySelector(s);
-  const CHANS = [['avisos', true], ['reglas', true], ['trabajo', true], ['chat', false], ['dudas', false], ['eventos', true]];
-  const NAME = id => ({ avisos: t('Avisos'), reglas: t('Reglas'), trabajo: t('Trabajo'), chat: t('Chat'), dudas: t('Dudas'), eventos: t('Eventos') }[id] || id);
+  /* Hay dos equipos de moderación: español (canales «avisos», «chat»…) e inglés (canales «en-avisos», «en-chat»…) */
+  const TEAM = id => String(id || '').startsWith('en-') ? 'en' : 'es';
+  const BASE = id => String(id || '').replace(/^en-/, '');
+  const isEv = id => BASE(id) === 'eventos';
+  const CH0 = [['avisos', true], ['reglas', true], ['trabajo', true], ['chat', false], ['dudas', false], ['eventos', true]];
+  const chOf = tm => CH0.map(([b, o]) => [tm === 'en' ? 'en-' + b : b, o]);
+  const CHALL = chOf('es').concat(chOf('en'));
+  let CHANS = chOf('es');
+  const NAME = id => ({ avisos: t('Avisos'), reglas: t('Reglas'), trabajo: t('Trabajo'), chat: t('Chat'), dudas: t('Dudas'), eventos: t('Eventos') }[BASE(id)] || id);
   const ROLE = r => ({ OWNER: t('Owner'), ADMIN: t('Administración'), MODERATOR: t('Moderación') }[r] || '');
-  const MC = { ch: 'avisos', msgs: {}, more: {}, unread: {}, tot: 0, ann: false, annOk: false, draft: {}, urls: {}, at: 0, full: 0, busy: false, uTick: 0, isl: false, reply: {}, mem: null, memBy: {}, memAt: 0, mn: [], ev: null, evImg: '', err: {} };
+  const MC = { ch: 'avisos', msgs: {}, more: {}, unread: {}, tot: 0, ann: false, annOk: false, draft: {}, urls: {}, at: 0, full: 0, busy: false, uTick: 0, isl: false, reply: {}, mem: null, memBy: {}, memAt: 0, mn: [], ev: null, evImg: '', err: {}, team: 'es', myTeam: '', teamBy: {}, teams: undefined };
   const staffOn = () => typeof isStaff === 'function' && isStaff() && cloud() && !!sbSes();
   const me = () => (sbSes() || {}).uid || '';
   const isAdm = () => roleOf(S.user) === 'ADMIN';
-  const ownerOnly = id => { const c = CHANS.find(x => x[0] === id); return !!(c && c[1]); };
+  const ownerOnly = id => { const c = CHALL.find(x => x[0] === id); return !!(c && c[1]); };
   const canWrite = id => !ownerOnly(id) || isOwner() || (isAdm() && MC.ann);
   const canAll = () => isOwner() || isAdm();
   const canPin = () => isOwner() || (isAdm() && MC.ann);
@@ -82,6 +89,7 @@
   }
   async function loadUnread() {
     if (!staffOn()) return;
+    if (MC.teams === undefined) await loadMembers();
     const r = await sbApi('/rest/v1/rpc/mod_unread', { method: 'POST', body: {} });
     if (!r.ok || !Array.isArray(r.data)) return;
     const u = {}; let tot = 0; r.data.forEach(x => { u[x.channel] = x.n; tot += x.n; });
@@ -91,13 +99,18 @@
   async function loadMembers(force) {
     if (!staffOn()) return MC.mem || [];
     if (MC.mem && !force && Date.now() - MC.memAt < 300000) return MC.mem;
-    const r = await sbApi('/rest/v1/profiles?select=id,name,username,role&role=in.(OWNER,ADMIN,MODERATOR)&order=name.asc&limit=200');
+    const [r, q] = await Promise.all([sbApi('/rest/v1/profiles?select=id,name,username,role&role=in.(OWNER,ADMIN,MODERATOR)&order=name.asc&limit=200'), sbApi('/rest/v1/mod_team_members?select=user_id,team&limit=500')]);
+    MC.teams = !!(q.ok && Array.isArray(q.data));                          // sin la SQL 176 no hay equipos
+    if (MC.teams) { MC.teamBy = {}; q.data.forEach(x => { MC.teamBy[x.user_id] = x.team; }); MC.myTeam = MC.teamBy[me()] || 'es'; if (!isOwner()) LS.set(uk('mcteam'), MC.myTeam); }
     if (r.ok && Array.isArray(r.data)) {
       MC.mem = r.data; MC.memAt = Date.now(); MC.memBy = {}; r.data.forEach(x => { if (x.username) MC.memBy[String(x.username).toLowerCase()] = x; });
       try { if (typeof sbKnow === 'function') await sbKnow(r.data.map(x => x.id)); } catch (e) { /* */ }
     }
     return MC.mem || [];
   }
+  const myTeam = () => MC.myTeam || LS.get(uk('mcteam'), 'es');
+  const memT = () => (MC.mem || []).filter(x => x.role === 'OWNER' || (MC.teamBy[x.id] || 'es') === MC.team);
+  const teamCnt = tm => { let u = 0, o = 0, x = 0; chOf(tm).forEach(([id]) => { u += MC.unread[id] || 0; const c = mnCnt(id); o += c.o; x += c.x; }); return { u, o, x }; };
   /* menciones sin leer (de todos los canales) */
   const mnOf = ch => MC.mn.filter(x => x.channel === ch);
   const mnCnt = ch => { const l = ch ? mnOf(ch) : MC.mn; return { o: l.filter(x => x.by_owner).length, x: l.filter(x => !x.by_owner).length }; };
@@ -113,7 +126,7 @@
     const newest = MC.mn.reduce((a, x) => (x.created_at > a ? x.created_at : a), seen); if (newest !== seen) LS.set(K, newest);
     const fresh = MC.mn.filter(x => x.created_at > seen && !(onChat() && MC.ch === x.channel)); if (!fresh.length) return;
     const f = fresh.find(x => x.by_owner) || fresh[fresh.length - 1], who = f.by_owner ? t('Owner') : ((f.by || {}).name || t('Alguien'));
-    if (typeof isleNote === 'function') isleNote(t('{n} te ha mencionado', { n: who }), t('en {c}', { c: NAME(f.channel) }), { gold: !!f.by_owner, href: '#/modchat/' + f.channel });
+    if (typeof isleNote === 'function') isleNote(t('{n} te ha mencionado', { n: who }), t('en {c}', { c: NAME(f.channel) + (isOwner() && TEAM(f.channel) === 'en' ? ' · EN' : '') }), { gold: !!f.by_owner, href: '#/modchat/' + f.channel });
   }
   function mnRead(ids) {
     ids = ids.filter(id => MC.mn.some(x => x.message_id === id)); if (!ids.length) return;
@@ -199,7 +212,7 @@
   }
   function paint(force) {
     const box = Q('#mc-msgs'); if (!box) return; const ch = MC.ch, l = MC.msgs[ch];
-    if (ch === 'eventos') return paintEvents(force);
+    if (isEv(ch)) return paintEvents(force);
     if (!l) { box.innerHTML = MC.err[ch] ? `<div class="mc-empty mc-fail"><p>${t('No se pudo cargar el chat.')}</p><small>${E(MC.err[ch])}</small><button type="button" class="button" data-mc="retry">${t('Reintentar')}</button></div>` : `<p class="mc-empty">${t('Cargando…')}</p>`; box.dataset.sig = ''; return; }
     const sig = ch + '|' + MC.more[ch] + '|' + l.map(m => m.id + (m.pinned ? 'p' : '') + (m.edited_at || '') + (m.reply_to || '') + (m.mod_reactions || []).map(x => x.user_id.slice(0, 4) + x.emoji).join('')).join(',') + (MC.mem ? '|m' : '') + '|' + MC.mn.map(x => x.message_id.slice(0, 6)).join('');
     if (!force && box.dataset.sig === sig) return;
@@ -217,10 +230,15 @@
     const m = ps[ps.length - 1];
     b.innerHTML = `<button type="button" class="mc-pinbar" data-mc="pinjump" data-id="${E(m.id)}">${svg('pin', 18)}<span><small>${t('Mensaje fijado')}${ps.length > 1 ? ' · +' + (ps.length - 1) : ''}</small><b>${E(clip(prevOf(m), 120))}</b></span></button>`;
   }
-  const unrPaint = c => { if (!c) return; paintRail(); paintMnb(); if (onChat() && MC.ch !== 'eventos') paint(false); };
+  const unrPaint = c => { if (!c) return; paintRail(); paintMnb(); if (onChat() && !isEv(MC.ch)) paint(false); };
   const chipsHTML = ch => { const n = MC.unread[ch] || 0, c = mnCnt(ch); return (n && ch !== MC.ch ? `<b class="mc-bd">${n > 99 ? '99+' : n}</b>` : '') + (c.o ? `<b class="mc-at ow" aria-label="${E(t('Menciones de la Owner'))}"><i>@</i>${c.o}</b>` : '') + (c.x ? `<b class="mc-at" aria-label="${E(t('Menciones'))}"><i>@</i>${c.x}</b>` : ''); };
+  /** Selector ES / EN (solo la Owner): un punto avisa si hay algo sin leer en el otro equipo */
+  function teamHTML() {
+    if (!isOwner() || !MC.teams) return ''; const oth = MC.team === 'es' ? 'en' : 'es', c = teamCnt(oth), dot = c.u || c.o || c.x;
+    return ['es', 'en'].map(tm => `<a class="mc-tmb${tm === MC.team ? ' on' : ''}" href="#/modchat/${tm === 'en' ? 'en-' : ''}${BASE(MC.ch)}" ${tm === MC.team ? 'aria-current="true"' : ''} aria-label="${E(tm === 'en' ? t('Equipo en inglés') : t('Equipo en español'))}">${tm.toUpperCase()}${tm !== MC.team && dot ? `<i class="mc-tmd${c.o ? ' ow' : ''}"></i>` : ''}</a>`).join('');
+  }
   function paintRail() {
-    const r = Q('#mc-isl'); if (!r) return;
+    const r = Q('#mc-isl'); if (!r) return; const tb = Q('#mc-tm'); if (tb) tb.innerHTML = teamHTML();
     r.querySelectorAll('[data-ch]').forEach(a => { const c = a.querySelector('[data-chips]'); if (c) c.innerHTML = chipsHTML(a.dataset.ch); });
     const dot = Q('#mc-cb-dot'); if (dot) { const els = CHANS.filter(([id]) => id !== MC.ch); dot.hidden = !els.some(([id]) => MC.unread[id] || mnCnt(id).o || mnCnt(id).x); dot.classList.toggle('ow', els.some(([id]) => mnCnt(id).o > 0)); }
   }
@@ -253,7 +271,7 @@
     return { key, known, av: typeof framedAvatar === 'function' && known ? framedAvatar(key, 's30') : `<span class="mc-av ${avCls(x.role)}" aria-hidden="true">${E(nmOf(x).slice(0, 1).toUpperCase() || '?')}</span>` };
   }
   function mnPanel(q) {
-    const qq = fold(q), mem = (MC.mem || []).filter(x => x.id !== me()), srt = (a, b) => fold(nmOf(a)).localeCompare(fold(nmOf(b)));
+    const qq = fold(q), mem = memT().filter(x => x.id !== me()), srt = (a, b) => fold(nmOf(a)).localeCompare(fold(nmOf(b)));
     const pre = mem.filter(x => !qq || fold(nmOf(x)).startsWith(qq) || fold(x.username).startsWith(qq)).sort(srt);
     const con = qq ? mem.filter(x => !pre.includes(x) && (fold(nmOf(x)).includes(qq) || fold(x.username).includes(qq))).sort(srt) : [];
     const lt = x => { const c = fold(nmOf(x)).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
@@ -266,7 +284,7 @@
   function mnCheck() {
     const ta = Q('#mc-in'), f = Q('#mc-foot'); if (!ta || !f) return; let p = Q('#mc-mp');
     const m = /(^|\s)@([^\s@]{0,20})$/.exec(ta.value.slice(0, ta.selectionStart || 0));
-    if (!m || MC.ch === 'eventos' || !canWrite(MC.ch)) { if (p) p.remove(); const nb = Q('#mc-mnb'); if (nb) nb.classList.remove('off'); return; }
+    if (!m || isEv(MC.ch) || !canWrite(MC.ch)) { if (p) p.remove(); const nb = Q('#mc-mnb'); if (nb) nb.classList.remove('off'); return; }
     if (!MC.mem) { loadMembers().then(() => mnCheck()); return; }
     if (!p) { p = document.createElement('div'); p.id = 'mc-mp'; p.className = 'mc-mp'; p.addEventListener('pointerdown', ev => ev.preventDefault()); f.prepend(p); }
     p.innerHTML = mnPanel(m[2]); const nb = Q('#mc-mnb'); if (nb) nb.classList.add('off');
@@ -277,7 +295,7 @@
   }
   function footHTML() {
     const ch = MC.ch;
-    if (ch === 'eventos') return canEv() ? `<button type="button" class="button mc-evnew" data-mc="evnew">${svg('plus', 18)}<span>${t('Crear evento')}</span></button>` : `<div class="mc-lock">${svg('lock', 18)}<span>${t('Solo la Owner y administradores publican eventos')}</span></div>`;
+    if (isEv(ch)) return canEv() ? `<button type="button" class="button mc-evnew" data-mc="evnew">${svg('plus', 18)}<span>${t('Crear evento')}</span></button>` : `<div class="mc-lock">${svg('lock', 18)}<span>${t('Solo la Owner y administradores publican eventos')}</span></div>`;
     if (!canWrite(ch)) return `<div class="mc-lock">${svg('lock', 18)}<span>${isAdm() ? t('Solo la Owner puede escribir aquí, o quien ella autorice.') : t('Solo la Owner puede escribir aquí')}</span></div>`;
     const rp = MC.reply[ch] && findMsg(MC.reply[ch]), rw = rp && who(rp);
     return `${rp ? `<div class="mc-rp"><span class="mc-rpi">${svg('reply', 16)}</span><div><b>${E(t('Respondiendo a {n}', { n: rw.nm }))}</b><small>${E(clip(prevOf(rp), 90))}</small></div><button type="button" class="mc-rpx" data-mc="rpx" aria-label="${E(t('Cancelar respuesta'))}">${svg('x', 16)}</button></div>` : ''}
@@ -292,22 +310,27 @@
   }
   function view(b) {
     if (!staffOn()) return `<main class="page"><p class="helper" style="padding:24px">${t('Solo el equipo de moderación puede entrar aquí.')}</p><a class="button" href="#/">${t('Volver')}</a></main>`;
-    MC.ch = CHANS.some(c => c[0] === b) ? b : 'avisos'; const ch = MC.ch; MC.isl = false;
+    const tm = isOwner() ? (CHALL.some(c => c[0] === b) ? TEAM(b) : LS.get(uk('mcteam'), 'es')) : (MC.teams === false ? 'es' : myTeam());
+    const bs = CHALL.some(c => c[0] === b) ? BASE(b) : 'avisos'; if (tm !== MC.team) { MC.ev = null; MC.evSig = ''; }
+    MC.team = tm; CHANS = chOf(tm); MC.ch = (tm === 'en' ? 'en-' : '') + bs; const ch = MC.ch; MC.isl = false; if (isOwner()) LS.set(uk('mcteam'), tm);
     const others = CHANS.some(([id]) => id !== ch && (MC.unread[id] || mnCnt(id).o || mnCnt(id).x)), ownMn = CHANS.some(([id]) => id !== ch && mnCnt(id).o);
     return `<main class="mc${bgGet() ? ' has-bg' : ''}" id="mc">${bgHTML()}
       <header class="mc-top"><button type="button" class="mc-cb" data-mc="isl" id="mc-isb" aria-label="${E(t('Canales'))}" aria-expanded="false" aria-controls="mc-isl">${svg('grid', 20)}<i class="mc-cd${ownMn ? ' ow' : ''}" id="mc-cb-dot" ${others ? '' : 'hidden'}></i></button>
-        <h1 class="mc-h1">${E(NAME(ch))}${ownerOnly(ch) && !canWrite(ch) ? `<span class="mc-h1l" aria-label="${E(t('Solo lectura'))}">${svg('lock', 14)}</span>` : ''}</h1><span class="mc-sp"></span>
+        <h1 class="mc-h1">${E(NAME(ch))}${ownerOnly(ch) && !canWrite(ch) ? `<span class="mc-h1l" aria-label="${E(t('Solo lectura'))}">${svg('lock', 14)}</span>` : ''}</h1><span class="mc-sp"></span><div class="mc-tm" id="mc-tm">${teamHTML()}</div>
         <button type="button" class="mc-cb" data-mc="members" aria-label="${E(t('Miembros del equipo'))}">${svg('users', 20)}</button>
         <button type="button" class="mc-cb" data-mc="opts" aria-label="${E(t('Opciones del chat'))}">${svg('gear', 20)}</button></header>
       <div class="mc-scrim" data-mc="isl" hidden></div>
       <nav class="mc-isl" id="mc-isl" aria-label="${E(t('Canales'))}" aria-hidden="true">
-        ${CHANS.map(([id]) => `<a class="mc-ch ${id === ch ? 'on' : ''}" href="#/modchat/${id}" data-ch="${id}" tabindex="-1" ${id === ch ? 'aria-current="page"' : ''}><span class="mc-ri">${svg(id, 20)}</span><span class="mc-rn">${E(NAME(id))}</span><span class="mc-chips" data-chips>${chipsHTML(id)}</span></a>`).join('')}<a class="mc-ch mc-out" href="#/messages" data-dir="prev" tabindex="-1"><span class="mc-ri">${svg('back', 20)}</span><span class="mc-rn">${t('Salir')}</span></a></nav>
+        ${CHANS.map(([id]) => `<a class="mc-ch ${id === ch ? 'on' : ''}" href="#/modchat/${id}" data-ch="${id}" tabindex="-1" ${id === ch ? 'aria-current="page"' : ''}><span class="mc-ri">${svg(BASE(id), 20)}</span><span class="mc-rn">${E(NAME(id))}</span><span class="mc-chips" data-chips>${chipsHTML(id)}</span></a>`).join('')}<a class="mc-ch mc-out" href="#/messages" data-dir="prev" tabindex="-1"><span class="mc-ri">${svg('back', 20)}</span><span class="mc-rn">${t('Salir')}</span></a></nav>
       <div id="mc-pin"></div><div class="mc-msgs" id="mc-msgs" aria-live="polite"></div><button type="button" class="mc-mnb" id="mc-mnb" data-mc="mngo" hidden></button><footer class="mc-foot" id="mc-foot">${footHTML()}</footer></main>`;
   }
   async function after() {
     if (!staffOn()) return; const ch = MC.ch;
-    paint(true); loadAnn(); loadMembers().then(() => { if (onChat() && MC.ch === ch) { paint(true); paintMnb(); } });
-    if (ch === 'eventos') { await loadEvents(); if (onChat() && MC.ch === ch) { paint(true); markRead(ch); } loadUnread().then(unrPaint); return; }
+    paint(true); loadAnn(); loadMembers().then(() => {
+      if (!onChat() || MC.ch !== ch) return;
+      if (!isOwner() && MC.teams && TEAM(ch) !== myTeam()) { location.replace('#/modchat/' + (myTeam() === 'en' ? 'en-' : '') + BASE(ch)); return; }   // cada quien solo entra a su equipo
+      const tb = Q('#mc-tm'); if (tb) tb.innerHTML = teamHTML(); paint(true); paintMnb(); });
+    if (isEv(ch)) { await loadEvents(); if (onChat() && MC.ch === ch) { paint(true); markRead(ch); } loadUnread().then(unrPaint); return; }
     const ok = await load(ch); MC.at = Date.now(); if (location.hash.indexOf('#/modchat') === 0 && MC.ch === ch) { paint(true); if (ok) markRead(ch); } loadUnread().then(unrPaint);
   }
 
@@ -380,15 +403,20 @@
   }
   /** Lista de miembros del equipo (Owner, administradores y moderadores) */
   async function members() {
-    sheet(`<h2>${t('Equipo de moderación')}</h2><div id="mc-mem"><p class="helper">${t('Cargando…')}</p></div>`);
-    const r = await sbApi('/rest/v1/profiles?select=id,name,username,role&role=in.(OWNER,ADMIN,MODERATOR)&order=name.asc&limit=200'), box = Q('#mc-mem'); if (!box) return;
-    if (!r.ok || !Array.isArray(r.data)) { box.innerHTML = `<p class="helper">${t('No se pudo cargar.')}</p>`; return; }
-    try { if (typeof sbKnow === 'function') await sbKnow(r.data.map(x => x.id)); } catch (e) { /* */ }
-    const rows = r.data, sec = (role, lab) => { const l = rows.filter(x => x.role === role); if (!l.length) return '';
-      return `<h3 class="mc-mt">${E(lab)} · ${l.length}</h3>` + l.map(x => { const key = x.id === me() && S.user ? S.user : remoteKey(x.id), known = typeof getUsers === 'function' && !!getUsers()[key];
-        return `<a class="mc-mr" href="#/user/${encodeURIComponent(key)}" data-dir="next">${typeof framedAvatar === 'function' && known ? framedAvatar(key, 's38') : `<span class="mc-av ${avCls(x.role)}" aria-hidden="true">${E((x.name || '?').slice(0, 1).toUpperCase())}</span>`}<span class="mc-mi"><b${typeof nfAttr === 'function' && known ? nfAttr(key) : ''}>${E(x.name || x.username || '?')}</b><small>@${E(x.username || '')}</small></span></a>`; }).join(''); };
-    box.innerHTML = (sec('OWNER', t('Owner')) + sec('ADMIN', t('Administradores')) + sec('MODERATOR', t('Moderadores'))) || `<p class="helper">${t('Todavía no hay miembros.')}</p>`;
-    box.addEventListener('click', ev => { if (ev.target.closest('a')) closeSheet(); });
+    sheet(`<h2>${MC.team === 'en' ? t('Equipo en inglés') : t('Equipo de moderación')}</h2><div id="mc-mem"><p class="helper">${t('Cargando…')}</p></div>`);
+    await loadMembers(true); const box = Q('#mc-mem'); if (!box) return;
+    if (!MC.mem) { box.innerHTML = `<p class="helper">${t('No se pudo cargar.')}</p>`; return; }
+    const rows = memT(); try { if (typeof sbKnow === 'function') await sbKnow(rows.map(x => x.id)); } catch (e) { /* */ }
+    const draw = () => { const sec = (role, lab) => { const l = memT().filter(x => x.role === role); if (!l.length) return '';
+      return `<h3 class="mc-mt">${E(lab)} · ${l.length}</h3>` + l.map(x => { const key = x.id === me() && S.user ? S.user : remoteKey(x.id), known = typeof getUsers === 'function' && !!getUsers()[key], tgt = MC.team === 'en' ? 'es' : 'en';
+        return `<div class="mc-mrx"><a class="mc-mr" href="#/user/${encodeURIComponent(key)}" data-dir="next">${typeof framedAvatar === 'function' && known ? framedAvatar(key, 's38') : `<span class="mc-av ${avCls(x.role)}" aria-hidden="true">${E((x.name || '?').slice(0, 1).toUpperCase())}</span>`}<span class="mc-mi"><b${typeof nfAttr === 'function' && known ? nfAttr(key) : ''}>${E(x.name || x.username || '?')}</b><small>@${E(x.username || '')}</small></span></a>${isOwner() && MC.teams && x.role !== 'OWNER' ? `<button type="button" class="mc-tsw" data-tm="${x.id}" data-t="${tgt}">${t('Pasar a {t}', { t: tgt.toUpperCase() })}</button>` : ''}</div>`; }).join(''); };
+      box.innerHTML = (sec('OWNER', t('Owner')) + sec('ADMIN', t('Administradores')) + sec('MODERATOR', t('Moderadores'))) || `<p class="helper">${t('Todavía no hay miembros.')}</p>`; };
+    draw();
+    box.addEventListener('click', async ev => {
+      const bt = ev.target.closest('[data-tm]');
+      if (bt) { bt.disabled = true; const r = await sbApi('/rest/v1/rpc/mod_set_team', { method: 'POST', body: { p_user: bt.dataset.tm, p_team: bt.dataset.t } }); if (!r.ok) { bt.disabled = false; return toast(rpcMsg(r)); }
+        MC.teamBy[bt.dataset.tm] = bt.dataset.t; draw(); toast(t('Equipo cambiado')); return; }
+      if (ev.target.closest('a')) closeSheet(); });
   }
   function wallPick() {
     sheet(`<h2>${t('Fondo del chat')}</h2><p class="helper">${t('Solo tú verás este fondo, en este dispositivo.')}</p><label class="button" style="display:block;text-align:center;cursor:pointer">${t('Elegir imagen')}<input type="file" accept="image/*" hidden data-mcw></label>`);
@@ -437,7 +465,7 @@
   function share(kind, ref, card) {
     if (!staffOn()) return; const opts = CHANS.filter(([id]) => canWrite(id)).map(([id]) => id);
     sheet(`<h2>${kind === 'book' ? t('Enviar libro al chat') : t('Enviar reporte al chat')}</h2><div class="mc-cardprev"><span class="mc-card-ic">${svg(kind === 'book' ? 'book' : 'flag', 20)}</span><span class="mc-card-tx"><b>${E(card.title)}</b>${card.sub ? `<small>${E(card.sub)}</small>` : ''}</span></div>
-      <label class="mc-lb" for="mc-sc">${t('Canal')}</label><select id="mc-sc" class="field">${opts.map(id => `<option value="${id}" ${id === 'chat' ? 'selected' : ''}>${E(NAME(id))}</option>`).join('')}</select>
+      <label class="mc-lb" for="mc-sc">${t('Canal')}</label><select id="mc-sc" class="field">${opts.map(id => `<option value="${id}" ${BASE(id) === 'chat' ? 'selected' : ''}>${E(NAME(id))}</option>`).join('')}</select>
       <label class="mc-lb" for="mc-sn">${t('Mensaje (opcional)')}</label><textarea id="mc-sn" class="textarea" rows="3" maxlength="500" placeholder="${E(t('Ej: ¿qué opinan? Yo lo aprobaría.'))}"></textarea>
       <button type="button" class="button" style="width:100%;margin-top:12px" data-mc="share2" data-kind="${E(kind)}" data-ref="${E(ref)}" data-card="${E(JSON.stringify(card))}">${t('Enviar')}</button>`);
   }
@@ -446,7 +474,7 @@
   const canEv = () => isOwner() || isAdm();
   async function loadEvents() {
     if (!staffOn()) return false;
-    const r = await sbApi('/rest/v1/mod_events?select=id,title,body,img,starts_at,created_by,created_at,mod_event_rsvps(user_id,answer)&order=starts_at.asc&limit=100');
+    const r = await sbApi('/rest/v1/mod_events?select=id,title,body,img,starts_at,created_by,created_at,mod_event_rsvps(user_id,answer)&order=starts_at.asc&limit=100' + (MC.teams ? '&team=eq.' + MC.team : ''));
     if (!r.ok || !Array.isArray(r.data)) return false;
     const sig = JSON.stringify(r.data), ch = sig !== MC.evSig; MC.evSig = sig; MC.ev = r.data; return ch;
   }
@@ -481,7 +509,7 @@
   }
   async function evList(id) {
     const e = (MC.ev || []).find(x => x.id === id); if (!e) return; if (!MC.mem) await loadMembers();
-    const mem = MC.mem || [], sec = (lab, l) => !l.length ? '' : `<h3 class="mc-mt">${E(lab)} · ${l.length}</h3>` + l.map(x => { const a = avOf(x.id, x);
+    const mem = memT(), sec = (lab, l) => !l.length ? '' : `<h3 class="mc-mt">${E(lab)} · ${l.length}</h3>` + l.map(x => { const a = avOf(x.id, x);
       return `<a class="mc-mr" href="#/user/${encodeURIComponent(a.key)}" data-dir="next">${a.av}<span class="mc-mi"><b>${E(nmOf(x))}</b><small>@${E(x.username || '')}</small></span></a>`; }).join('');
     const by = a => mem.filter(x => evAns(e, x.id) === a);
     const html = sec(t('Asistirán'), by('yes')) + sec(t('Tal vez'), by('maybe')) + sec(t('No asistirán'), by('no')) + sec(t('Sin responder'), mem.filter(x => !evAns(e, x.id)));
@@ -501,7 +529,7 @@
     if (!ti) { er.textContent = t('Escribe un título.'); return; } if (!dt || isNaN(d)) { er.textContent = t('Elige la fecha y la hora.'); return; }
     btn.disabled = true; let path = '';
     if (MC.evImg) { path = await uploadImg(MC.evImg); if (!path) { btn.disabled = false; er.textContent = t('No se pudo subir la imagen. Revisa tu conexión e inténtalo de nuevo.'); return; } }
-    const r = await sbApi('/rest/v1/rpc/mod_event_create', { method: 'POST', body: { p_title: ti, p_body: bo, p_img: path || null, p_starts: d.toISOString() } });
+    const r = await sbApi('/rest/v1/rpc/mod_event_create', { method: 'POST', body: { p_title: ti, p_body: bo, p_img: path || null, p_starts: d.toISOString(), ...(MC.teams ? { p_team: MC.team } : {}) } });
     btn.disabled = false; if (!r.ok) { if (path) dropImg(path); er.textContent = rpcMsg(r); return; }
     MC.evImg = ''; closeSheet(); toast(t('Evento publicado')); await loadEvents(); paintEvents(true);
   }
@@ -580,7 +608,7 @@
     if (document.visibilityState === 'hidden' || !staffOn()) return;
     if (onChat()) {
       const ch = MC.ch;
-      if (ch === 'eventos') { if (Date.now() - MC.full > 15000) { MC.full = Date.now(); const c = await loadEvents(); loadUnread().then(unrPaint); if (c && MC.ch === ch && !Q('#mc-sh')) paintEvents(false); } return; }
+      if (isEv(ch)) { if (Date.now() - MC.full > 15000) { MC.full = Date.now(); const c = await loadEvents(); loadUnread().then(unrPaint); if (c && MC.ch === ch && !Q('#mc-sh')) paintEvents(false); } return; }
       if (!MC.msgs[ch]) { if (Date.now() - MC.full > 12000) { MC.full = Date.now(); await load(ch); if (MC.ch === ch) paint(true); } return; }
       const n0 = MC.msgs[ch].length, full = Date.now() - MC.full > 15000;
       if (full) { MC.full = Date.now(); await load(ch); loadUnread().then(unrPaint); } else await poll(ch);
@@ -590,6 +618,12 @@
   window.addEventListener('hashchange', () => { if (/^#\/messages\/?$/.test(location.hash) && staffOn()) loadUnread().then(c => { if (c && /^#\/messages\/?$/.test(location.hash)) { KEEP = true; render(); } }); });
 
   window.mcView = view; window.mcAfter = after; window.mcShare = share;
-  const rowChips = () => { const c = mnCnt(); return `<span class="mc-chips row">${MC.tot ? `<b class="mc-bd" aria-label="${E(t('Sin leer'))}">${MC.tot > 99 ? '99+' : MC.tot}</b>` : ''}${c.o ? `<b class="mc-at ow" aria-label="${E(t('Menciones de la Owner'))}"><i>@</i>${c.o}</b>` : ''}${c.x ? `<b class="mc-at" aria-label="${E(t('Menciones'))}"><i>@</i>${c.x}</b>` : ''}</span>`; };
-  window.mcRow = () => !staffOn() ? '' : `<div class="set-list mc-list"><a class="dm-item mc-row" href="#/modchat" data-dir="next"><span class="mc-rowic">${svg('chat', 22)}</span><span class="dm-it"><b>${t('Moderadores')}</b><small>${t('Chat del equipo de moderación')}</small></span><span class="dm-meta">${rowChips()}<span class="mc-pinic" title="${E(t('Fijado'))}">${svg('pin', 16)}</span></span></a></div>`;
+  const rowChips = tm => { const c = teamCnt(tm), n = c.u; return `<span class="mc-chips row">${n ? `<b class="mc-bd" aria-label="${E(t('Sin leer'))}">${n > 99 ? '99+' : n}</b>` : ''}${c.o ? `<b class="mc-at ow" aria-label="${E(t('Menciones de la Owner'))}"><i>@</i>${c.o}</b>` : ''}${c.x ? `<b class="mc-at" aria-label="${E(t('Menciones'))}"><i>@</i>${c.x}</b>` : ''}</span>`; };
+  window.mcRow = () => {
+    if (!staffOn()) return '';
+    const row = (tm, href, nm) => `<a class="dm-item mc-row" href="${href}" data-dir="next"><span class="mc-rowic">${svg('chat', 22)}</span><span class="dm-it"><b>${nm}${MC.teams ? `<span class="mc-tag">${tm.toUpperCase()}</span>` : ''}</b><small>${tm === 'en' ? t('Chat del equipo en inglés') : t('Chat del equipo de moderación')}</small></span><span class="dm-meta">${rowChips(tm)}<span class="mc-pinic" title="${E(t('Fijado'))}">${svg('pin', 16)}</span></span></a>`;
+    if (isOwner() && MC.teams) return `<div class="set-list mc-list">${row('es', '#/modchat/avisos', t('Moderadores'))}${row('en', '#/modchat/en-avisos', t('Moderators'))}</div>`;
+    const tm = MC.teams ? myTeam() : 'es';
+    return `<div class="set-list mc-list">${row(tm, '#/modchat' + (tm === 'en' ? '/en-avisos' : ''), tm === 'en' ? t('Moderators') : t('Moderadores'))}</div>`;
+  };
 })();
