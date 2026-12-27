@@ -2,6 +2,14 @@
 
 Hacerlo solo cuando: (1) la revisión legal de los textos esté lista (docs/PENDIENTES_LEGALES.md), (2) hayas consultado a un contador, y (3) quieras abrir la tienda al público.
 
+## Respuestas del asistente de PayPal (27 dic 2026, orientativas, no son una confirmación oficial)
+- Monedas y gemas sin valor fuera de la app: en general no requieren aprobación previa.
+- Productos digitales y suscripciones: admitidos; hay que describir bien lo que se recibe, guardar registros de entrega y dejar claros ciclos de cobro y cancelación.
+- Chat entre usuarios: no requiere aprobación.
+- Sorteos: prohibidos con comisión de entrada y premio salvo aprobación; evalúan si hay premio monetario. Sprites = cosmético sin valor en dinero (riesgo bajo, sin confirmar). Plan B: gemas moradas.
+- Contenido +18 de la plataforma: sin respuesta directa; dicen que revisan el contenido de la plataforma. Pendiente de respuesta por escrito.
+- Retiro desde Venezuela: pendiente de confirmar (ver Billetera › Retirar en la cuenta).
+
 ## Pasos
 1. En developer.paypal.com cambia a **Live** (no Sandbox) y crea una app Live. Copia el **Client ID** y el **Secret** de Live.
 2. En Supabase › Edge Functions › Secrets, cambia:
