@@ -3,6 +3,11 @@
 -- Cada moderador pertenece a un equipo y solo ve los canales de su equipo. La Owner ve los dos.
 -- Quien no tenga equipo asignado queda en el equipo de español.
 
+-- ===== 0) Columnas nuevas (deben existir antes de las funciones) =====
+alter table public.mod_channels add column if not exists team text not null default $q$es$q$;
+update public.mod_channels set team = $q$es$q$ where id not like $q$en-%$q$;
+alter table public.mod_events add column if not exists team text not null default $q$es$q$;
+
 -- ===== 1) Equipo de cada persona =====
 create table if not exists public.mod_team_members (
   user_id uuid primary key references public.profiles(id) on delete cascade,
@@ -46,8 +51,6 @@ revoke all on function public.mod_set_team(uuid, text) from public, anon;
 grant execute on function public.mod_set_team(uuid, text) to authenticated;
 
 -- ===== 2) Canales del equipo en inglés =====
-alter table public.mod_channels add column if not exists team text not null default $q$es$q$;
-update public.mod_channels set team = $q$es$q$ where id not like $q$en-%$q$;
 insert into public.mod_channels (id, name, pos, owner_only, team) values
   ($q$en-avisos$q$, $q$Announcements$q$, 1, true, $q$en$q$),
   ($q$en-reglas$q$, $q$Rules$q$, 2, true, $q$en$q$),
@@ -179,7 +182,6 @@ revoke all on function public.mod_post(text, text, text, text, jsonb, text, uuid
 grant execute on function public.mod_post(text, text, text, text, jsonb, text, uuid, uuid[], boolean) to authenticated;
 
 -- ===== 5) Eventos por equipo =====
-alter table public.mod_events add column if not exists team text not null default $q$es$q$;
 create or replace function public._mod_event_ok(ev uuid) returns boolean
 language sql stable security definer set search_path = public as $fn$
   select public._is_staff() and (public._is_owner() or coalesce((select team from public.mod_events where id = ev), $q$es$q$) = public._mod_my_team())
