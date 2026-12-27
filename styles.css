@@ -6816,3 +6816,4 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .mc-mrx{display:flex;align-items:center;gap:8px}.mc-mrx .mc-mr{flex:1;min-width:0}
 .mc-tsw{flex:none;height:30px;padding:0 12px;border-radius:15px;border:1px solid hsl(var(--border));background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .mc-tag{margin-left:7px;padding:1px 6px;border-radius:7px;font-size:10px;font-weight:800;letter-spacing:.05em;background:hsl(var(--primary)/.18);color:hsl(var(--primary));vertical-align:middle}
+.rw-big .rw-fr{max-width:92px;max-height:92px;object-fit:contain}
