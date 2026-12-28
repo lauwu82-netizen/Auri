@@ -22,7 +22,7 @@
 </head>
 <body>
 <h1>Rescate por partes</h1>
-<p><small>Versión 3</small></p>
+<p><small>Versión 4</small></p>
 <p class="ok"><b>Esta página solo lee.</b> No se conecta a internet, no sincroniza y no cambia ni borra nada. Parte tus historias en archivos pequeños para que se puedan enviar.</p>
 <p><small>Ábrela en el mismo navegador donde usabas Auri.</small></p>
 
@@ -132,6 +132,16 @@
           lista.appendChild(b);
         });
       });
+      // inventario: todo lo guardado en este navegador y lo que pesa, para buscar capítulos en otras claves
+      var inv = document.createElement('div'); lista.appendChild(inv); inv.innerHTML = '<h2>Inventario de datos guardados</h2><p><small>Calculando…</small></p>';
+      var filas = [], idx = 0;
+      (function sig() {
+        if (idx >= keys.length) { filas.sort(function (a, b) { return b[1] - a[1]; });
+          inv.innerHTML = '<h2>Inventario de datos guardados</h2><p><small>' + keys.length + ' datos. Los 15 más pesados:</small></p>' + filas.slice(0, 15).map(function (f) { return '<p style="margin:2px 0;font-size:13px;overflow-wrap:anywhere">' + mb(f[1]) + ' · ' + String(f[0]).replace(/[<&]/g, '') + (f[2] ? ' · ' + f[2] : '') + '</p>'; }).join(''); return; }
+        var k = keys[idx++]; if (k === 'auri.sb') return sig();
+        getKey(k).then(function (v) { var info = ''; try { var j = typeof v === 'string' ? JSON.parse(v) : v; if (Array.isArray(j)) info = j.length + ' elementos'; else if (j && typeof j === 'object') info = Object.keys(j).length + ' claves'; } catch (e) {}
+          filas.push([k, typeof v === 'string' ? v.length : 0, info]); setTimeout(sig, 0); });
+      })();
       // el resto de datos pequeños de la cuenta (personajes, progreso, etc.), sin sesión ni contraseñas
       var pre = 'auri.u.' + em + '.', otros = keys.filter(function (k) { return String(k).indexOf(pre) === 0 && k !== cuentas[em]; });
       Promise.all(otros.map(function (k) { return getKey(k).then(function (v) { return [k, v]; }); })).then(function (kv) {
