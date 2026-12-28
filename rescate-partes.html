@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rescate por partes de Auri</title>
+<style>
+  body { font: 16px/1.5 system-ui, -apple-system, sans-serif; margin: 0; padding: 18px; background: #faf7f5; color: #2b2326; max-width: 640px; margin-inline: auto; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 17px; margin: 18px 0 4px; }
+  p { margin: 8px 0; }
+  .ok { background: #e8f5ec; border: 1px solid #9fd2ad; border-radius: 10px; padding: 10px 12px; }
+  .warn { background: #fff4e0; border: 1px solid #e8c37a; border-radius: 10px; padding: 10px 12px; }
+  button { font: inherit; padding: 11px 14px; border-radius: 10px; border: 0; background: #7a3b5a; color: #fff; width: 100%; margin: 5px 0; text-align: left; }
+  button.hecho { background: #3d7a52; }
+  button.sec { background: #e9dde3; color: #2b2326; text-align: center; }
+  select { font: inherit; width: 100%; padding: 10px; margin: 6px 0; }
+  label { display: block; margin: 8px 0; }
+  small { color: #6b5b62; }
+</style>
+</head>
+<body>
+<h1>Rescate por partes</h1>
+<p class="ok"><b>Esta página solo lee.</b> No se conecta a internet, no sincroniza y no cambia ni borra nada. Parte tus historias en archivos pequeños para que se puedan enviar.</p>
+<p><small>Ábrela en el mismo navegador donde usabas Auri.</small></p>
+
+<div id="estado" class="warn">Buscando datos guardados…</div>
+<div id="panel" hidden>
+  <label for="cuenta"><b>Cuenta</b></label>
+  <select id="cuenta"></select>
+  <label><input type="checkbox" id="gz"> Comprimir cada parte (.gz, ocupa mucho menos)</label>
+  <div id="lista"></div>
+</div>
+
+<script>
+(function () {
+  var MAXB = 3 * 1024 * 1024;                       // tamaño aproximado de cada parte
+  var db = null, keys = [], cuentas = {};
+  var $ = function (id) { return document.getElementById(id); };
+  function fin(msg, ok) { var e = $('estado'); e.className = ok ? 'ok' : 'warn'; e.textContent = msg; }
+  function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+  function slug(s) { return String(s || 'historia').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'historia'; }
+  function getKey(k) {
+    return new Promise(function (res) {
+      try { var r = db.transaction('kv', 'readonly').objectStore('kv').get(k); r.onsuccess = function () { res(r.result == null ? null : r.result); }; r.onerror = function () { res(null); }; }
+      catch (e) { res(null); }
+    });
+  }
+  function abrir() {
+    return new Promise(function (res) {
+      if (!window.indexedDB) return res('sin IndexedDB');
+      var req; try { req = indexedDB.open('auri-store'); } catch (e) { return res('error al abrir'); }
+      req.onupgradeneeded = function () { try { req.transaction.abort(); } catch (e) {} };      // no existía: se cancela para no crear una vacía
+      req.onerror = function () { res('no existe o no se pudo abrir'); };
+      req.onsuccess = function () {
+        db = req.result;
+        if (!db.objectStoreNames.contains('kv')) return res('sin datos');
+        var q = db.transaction('kv', 'readonly').objectStore('kv').getAllKeys();
+        q.onsuccess = function () { keys = q.result; res(''); };
+        q.onerror = function () { res('error de lectura'); };
+      };
+    });
+  }
+  function bajar(nombre, texto, boton) {
+    function dar(blob, nm) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); a.remove(); boton.classList.add('hecho'); boton.textContent = '✓ ' + boton.dataset.t; }
+    if ($('gz').checked && window.CompressionStream) {
+      var cs = new Blob([texto]).stream().pipeThrough(new CompressionStream('gzip'));
+      new Response(cs).blob().then(function (b) { dar(b, nombre + '.gz'); });
+    } else dar(new Blob([texto], { type: 'application/json' }), nombre);
+  }
+  function partir(h) {                                // reparte los capítulos en partes de ~3 MB
+    var meta = {}; Object.keys(h).forEach(function (k) { if (k !== 'chapters') meta[k] = h[k]; });
+    var caps = h.chapters || [], partes = [], act = [], tam = 0;
+    caps.forEach(function (c, i) { var s = JSON.stringify(c).length; if (act.length && tam + s > MAXB) { partes.push(act); act = []; tam = 0; } act.push({ n: i + 1, c: c }); tam += s; });
+    if (act.length || !partes.length) partes.push(act);
+    return partes.map(function (p, i) { return { meta: meta, parte: i + 1, de: partes.length, caps: p }; });
+  }
+  function pintarCuenta(em) {
+    var lista = $('lista'); lista.innerHTML = '<p>Leyendo historias… (puede tardar con libros muy largos)</p>';
+    getKey(cuentas[em]).then(function (raw) {
+      var l = null; try { l = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) {}
+      raw = null;
+      lista.innerHTML = '';
+      if (!Array.isArray(l) || !l.length) { lista.innerHTML = '<p class="warn">No hay historias guardadas para esa cuenta en este dispositivo.</p>'; return; }
+      var p = document.createElement('p'); p.innerHTML = '<b>' + l.length + '</b> historia(s). Toca cada botón para descargar esa parte.'; lista.appendChild(p);
+      l.forEach(function (h, hi) {
+        var t = document.createElement('h2'); t.textContent = (hi + 1) + '. ' + (h.title || 'Sin título') + ' (' + (h.chapters || []).length + ' cap.)'; lista.appendChild(t);
+        partir(h).forEach(function (pt) {
+          var txt = JSON.stringify({ _aviso: 'Rescate de Auri', _cuenta: em, historia: pt.meta, parte: pt.parte, de: pt.de, capitulos: pt.caps });
+          var b = document.createElement('button'); b.type = 'button';
+          var etq = (pt.de > 1 ? 'Parte ' + pt.parte + ' de ' + pt.de : 'Completa') + ' · caps. ' + (pt.caps.length ? pt.caps[0].n + '–' + pt.caps[pt.caps.length - 1].n : '—') + ' · ' + mb(txt.length);
+          b.dataset.t = etq; b.textContent = etq;
+          b.onclick = function () { bajar('auri-' + (hi + 1) + '-' + slug(h.title) + '-p' + pt.parte + 'de' + pt.de + '.json', txt, b); };
+          lista.appendChild(b);
+        });
+      });
+      // el resto de datos pequeños de la cuenta (personajes, progreso, etc.), sin sesión ni contraseñas
+      var pre = 'auri.u.' + em + '.', otros = keys.filter(function (k) { return String(k).indexOf(pre) === 0 && k !== cuentas[em]; });
+      Promise.all(otros.map(function (k) { return getKey(k).then(function (v) { return [k, v]; }); })).then(function (kv) {
+        var o = {}; kv.forEach(function (x) { if (typeof x[1] === 'string' && x[1].length < 2000000) { try { o[x[0]] = JSON.parse(x[1]); } catch (e) { o[x[0]] = x[1]; } } });
+        var txt = JSON.stringify({ _aviso: 'Rescate de Auri: otros datos', _cuenta: em, datos: o });
+        var t2 = document.createElement('h2'); t2.textContent = 'Otros datos de la cuenta'; lista.appendChild(t2);
+        var b = document.createElement('button'); b.type = 'button'; b.dataset.t = 'Descargar otros datos · ' + mb(txt.length); b.textContent = b.dataset.t;
+        b.onclick = function () { bajar('auri-otros-datos.json', txt, b); }; lista.appendChild(b);
+      });
+    });
+  }
+  abrir().then(function (err) {
+    var re = /^auri\.u\.(.+)\.stories$/;
+    keys.forEach(function (k) { var m = re.exec(String(k)); if (m) cuentas[m[1]] = k; });
+    var cs = Object.keys(cuentas);
+    if (!cs.length) return fin('No encontré historias en este navegador (' + keys.length + ' datos de Auri' + (err ? '; ' + err : '') + ').', false);
+    fin('Encontré datos guardados.', true);
+    var sel = $('cuenta'); cs.forEach(function (e) { var op = document.createElement('option'); op.value = e; op.textContent = e; sel.appendChild(op); });
+    sel.onchange = function () { pintarCuenta(sel.value); };
+    $('panel').hidden = false; pintarCuenta(cs[0]);
+  });
+})();
+</script>
+</body>
+</html>
