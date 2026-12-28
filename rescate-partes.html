@@ -22,6 +22,7 @@
 </head>
 <body>
 <h1>Rescate por partes</h1>
+<p><small>Versión 3</small></p>
 <p class="ok"><b>Esta página solo lee.</b> No se conecta a internet, no sincroniza y no cambia ni borra nada. Parte tus historias en archivos pequeños para que se puedan enviar.</p>
 <p><small>Ábrela en el mismo navegador donde usabas Auri.</small></p>
 
@@ -70,17 +71,23 @@
     } else dar(new Blob([texto], { type: 'application/json' }), nombre);
   }
   function sacar(h) {                                // separa las imágenes pesadas (data:…) del texto; el texto nunca se toca
-    var imgs = [], pesos = {};
+    var imgs = [], pesos = {}, todo = {}, RX = /data:[a-zA-Z]+\/[\w.+-]+;base64,[A-Za-z0-9+\/=\s]{3000,}/g;
     function rec(v, ruta, clave) {
       if (typeof v === 'string') {
         if (v.length > 20000 && /^data:/.test(v)) { imgs.push({ p: ruta, v: v }); pesos[clave] = (pesos[clave] || 0) + v.length; return '[[imagen ' + imgs.length + ']]'; }
+        if (v.length > 20000 && v.indexOf('base64,') >= 0) {                      // imágenes pegadas dentro de un texto
+          return v.replace(RX, function (m) { imgs.push({ p: ruta + '#incrustada', v: m }); pesos[clave + ' (dentro del texto)'] = (pesos[clave + ' (dentro del texto)'] || 0) + m.length; return '[[imagen ' + imgs.length + ']]'; });
+        }
         return v;
       }
       if (Array.isArray(v)) return v.map(function (x, i) { return rec(x, ruta + '/' + i, clave); });
       if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (k) { o[k] = rec(v[k], ruta + '/' + k, k); }); return o; }
       return v;
     }
-    return { limpio: rec(h, '', ''), imgs: imgs, pesos: pesos };
+    var limpio = rec(h, '', '');
+    (function med(v, clave) { if (typeof v === 'string') todo[clave] = (todo[clave] || 0) + v.length; else if (Array.isArray(v)) v.forEach(function (x) { med(x, clave); }); else if (v && typeof v === 'object') Object.keys(v).forEach(function (k) { med(v[k], k); }); })(limpio, '');
+    var pes = Object.keys(todo).filter(function (k) { return k; }).sort(function (x, y) { return todo[y] - todo[x]; }).slice(0, 4).map(function (k) { return k + ': ' + mb(todo[k]); });
+    return { limpio: limpio, imgs: imgs, pesos: pesos, top: pes };
   }
   function partir(h) {                                // reparte los capítulos en partes de ~3 MB
     var meta = {}; Object.keys(h).forEach(function (k) { if (k !== 'chapters') meta[k] = h[k]; });
@@ -106,6 +113,7 @@
         var sp = sacar(h0), h = sp.limpio;
         var t = document.createElement('h2'); t.textContent = (hi + 1) + '. ' + (h.title || 'Sin título') + ' (' + (h.chapters || []).length + ' cap.)'; lista.appendChild(t);
         var pe = Object.keys(sp.pesos).map(function (k) { return k + ': ' + mb(sp.pesos[k]); });
+        var dg = document.createElement('p'); dg.innerHTML = '<small>Campos de texto más pesados que quedan en esta historia: ' + (sp.top.length ? sp.top.join('; ') : 'ninguno') + '.</small>'; lista.appendChild(dg);
         if (sp.imgs.length) { var ip = document.createElement('p'); ip.innerHTML = '<small>Imágenes pesadas separadas: ' + sp.imgs.length + ' (' + pe.join('; ') + '). El texto va en los botones de abajo.</small>'; lista.appendChild(ip); }
         partir(h).forEach(function (pt) {
           var txt = JSON.stringify({ _aviso: 'Rescate de Auri', _cuenta: em, historia: pt.meta, parte: pt.parte, de: pt.de, capitulos: pt.caps });
