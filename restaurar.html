@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Restaurar historias de Auri</title>
+<style>
+  body { font: 16px/1.5 system-ui, -apple-system, sans-serif; margin: 0; padding: 18px; background: #faf7f5; color: #2b2326; max-width: 640px; margin-inline: auto; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 17px; margin: 18px 0 4px; }
+  p { margin: 8px 0; }
+  .ok { background: #e8f5ec; border: 1px solid #9fd2ad; border-radius: 10px; padding: 10px 12px; }
+  .warn { background: #fff4e0; border: 1px solid #e8c37a; border-radius: 10px; padding: 10px 12px; }
+  button { font: inherit; padding: 12px 14px; border-radius: 10px; border: 0; background: #7a3b5a; color: #fff; width: 100%; margin: 6px 0; }
+  button:disabled { opacity: .45; }
+  button.hecho { background: #3d7a52; }
+  select { font: inherit; width: 100%; padding: 10px; margin: 6px 0; }
+  label.c { display: block; margin: 10px 0; }
+  small { color: #6b5b62; }
+</style>
+</head>
+<body>
+<h1>Restaurar historias</h1>
+<p><small>Versión 1</small></p>
+<p class="warn"><b>Antes de empezar:</b> no abras Auri con esta cuenta hasta el paso 3. Esta página <b>no borra historias ni capítulos</b>. Solo quita la marca de «ya sincronizado» de tu cuenta para que Auri vuelva a subir lo que tiene este teléfono.</p>
+
+<div id="estado" class="warn">Buscando datos guardados…</div>
+<div id="panel" hidden>
+  <label for="cuenta"><b>Cuenta</b></label>
+  <select id="cuenta"></select>
+  <div id="resumen"></div>
+
+  <h2>Paso 1: copia de seguridad</h2>
+  <p>Descarga todo el texto en un archivo. Guárdalo en iCloud o mándatelo por correo.</p>
+  <button id="bajar" type="button">Descargar copia (.txt)</button>
+
+  <h2>Paso 2: preparar la restauración</h2>
+  <label class="c"><input type="checkbox" id="ya"> Ya descargué la copia y la guardé en otro lugar.</label>
+  <button id="prep" type="button" disabled>Preparar restauración</button>
+  <div id="res2"></div>
+
+  <h2>Paso 3: abrir Auri</h2>
+  <p>Con internet y la sesión iniciada, abre Auri una sola vez y déjala unos minutos. Debe decir que tus cambios ya están en la nube.</p>
+</div>
+
+<script>
+(function () {
+  var db = null, keys = [], cuentas = {}, lista = [];
+  var $ = function (id) { return document.getElementById(id); };
+  function fin(msg, ok) { var e = $('estado'); e.className = ok ? 'ok' : 'warn'; e.textContent = msg; }
+  function abrir() {
+    return new Promise(function (res) {
+      if (!window.indexedDB) return res('sin IndexedDB');
+      var req; try { req = indexedDB.open('auri-store'); } catch (e) { return res('error al abrir'); }
+      req.onupgradeneeded = function () { try { req.transaction.abort(); } catch (e) {} };
+      req.onerror = function () { res('no existe o no se pudo abrir'); };
+      req.onsuccess = function () {
+        db = req.result;
+        if (!db.objectStoreNames.contains('kv')) return res('sin datos');
+        var q = db.transaction('kv', 'readonly').objectStore('kv').getAllKeys();
+        q.onsuccess = function () { keys = q.result; res(''); }; q.onerror = function () { res('error de lectura'); };
+      };
+    });
+  }
+  function getKey(k) { return new Promise(function (res) { try { var r = db.transaction('kv', 'readonly').objectStore('kv').get(k); r.onsuccess = function () { res(r.result == null ? null : r.result); }; r.onerror = function () { res(null); }; } catch (e) { res(null); } }); }
+  function quitar(k) { return new Promise(function (res) { try { var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = function () { res(true); }; tx.onerror = tx.onabort = function () { res(false); }; } catch (e) { res(false); } }); }
+  function sinImg(v) {                                  // la copia de texto no lleva imágenes pesadas incrustadas
+    if (typeof v === 'string') return v.length > 20000 && /^data:/.test(v) ? '[[imagen]]' : (v.length > 20000 && v.indexOf('base64,') >= 0 ? v.replace(/data:[a-zA-Z]+\/[\w.+-]+;base64,[A-Za-z0-9+\/=\s]{3000,}/g, '[[imagen]]') : v);
+    if (Array.isArray(v)) return v.map(sinImg);
+    if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (k) { o[k] = sinImg(v[k]); }); return o; }
+    return v;
+  }
+  function pintar() {
+    var em = $('cuenta').value;
+    getKey(cuentas[em]).then(function (raw) {
+      try { lista = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { lista = null; }
+      var r = $('resumen');
+      if (!Array.isArray(lista) || !lista.length) { r.innerHTML = '<p class="warn">Esa cuenta no tiene historias en este teléfono.</p>'; $('bajar').disabled = true; return; }
+      var caps = 0; lista.forEach(function (h) { caps += (h.chapters || []).length; });
+      r.innerHTML = '<p class="ok">Este teléfono tiene <b>' + lista.length + '</b> historia(s) y <b>' + caps + '</b> capítulo(s) de esta cuenta.</p>'; $('bajar').disabled = false;
+    });
+  }
+  $('bajar').onclick = function () {
+    var txt = JSON.stringify({ _aviso: 'Copia antes de restaurar', _cuenta: $('cuenta').value, _fecha: new Date().toISOString(), historias: sinImg(lista) });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = 'auri-copia-antes-de-restaurar.txt'; document.body.appendChild(a); a.click(); a.remove();
+    this.classList.add('hecho'); this.textContent = '✓ Copia descargada';
+  };
+  $('ya').onchange = function () { $('prep').disabled = !this.checked; };
+  $('prep').onclick = function () {
+    var em = $('cuenta').value, k = 'auri.u.' + em + '.cloudsync', self = this; self.disabled = true;
+    getKey(k).then(function (v) {
+      if (v == null) { $('res2').innerHTML = '<p class="ok">Esta cuenta ya estaba lista (no tenía marca de sincronización). Pasa al paso 3.</p>'; return; }
+      quitar(k).then(function (ok) { $('res2').innerHTML = ok ? '<p class="ok">Listo. Se quitó solo la marca de sincronización. Tus historias siguen intactas. Pasa al paso 3.</p>' : '<p class="warn">No se pudo preparar. No se cambió nada. Avísame.</p>'; if (ok) { self.classList.add('hecho'); self.textContent = '✓ Preparado'; } else self.disabled = false; });
+    });
+  };
+  abrir().then(function (err) {
+    var re = /^auri\.u\.(.+)\.stories$/;
+    keys.forEach(function (k) { var m = re.exec(String(k)); if (m) cuentas[m[1]] = k; });
+    var cs = Object.keys(cuentas);
+    if (!cs.length) return fin('No encontré historias en este navegador' + (err ? ' (' + err + ')' : '') + '.', false);
+    fin('Encontré datos guardados.', true);
+    var sel = $('cuenta'); cs.forEach(function (e) { var op = document.createElement('option'); op.value = e; op.textContent = e; sel.appendChild(op); });
+    var pref = cs.filter(function (e) { return e.indexOf('@cloud.auri') < 0; }); if (pref.length) sel.value = pref[0];
+    sel.onchange = pintar; $('panel').hidden = false; pintar();
+  });
+})();
+</script>
+</body>
+</html>

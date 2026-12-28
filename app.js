@@ -781,7 +781,7 @@ async function sbToken() {                              // devuelve un token vig
   if (!SB_REFRESH) SB_REFRESH = (async () => {
     const r = await sbFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } });
     if (r.ok && r.data && r.data.access_token) return sbSave({ ...r.data, user: r.data.user || { id: s.uid, email: s.email } }).access_token;
-    if (r.net) return s.access_token;                   // sin conexión: se conserva la sesión
+    if (r.net || r.status >= 500 || r.status === 429) return s.access_token;   // sin conexión o servidor ocupado: se conserva la sesión
     AST.removeItem('auri.sb'); return null;
   })().finally(() => { SB_REFRESH = null; });
   return SB_REFRESH;
@@ -953,6 +953,7 @@ async function sbRefresh(only) {                          // sube lo tuyo, trae 
 }
 async function sbSyncOwn() {
   const ses = sbSes(), me = ses && String(ses.email || '').toLowerCase(); if (!ses || !S.user || S.user !== me) return false;
+  if (window.AST && AST.fb) return false;                   // el almacén grande no abrió: los datos pueden estar ahí sin verse; no se sincroniza para no tomar «vacío» por «borrado»
   const t0 = Date.now();
   await sbImgLocal(uk('stories'));                         // portadas: primero a Storage
   const uid = ses.uid, K = uk('cloudsync'), st = LS.get(K, {}), stS = new Set(st.s || []), stC = new Set(st.c || []), sigS = st.si || {}, sigC = st.ci || {};
@@ -967,12 +968,14 @@ async function sbSyncOwn() {
   const putS = [], patchS = [], putC = [], patchC = [], delC = [], delS = [], newS = new Set(), newC = new Set(), nSigS = {}, nSigC = {};
   const liveOf = u => { const p = pub.get(u); return p ? { title: p.title, text: p.text, music: p.music || '', cover: p.cover || '' } : undefined; };
   const fromCloudCh = r => { const c = { id: cBack(r.id), title: r.title, text: r.text, status: r.status, ...(r.cover ? { cover: r.cover } : {}), ...(r.music ? { music: r.music } : {}), ...(r.kind ? { kind: r.kind } : {}), ...(r.release_at ? { at: r.release_at } : {}), ...(r.vip_early === false ? { noVip: true } : {}) }; if (r.status === 'rejected' && r.reason) c.reason = r.reason; if (r.status !== 'approved') { const lv = liveOf(r.id); if (lv) c.live = lv; } return c; };
+  const stale = local.filter(x => { const u = sUuid(x.id); return u && !cs.has(u) && stS.has(u); });                // dicen «ya sincronizada» pero la nube no las tiene
+  const keepLocal = stale.length >= 2 && stale.length * 2 >= local.filter(x => sUuid(x.id)).length;               // si son muchas a la vez es más probable que la nube perdiera datos: se vuelven a subir, no se descartan aquí
   const out = [], aiPend = LS.get(uk('aipend'), {}), annList = [];                  // capítulos que la IA aprobó mientras tanto: se avisa a quien sigue el libro
   for (const l0 of local) {
     const l = { ...l0, chapters: l0.chapters.map(c => ({ ...c })) }, su = sUuid(l.id), pre0 = publicPrefix(l0.chapters).length;
     if (!su) { out.push(l); continue; }                                       // ids que no son de la nube (pruebas): se quedan solo aquí
     const R = cs.get(su);
-    if (!R && stS.has(su)) { changed = true; continue; }                      // la borraste en otro lugar
+    if (!R && stS.has(su) && !keepLocal) { changed = true; continue; }        // la borraste en otro lugar
     const row = { id: su, owner: uid, community: comm, title: l.title || '', synopsis: l.synopsis || '', genre: l.genre || '', fandom: l.fandom || '', tags: l.tags || [], cover: l.cover || '', cover_frame: COVER_FRAMES[l.cf] ? l.cf : null, ...(COVER_FRAMES[l.cf] && l.cfo != null ? { cover_frame_out: cfoOf(l) } : {}), mature: !!l.mature,
       phase: PHASES.includes(l.phase) ? l.phase : 'ongoing', prev: l.prev && sUuid(l.prev) ? sUuid(l.prev) : null, use_reader_character: l.useReaderCharacter !== false, terms: false, ...(l.mode === 'chat' || (R && R.mode === 'chat') ? { mode: l.mode === 'chat' ? 'chat' : 'trad' } : {}), ...(l.private || (R && R.private) ? { private: !!l.private } : {}), ...(l.commentsOff || (R && R.comments_off) ? { comments_off: !!l.commentsOff } : {}), ...(l.paraOff || (R && R.para_off) ? { para_off: !!l.paraOff } : {}), ...((l.warns && l.warns.length) || (R && R.warnings && R.warnings.length) ? { warnings: l.warns || [] } : {}) };
     if (!R) putS.push(row);
@@ -1018,6 +1021,7 @@ async function sbSyncOwn() {
   // --- subir ---
   const bad = []; const wr = async (p, o) => { const r = await sbApi(p, o); if (!r.ok) bad.push(p + ' ' + r.status); return r; };
   const MIN = { Prefer: 'return=minimal' };
+  if (delC.length > 10 || delS.length > 1 || (!local.length && (delC.length || delS.length))) { console.warn('sync: borrado masivo detenido', delS.length, delC.length); delC.length = 0; delS.length = 0; }   // un borrado de verdad es de una historia o pocos capítulos; si no, no se toca la nube
   if (delC.length) await wr('/rest/v1/chapters?id=in.(' + delC.join(',') + ')', { method: 'DELETE', headers: MIN });
   if (delS.length) await wr('/rest/v1/stories?id=in.(' + delS.join(',') + ')', { method: 'DELETE', headers: MIN });
   if (putS.length) await wr('/rest/v1/stories', { method: 'POST', headers: { ...MIN, Prefer: 'return=minimal,resolution=merge-duplicates' }, body: putS });
@@ -1028,9 +1032,9 @@ async function sbSyncOwn() {
   if (putC.length) await wr('/rest/v1/chapters', { method: 'POST', headers: MIN, body: putC });
   if (bad.length) { syncBad(); console.warn('sync', bad); if (changed) { SB_QUIET = true; try { LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } } return changed; }   // reintenta más tarde
   const sIds = out.map(x => sUuid(x.id)).filter(Boolean), cIds = []; out.forEach(x => x.chapters.forEach(c => { const cu = cUuid(x.id, c.id); if (cu) cIds.push(cu); }));
+  if (changed) { SB_QUIET = true; let ok = false; try { ok = LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } if (!ok) { syncBad(); return changed; } }   // si no se pudo guardar aquí, NO se marca nada como sincronizado
   syncGood(t0);
   LS.set(K, { s: sIds, c: cIds, si: Object.fromEntries(sIds.map(u => [u, nSigS[u] || sigS[u]])), ci: Object.fromEntries(cIds.map(u => [u, nSigC[u] || sigC[u]])) });
-  if (changed) { SB_QUIET = true; try { LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } }
   if (annList.length) { const seenS = new Set(); annList.forEach(a => { if (!seenS.has(a.id)) { seenS.add(a.id); announceChapters(a.id, a.pre); } delete aiPend[a.cu]; }); LS.set(uk('aipend'), aiPend); }
   sbAiScan(out);
   return changed;
