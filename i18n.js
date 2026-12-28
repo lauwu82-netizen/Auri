@@ -3922,6 +3922,7 @@ window.I18N = { en: {
   "Experiencia para tu pase": "Experience for your pass",
   "Sube de nivel más rápido en el pase de lector y en el de escritor.": "Level up faster in the reader and writer passes.",
   "Recibiste experiencia para tu pase": "You received experience for your pass",
+  "Rescate de datos (solo lectura)": "Data rescue (read-only)",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
