@@ -1035,6 +1035,7 @@ async function sbSyncOwn() {
   if (changed) { SB_QUIET = true; let ok = false; try { ok = LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } if (!ok) { syncBad(); return changed; } }   // si no se pudo guardar aquí, NO se marca nada como sincronizado
   syncGood(t0);
   LS.set(K, { s: sIds, c: cIds, si: Object.fromEntries(sIds.map(u => [u, nSigS[u] || sigS[u]])), ci: Object.fromEntries(cIds.map(u => [u, nSigC[u] || sigC[u]])) });
+  { const q = SB_QUIET; SB_QUIET = true; try { LS.set(uk('lastsync'), Date.now()); } finally { SB_QUIET = q; } }
   if (annList.length) { const seenS = new Set(); annList.forEach(a => { if (!seenS.has(a.id)) { seenS.add(a.id); announceChapters(a.id, a.pre); } delete aiPend[a.cu]; }); LS.set(uk('aipend'), aiPend); }
   sbAiScan(out);
   return changed;
@@ -6074,6 +6075,7 @@ function settingsView(secId) {
     datos: { ico: '💾', c: '#2f9e7a', t: 'Tus datos', sub: t('Exportar, importar, borrar'), body: () => `<section class="panel set-sec"><p class="helper" style="margin:0 0 10px">${t('Hoy tus datos viven en este navegador. Haz una copia para llevarlos a otro dispositivo o editor.')}</p>
       <div class="set-btns"><button class="button secondary" data-act="export-file">${t('⬇ Exportar mis datos (archivo)')}</button><button class="button secondary" data-act="export-copy">${t('📋 Copiar mis datos')}</button>
       <label class="button secondary" style="cursor:pointer">${t('⬆ Importar desde archivo')}<input id="import-file" type="file" accept="application/json,.json" hidden></label>
+      ${isGuest() ? '' : syncStatusHTML()}
       <a class="button secondary" href="rescate-partes.html" style="text-align:center">${t('Rescate de datos (solo lectura)')}</a>
       <button class="button danger" data-act="wipe-device">${t('🗑 Borrar datos de este dispositivo')}</button></div></section>` },
     cuenta: { ico: '👤', c: '#5b6ee1', t: 'Cuenta', sub: isGuest() ? t('Invitado · crear cuenta o iniciar sesión') : S.user, body: () => isGuest() ? guestCard() : `<section class="panel set-sec">${sw('showOnline', cfg('showOnline') !== false, 'Mostrar conexión', 'Un punto verde junto a tu nombre cuando estás conectada o conectado.')}${sw('hideLists', !!u.hideLists, 'Ocultar mis listas', 'Nadie más ve quién te sigue ni a quién sigues. Los números siguen visibles.')}<div class="form-grid" style="grid-template-columns:1fr"><div class="form-group"><label for="ac-name">${t('Nombre para mostrar')}</label><input id="ac-name" class="field" maxlength="30" value="${esc(u.name || '')}"></div>
@@ -7119,6 +7121,27 @@ let GIFTS = null, GIFT_T = 0, GIFT_SHOWN = false, WALLET = null, RWS = null, RW_
 const qFmt = q => { q = Math.max(0, Math.round(+q || 0)); const w = Math.floor(q / 4), en = uiLang() === 'en', ip = String(w).replace(/\B(?=(\d{3})+(?!\d))/g, en ? ',' : '.'), fr = ['', '25', '5', '75'][q % 4]; return ip + (fr ? (en ? '.' : ',') + fr : ''); };   // cuartos de gema → "6", "1,5", "0,25", "5.415,25" (en inglés: "5,415.25")
 const gemI = (c = '') => `<i class="gem ${c}" aria-hidden="true"></i>`;      // la gema es solo CSS por ahora; luego se cambia por tu diseño
 const rwOn = () => !!S.user && !isGuest() && cloud() && !!sbSes();
+const syncAgo = ms => { const m = Math.floor((Date.now() - ms) / 60000); if (m < 1) return t('hace un momento'); if (m < 60) return t('hace {n} min', { n: m }); const h = Math.floor(m / 60); if (h < 48) return t('hace {n} h', { n: h }); return t('hace {n} días', { n: Math.floor(h / 24) }); };
+function syncStatusHTML() {
+  const ls = +LS.get(uk('lastsync'), 0) || 0, old = !ls || Date.now() - ls > 864e5;
+  return `<div class="notice" style="margin:10px 0"><b>${t('Copia en la nube')}</b><br>${ls ? t('Última copia: {when}.', { when: syncAgo(ls) }) : t('Todavía no hay una copia confirmada en este dispositivo.')}${old ? `<br><small>${t('Abre Auri con internet y déjala unos minutos para que tus historias se guarden en la nube.')}</small>` : ''}</div>
+    <button type="button" class="button secondary" style="width:100%;margin-bottom:6px" data-act="trash-open">${t('Papelera (últimos 30 días)')}</button><div id="trash-box"></div>`;
+}
+async function trashOpen() {
+  const box = document.getElementById('trash-box'); if (!box) return;
+  box.innerHTML = `<p class="helper">${t('Buscando…')}</p>`;
+  const r = await sbApi('/rest/v1/rpc/trash_my_list', { method: 'POST', body: {} });
+  if (!r.ok) { box.innerHTML = `<p class="helper">${esc(r.net ? t('No hay conexión con el servidor. Inténtalo de nuevo.') : t('La papelera aún no está disponible.'))}</p>`; return; }
+  const l = Array.isArray(r.data) ? r.data : [];
+  if (!l.length) { box.innerHTML = `<p class="helper">${t('No hay historias borradas en los últimos 30 días.')}</p>`; return; }
+  box.innerHTML = l.map(x => `<div class="notice" style="margin:6px 0;display:flex;gap:10px;align-items:center;justify-content:space-between"><span style="min-width:0"><b style="overflow-wrap:anywhere">${esc(x.title || t('Sin título'))}</b><br><small>${t('{n} capítulos', { n: x.capitulos })} · ${esc(new Date(x.borrada).toLocaleDateString())}</small></span><button type="button" class="button" data-act="trash-restore" data-id="${esc(x.story_id)}">${t('Restaurar')}</button></div>`).join('');
+}
+async function trashRestore(id) {
+  const r = await sbApi('/rest/v1/rpc/trash_my_restore', { method: 'POST', body: { p_story: id } });
+  if (!r.ok) return toast(rpcMsg(r));
+  if (!r.data || !r.data.ok) return toast(t('No se pudo restaurar: {m}', { m: (r.data && r.data.motivo) || '' }));
+  toast(t('Historia restaurada.')); try { await sbRefresh(); } catch {} trashOpen();
+}
 const rpcMsg = r => r && r.net ? t('No hay conexión con el servidor. Inténtalo de nuevo.') : (r && r.data && (r.data.message || r.data.msg)) || t('No se pudo completar. Inténtalo de nuevo.');
 async function walletLoad() {
   if (!rwOn()) return;
@@ -8012,6 +8035,7 @@ document.addEventListener('click', e => {
         setCfg('showMature', !cfg('showMature'));
       } else setCfg(k, !cfg(k));
       KEEP = true; render(); },
+    'trash-open': trashOpen, 'trash-restore': () => trashRestore(id),
     'export-file': exportFile, 'export-copy': exportCopy,
     'wipe-device': () => typeConfirm('Borrar datos de este dispositivo', 'Se borra TODO lo guardado de Auri en este navegador: todas las cuentas, historias, bibliotecas y ajustes. No se puede deshacer. Haz una copia antes si la quieres. Escribe {w} para confirmar.', t('BORRAR'), 'Borrar todo', wipeDevice),
     'acct-save': saveAccount,
