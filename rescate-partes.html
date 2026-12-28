@@ -22,7 +22,7 @@
 </head>
 <body>
 <h1>Rescate por partes</h1>
-<p><small>Versión 4</small></p>
+<p><small>Versión 5</small></p>
 <p class="ok"><b>Esta página solo lee.</b> No se conecta a internet, no sincroniza y no cambia ni borra nada. Parte tus historias en archivos pequeños para que se puedan enviar.</p>
 <p><small>Ábrela en el mismo navegador donde usabas Auri.</small></p>
 
@@ -108,6 +108,12 @@
       raw = null;
       lista.innerHTML = '';
       if (!Array.isArray(l) || !l.length) { lista.innerHTML = '<p class="warn">No hay historias guardadas para esa cuenta en este dispositivo.</p>'; return; }
+      var todoTxt = JSON.stringify({ _aviso: 'Rescate de Auri: todo el texto', _cuenta: em, historias: l.map(function (h) { return sacar(h).limpio; }) });
+      var bt = document.createElement('button'); bt.type = 'button'; bt.style.cssText = 'text-align:center;font-weight:600;margin-bottom:14px'; bt.dataset.t = 'DESCARGAR TODO EL TEXTO (1 archivo .txt) · ' + mb(todoTxt.length); bt.textContent = bt.dataset.t;
+      bt.onclick = function () {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([todoTxt], { type: 'text/plain' })); a.download = 'auri-todo-el-texto.txt'; document.body.appendChild(a); a.click(); a.remove(); bt.classList.add('hecho'); bt.textContent = '✓ ' + bt.dataset.t;
+      };
+      lista.appendChild(bt);
       var p = document.createElement('p'); p.innerHTML = '<b>' + l.length + '</b> historia(s). Toca cada botón para descargar esa parte.'; lista.appendChild(p);
       l.forEach(function (h0, hi) {
         var sp = sacar(h0), h = sp.limpio;
