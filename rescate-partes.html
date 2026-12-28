@@ -13,7 +13,7 @@
   .ok { background: #e8f5ec; border: 1px solid #9fd2ad; border-radius: 10px; padding: 10px 12px; }
   .warn { background: #fff4e0; border: 1px solid #e8c37a; border-radius: 10px; padding: 10px 12px; }
   button { font: inherit; padding: 11px 14px; border-radius: 10px; border: 0; background: #7a3b5a; color: #fff; width: 100%; margin: 5px 0; text-align: left; }
-  button.hecho { background: #3d7a52; }
+  button.hecho, button.sec.hecho { background: #3d7a52; color: #fff; }
   button.sec { background: #e9dde3; color: #2b2326; text-align: center; }
   select { font: inherit; width: 100%; padding: 10px; margin: 6px 0; }
   label { display: block; margin: 8px 0; }
@@ -69,12 +69,30 @@
       new Response(cs).blob().then(function (b) { dar(b, nombre + '.gz'); });
     } else dar(new Blob([texto], { type: 'application/json' }), nombre);
   }
+  function sacar(h) {                                // separa las imágenes pesadas (data:…) del texto; el texto nunca se toca
+    var imgs = [], pesos = {};
+    function rec(v, ruta, clave) {
+      if (typeof v === 'string') {
+        if (v.length > 20000 && /^data:/.test(v)) { imgs.push({ p: ruta, v: v }); pesos[clave] = (pesos[clave] || 0) + v.length; return '[[imagen ' + imgs.length + ']]'; }
+        return v;
+      }
+      if (Array.isArray(v)) return v.map(function (x, i) { return rec(x, ruta + '/' + i, clave); });
+      if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (k) { o[k] = rec(v[k], ruta + '/' + k, k); }); return o; }
+      return v;
+    }
+    return { limpio: rec(h, '', ''), imgs: imgs, pesos: pesos };
+  }
   function partir(h) {                                // reparte los capítulos en partes de ~3 MB
     var meta = {}; Object.keys(h).forEach(function (k) { if (k !== 'chapters') meta[k] = h[k]; });
     var caps = h.chapters || [], partes = [], act = [], tam = 0;
     caps.forEach(function (c, i) { var s = JSON.stringify(c).length; if (act.length && tam + s > MAXB) { partes.push(act); act = []; tam = 0; } act.push({ n: i + 1, c: c }); tam += s; });
     if (act.length || !partes.length) partes.push(act);
     return partes.map(function (p, i) { return { meta: meta, parte: i + 1, de: partes.length, caps: p }; });
+  }
+  function grupos(imgs) {                             // agrupa las imágenes en archivos de ~3 MB
+    var g = [], act = [], tam = 0;
+    imgs.forEach(function (x, i) { if (act.length && tam + x.v.length > MAXB) { g.push(act); act = []; tam = 0; } act.push({ n: i + 1, p: x.p, v: x.v }); tam += x.v.length; });
+    if (act.length) g.push(act); return g;
   }
   function pintarCuenta(em) {
     var lista = $('lista'); lista.innerHTML = '<p>Leyendo historias… (puede tardar con libros muy largos)</p>';
@@ -84,14 +102,25 @@
       lista.innerHTML = '';
       if (!Array.isArray(l) || !l.length) { lista.innerHTML = '<p class="warn">No hay historias guardadas para esa cuenta en este dispositivo.</p>'; return; }
       var p = document.createElement('p'); p.innerHTML = '<b>' + l.length + '</b> historia(s). Toca cada botón para descargar esa parte.'; lista.appendChild(p);
-      l.forEach(function (h, hi) {
+      l.forEach(function (h0, hi) {
+        var sp = sacar(h0), h = sp.limpio;
         var t = document.createElement('h2'); t.textContent = (hi + 1) + '. ' + (h.title || 'Sin título') + ' (' + (h.chapters || []).length + ' cap.)'; lista.appendChild(t);
+        var pe = Object.keys(sp.pesos).map(function (k) { return k + ': ' + mb(sp.pesos[k]); });
+        if (sp.imgs.length) { var ip = document.createElement('p'); ip.innerHTML = '<small>Imágenes pesadas separadas: ' + sp.imgs.length + ' (' + pe.join('; ') + '). El texto va en los botones de abajo.</small>'; lista.appendChild(ip); }
         partir(h).forEach(function (pt) {
           var txt = JSON.stringify({ _aviso: 'Rescate de Auri', _cuenta: em, historia: pt.meta, parte: pt.parte, de: pt.de, capitulos: pt.caps });
           var b = document.createElement('button'); b.type = 'button';
           var etq = (pt.de > 1 ? 'Parte ' + pt.parte + ' de ' + pt.de : 'Completa') + ' · caps. ' + (pt.caps.length ? pt.caps[0].n + '–' + pt.caps[pt.caps.length - 1].n : '—') + ' · ' + mb(txt.length);
           b.dataset.t = etq; b.textContent = etq;
           b.onclick = function () { bajar('auri-' + (hi + 1) + '-' + slug(h.title) + '-p' + pt.parte + 'de' + pt.de + '.json', txt, b); };
+          lista.appendChild(b);
+        });
+        var gi = grupos(sp.imgs);
+        if (gi.length) { var t3 = document.createElement('p'); t3.innerHTML = '<b>Imágenes de esta historia</b> <small>(opcionales: lo primero es el texto)</small>'; lista.appendChild(t3); }
+        gi.forEach(function (g, gx) {
+          var txt = JSON.stringify({ _aviso: 'Imagenes de Auri', _cuenta: em, historia: h.title || '', parte: gx + 1, de: gi.length, imagenes: g });
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'sec'; b.dataset.t = 'Imágenes ' + (gx + 1) + ' de ' + gi.length + ' · ' + g.length + ' img. · ' + mb(txt.length); b.textContent = b.dataset.t;
+          b.onclick = function () { bajar('auri-' + (hi + 1) + '-' + slug(h.title) + '-imagenes' + (gx + 1) + 'de' + gi.length + '.json', txt, b); };
           lista.appendChild(b);
         });
       });
