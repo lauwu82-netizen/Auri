@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rescate de historias de Auri</title>
+<style>
+  body { font: 16px/1.5 system-ui, -apple-system, sans-serif; margin: 0; padding: 18px; background: #faf7f5; color: #2b2326; max-width: 640px; margin-inline: auto; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p { margin: 8px 0; }
+  .ok { background: #e8f5ec; border: 1px solid #9fd2ad; border-radius: 10px; padding: 10px 12px; }
+  .warn { background: #fff4e0; border: 1px solid #e8c37a; border-radius: 10px; padding: 10px 12px; }
+  button { font: inherit; padding: 12px 16px; border-radius: 10px; border: 0; background: #7a3b5a; color: #fff; width: 100%; margin: 8px 0; }
+  button.sec { background: #e9dde3; color: #2b2326; }
+  button:disabled { opacity: .5; }
+  ul { padding-left: 20px; }
+  li { margin: 6px 0; overflow-wrap: anywhere; }
+  small { color: #6b5b62; }
+  textarea { width: 100%; height: 120px; font: 12px monospace; }
+  select { font: inherit; width: 100%; padding: 10px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<h1>Rescate de historias</h1>
+<p class="ok"><b>Esta página solo lee.</b> No se conecta a internet, no sincroniza y no cambia ni borra nada de tu teléfono. Solo mira lo que Auri guardó en este navegador y te deja descargarlo.</p>
+<p><small>Ábrela en el mismo navegador y dispositivo donde usabas Auri.</small></p>
+
+<div id="estado" class="warn">Buscando datos guardados…</div>
+<div id="panel" hidden>
+  <label for="cuenta"><b>Cuenta</b></label>
+  <select id="cuenta"></select>
+  <div id="resumen"></div>
+  <button id="bajar" type="button">Descargar copia (archivo .json)</button>
+  <button id="copiar" type="button" class="sec">Copiar el contenido</button>
+  <textarea id="caja" hidden readonly aria-label="Contenido de la copia"></textarea>
+</div>
+
+<script>
+(function () {
+  var datos = {}, origen = '';
+  var $ = function (id) { return document.getElementById(id); };
+  function fin(msg, ok) { var e = $('estado'); e.className = ok ? 'ok' : 'warn'; e.textContent = msg; }
+  function leerLS() {
+    var o = {};
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('auri.') === 0) o[k] = localStorage.getItem(k); } } catch (e) {}
+    return o;
+  }
+  function leerIDB(cb) {
+    if (!window.indexedDB) return cb({}, 'sin IndexedDB');
+    var req;
+    try { req = indexedDB.open('auri-store'); } catch (e) { return cb({}, 'error al abrir'); }
+    req.onupgradeneeded = function () { try { req.transaction.abort(); } catch (e) {} };   // la base no existía: se cancela para no crear una vacía
+    req.onerror = function () { cb({}, 'no existe o no se pudo abrir'); };
+    req.onsuccess = function () {
+      var db = req.result;
+      try {
+        if (!db.objectStoreNames.contains('kv')) { db.close(); return cb({}, 'sin datos'); }
+        var tx = db.transaction('kv', 'readonly'), st = tx.objectStore('kv'), rk = st.getAllKeys(), rv = st.getAll();
+        tx.oncomplete = function () { var o = {}; rk.result.forEach(function (k, i) { o[k] = rv.result[i]; }); db.close(); cb(o, ''); };
+        tx.onerror = tx.onabort = function () { db.close(); cb({}, 'error de lectura'); };
+      } catch (e) { cb({}, 'error de lectura'); }
+    };
+  }
+  function cuentas(o) {
+    var s = {}, re = /^auri\.u\.(.+)\.stories$/;
+    Object.keys(o).forEach(function (k) { var m = re.exec(k); if (m) s[m[1]] = k; });
+    return s;
+  }
+  function parse(v) { try { return typeof v === 'string' ? JSON.parse(v) : v; } catch (e) { return null; } }
+  function pintar() {
+    var cs = cuentas(datos), em = $('cuenta').value, k = cs[em], l = parse(datos[k]);
+    var r = $('resumen'); r.innerHTML = '';
+    if (!Array.isArray(l)) { r.innerHTML = '<p class="warn">No hay historias guardadas en este dispositivo para esa cuenta.</p>'; return; }
+    var caps = 0; l.forEach(function (h) { caps += (h.chapters || []).length; });
+    var p = document.createElement('p'); p.innerHTML = '<b>' + l.length + '</b> historia(s) y <b>' + caps + '</b> capítulo(s) en este dispositivo.'; r.appendChild(p);
+    var ul = document.createElement('ul');
+    l.forEach(function (h) { var li = document.createElement('li'); li.textContent = (h.title || 'Sin título') + ' · ' + (h.chapters || []).length + ' cap.'; ul.appendChild(li); });
+    r.appendChild(ul);
+  }
+  function armar() {
+    var em = $('cuenta').value, pre = 'auri.u.' + em + '.', out = { _aviso: 'Copia de rescate de Auri', _origen: origen, _fecha: new Date().toISOString(), _cuenta: em, datos: {} };
+    Object.keys(datos).forEach(function (k) { if (k.indexOf(pre) === 0) out.datos[k] = parse(datos[k]); });
+    return JSON.stringify(out);
+  }
+  function listo(o, origenTxt) {
+    datos = o; origen = origenTxt;
+    var cs = Object.keys(cuentas(o));
+    if (!cs.length) {
+      var dif = Object.keys(o).length;
+      return fin('No encontré historias guardadas en este navegador (' + dif + ' datos de Auri en total). Prueba en otro dispositivo o navegador donde hayas usado Auri.', false);
+    }
+    fin('Encontré datos guardados (' + origenTxt + ').', true);
+    var sel = $('cuenta'); cs.forEach(function (e) { var op = document.createElement('option'); op.value = e; op.textContent = e; sel.appendChild(op); });
+    sel.onchange = pintar; pintar(); $('panel').hidden = false;
+  }
+  $('bajar').onclick = function () {
+    var txt = armar(), b = new Blob([txt], { type: 'application/json' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = 'auri-rescate-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+  };
+  $('copiar').onclick = function () {
+    var txt = armar(), c = $('caja'); c.value = txt; c.hidden = false; c.focus(); c.select();
+    try { if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {}); } catch (e) {}
+  };
+  leerIDB(function (idb, err) {
+    var ls = leerLS(), merged = {}, k;
+    for (k in ls) merged[k] = ls[k];
+    for (k in idb) merged[k] = idb[k];                     // si una clave está en las dos, manda IndexedDB
+    var tIDB = Object.keys(idb).length, tLS = Object.keys(ls).length;
+    listo(merged, 'almacén grande: ' + tIDB + ' datos; almacén básico: ' + tLS + ' datos' + (err && !tIDB ? ' (' + err + ')' : ''));
+  });
+})();
+</script>
+</body>
+</html>
