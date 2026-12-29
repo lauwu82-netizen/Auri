@@ -646,6 +646,25 @@ const postMeta = (anon, cid) => ({ byRole: roleOf(S.user), anon: !!anon, comm: (
 const notifyApprovers = () => 0;                      // ya no se avisa por notificación al equipo: lo pendiente se ve con el contador rojo en Moderación
 /** Una noticia son bloques: cada párrafo puede llevar su propia imagen (cualquier proporción). Las noticias antiguas (solo texto) se convierten al vuelo */
 const newsBlocks = n => Array.isArray(n.blocks) && n.blocks.length ? n.blocks : String(n.text || '').split(/\n\s*\n/).filter(Boolean).map(t => ({ t, img: '' }));
+/* ---------- Eventos: fechas, botones con destino de lista y links a otras redes ---------- */
+const dayLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const okDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '';
+const okUrl = u => { u = String(u || '').trim(); return /^https:\/\/[^\s<>"'`]{3,280}$/i.test(u) ? u : ''; };
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const evWindow = n => { const d = dayLocal(); return (!n.evStart || d >= n.evStart) && (!n.evEnd || d <= n.evEnd); };
+const evState = n => n.evStart && dayLocal() < n.evStart ? 'soon' : n.evEnd && dayLocal() > n.evEnd ? 'over' : 'live';
+const evDates = n => n.evStart && n.evEnd ? t('Del {a} al {b}', { a: fmtDate(n.evStart), b: fmtDate(n.evEnd) }) : n.evEnd ? t('Hasta el {b}', { b: fmtDate(n.evEnd) }) : n.evStart ? t('Desde el {a}', { a: fmtDate(n.evStart) }) : '';
+const BTN_DEST = [['write', 'Crear un libro'], ['shop', 'Tienda'], ['cosm', 'Cosméticos'], ['vip', 'VIP'], ['coll', 'Colecciones'], ['news', 'Una noticia o evento'], ['story', 'Un libro'], ['owner', 'Perfil de Auri'], ['dm', 'Escribir un mensaje a Auri'], ['library', 'Mi biblioteca'], ['swipe', 'Descubrir deslizando'], ['rewards', 'Recompensas'], ['missions', 'Misiones'], ['tour', 'Repetir el recorrido de Auri'], ['ext', 'Un link externo']];
+const btnHref = b => { switch (b.d) {
+  case 'write': return '#/write'; case 'shop': return '#/shop/tienda'; case 'cosm': return '#/shop/cosmeticos'; case 'vip': return '#/shop/vip'; case 'coll': return '#/shop/colecciones';
+  case 'news': return b.a ? '#/news/' + encodeURIComponent(b.a) : '#/news'; case 'story': return b.a ? '#/story/' + encodeURIComponent(b.a) : '';
+  case 'owner': return '#/user/' + encodeURIComponent(OWNER_EMAIL); case 'dm': return '#/messages/' + encodeURIComponent(OWNER_EMAIL);
+  case 'library': return '#/library'; case 'swipe': return '#/swipe'; case 'rewards': return '#/rewards'; case 'missions': return '#/shop/misiones'; case 'ext': return okUrl(b.a); default: return ''; } };
+const cleanBtns = a => (Array.isArray(a) ? a : []).slice(0, 2).map(b => ({ t: String((b && b.t) || '').trim().slice(0, 24), d: BTN_DEST.some(x => x[0] === (b && b.d)) ? b.d : '', a: ['ext', 'story', 'news'].includes(b && b.d) ? String((b && b.a) || '').trim().slice(0, 300) : '' })).filter(b => b.t && b.d && (b.d === 'ext' ? okUrl(b.a) : b.d === 'story' ? b.a : true));
+const cleanExt = a => (Array.isArray(a) ? a : []).slice(0, 3).map(u => okUrl(typeof u === 'string' ? u : u && u.url)).filter(Boolean);
+const evBtn = (b, cls) => { if (b.d === 'tour') return `<button type="button" class="button ${cls} sm" data-act="car-tour">${esc(b.t)}</button>`; const h = btnHref(b); if (!h) return ''; return b.d === 'ext' ? `<a class="button ${cls} sm" href="${esc(h)}" target="_blank" rel="noopener noreferrer">${esc(b.t)}</a>` : `<a class="button ${cls} sm" href="${esc(h)}" data-dir="next">${esc(b.t)}</a>`; };
+const nbmNew = () => ({ type: 'Actualización', title: '', evStart: '', evEnd: '', ext: ['', '', ''], btns: [{ t: '', d: '', a: '' }, { t: '', d: '', a: '' }] });
+const nbmFrom = o => ({ ...nbmNew(), type: o.type || 'Actualización', title: o.title || '', evStart: o.evStart || '', evEnd: o.evEnd || '', ext: [...(o.ext || []).map(u => typeof u === 'string' ? u : (u && u.url) || ''), '', '', ''].slice(0, 3), btns: [0, 1].map(i => ({ t: '', d: '', a: '', ...(((o.btns || [])[i]) || {}) })) });
 const newsCover = n => { const b = n && newsBlocks(n).find(x => safeImg(x.img)); return b ? b.img : ''; };
 const unread = () => G.get('notifs.' + S.user, []).filter(n => !n.read).length;
 function notify(to, type, storyId, extra = '', chap = '', from = S.user) {
@@ -1593,8 +1612,8 @@ const postCommon = (o, c) => ({ anon: !!o.anon, comm: postComm(o), status: POST_
 const postBack = (r, c) => ({ by: c.key(r.by) || '', byRole: r.by_role, anon: !!r.anon, comm: r.comm, status: POST_BACK[r.status] || 'published', reason: r.reason || '', date: day(r.created_at), ...(r.edited_at ? { edited: day(r.edited_at) } : {}) });
 const POSTS = {
   news: { path: '/rest/v1/news?select=*&order=created_at.desc&limit=500',
-    row: (o, c) => ({ id: pUuid('news', o.id), type: o.type || 'Anuncio', title: o.title || '', text: o.text || '', blocks: Array.isArray(o.blocks) ? o.blocks : [], ...postCommon(o, c) }),
-    from: (r, c) => ({ id: pBack('news', r.id), type: r.type, title: r.title, text: r.text || '', blocks: Array.isArray(r.blocks) ? r.blocks : [], ...postBack(r, c) }) },
+    row: (o, c) => ({ id: pUuid('news', o.id), type: o.type || 'Anuncio', title: o.title || '', text: o.text || '', blocks: Array.isArray(o.blocks) ? o.blocks : [], ...(o.type === 'Evento' ? { ev_start: okDay(o.evStart) || null, ev_end: okDay(o.evEnd) || null, ext: cleanExt(o.ext), btns: cleanBtns(o.btns) } : {}), ...postCommon(o, c) }),
+    from: (r, c) => ({ id: pBack('news', r.id), type: r.type, title: r.title, text: r.text || '', blocks: Array.isArray(r.blocks) ? r.blocks : [], ...(r.type === 'Evento' ? { evStart: okDay(r.ev_start), evEnd: okDay(r.ev_end), ext: cleanExt(r.ext), btns: cleanBtns(r.btns) } : {}), ...postBack(r, c) }) },
   banners: { path: '/rest/v1/banners?select=*&order=position,created_at&limit=500',
     row: (o, c) => ({ id: pUuid('banners', o.id), kind: o.kind === 'book' ? 'book' : o.kind === 'poll' ? 'poll' : 'event', story_id: o.kind === 'book' ? sUuid(o.storyId) : null, ...(o.kind === 'poll' ? { poll: { options: (Array.isArray(o.options) ? o.options : []).slice(0, 6), ends: o.ends || null } } : {}), news_id: o.newsId != null && o.newsId !== '' ? pUuid('news', o.newsId) : null, title: o.title || '', text: o.text || '', btn: o.btn || '', ...postCommon(o, c) }),
     from: (r, c) => ({ id: pBack('banners', r.id), kind: r.kind, ...(r.story_id ? { storyId: sBack(r.story_id) } : {}), ...(r.news_id ? { newsId: pBack('news', r.news_id) } : {}), ...(r.kind === 'poll' ? { options: r.poll && Array.isArray(r.poll.options) ? r.poll.options : [], ends: (r.poll && r.poll.ends) || '' } : {}), title: r.title || '', text: r.text || '', btn: r.btn || '', ...postBack(r, c) }) },
@@ -2836,34 +2855,38 @@ function pollModal(id) {
   pollPaint(m, b); document.body.appendChild(m);
   if (cloud()) sbSyncPolls().then(ch => { if (ch && document.body.contains(m)) pollPaint(m, b); });
 }
-function carSlides() {                                 // primero las tarjetas manuales (recomendaciones y eventos), luego las últimas noticias
-  const pub = publishedStories().filter(matureOK).filter(storyVisible), out = [], dOf = (b, n) => b.date || (n && n.date) || (+b.id > 1e12 ? new Date(+b.id).toISOString().slice(0, 10) : '');
+function carSlides() {                                 // primero los eventos vigentes (el que termina antes, primero), luego recomendaciones y encuestas, y al final las últimas noticias
+  const pub = publishedStories().filter(matureOK).filter(storyVisible), out = [], evs = [], dOf = (b, n) => b.date || (n && n.date) || (+b.id > 1e12 ? new Date(+b.id).toISOString().slice(0, 10) : '');
+  const evSlide = (n, b) => { const bt = cleanBtns(n && n.btns), ex = cleanExt(n && n.ext), def = n ? [{ t: t('Leer noticia'), d: 'news', a: String(n.id) }, ...(ex[0] ? [{ t: t('Leer en {x}', { x: hostOf(ex[0]) }), d: 'ext', a: ex[0] }] : [])] : [];
+    return { k: 'event', ev: true, by: byline(b || n), badge: '🎉 ' + t('Evento'), date: dOf(b || {}, n), dates: n ? evDates(n) : '', end: n && n.evEnd || '', title: (b && b.title) || n.title, text: (b && b.text) || n.text, cover: newsCover(n), wide: true, href: n ? '#/news/' + n.id : '', btn: (b && b.btn) || t('Ver más'), btns: bt.length ? bt : (b && b.newsId && !n ? [] : def) }; };
+  const linked = new Set();
   crPub().forEach(b => {
     if (b.kind === 'book') { const st = pub.find(x => x.id === b.storyId); if (!st) return;
       out.push({ k: 'book', by: byline(b), badge: '📚 ' + t('Recomendado'), title: b.title || st.title, text: b.text || st.synopsis, cover: st.cover, au: st.author || '', date: dOf(b), sub: `📖 ${st.title}${st.author ? ' · ' + st.author : ''}`, href: `#/story/${esc(st.id)}/${st.chapters[0].idx + 1}`, tn: st.useReaderCharacter ? st.id : '', btn: b.btn || t('Leer ahora') }); }
     else if (b.kind === 'poll') { const p = pollRes(b); if (p.opts.length < 2) return;
       out.push({ k: 'poll', by: byline(b), badge: '📊 ' + t('Encuesta'), title: b.title, text: p.closed ? t('Esta encuesta cerró.') : p.mine >= 0 ? t('Ya votaste. Toca para ver los resultados.') : (p.ends ? t('Cierra el {d}', { d: p.ends }) + ' · ' : '') + t('{n} opciones', { n: p.opts.length }), date: dOf(b), act: 'poll-open', id: b.id, btn: p.closed || p.mine >= 0 ? t('Ver resultados') : t('Votar') }); }
-    else { const n = b.newsId ? news().find(x => String(x.id) === String(b.newsId)) : null;
-      out.push({ k: 'event', by: byline(b), badge: '🎉 ' + t('Evento'), date: dOf(b, n), title: b.title, text: b.text, cover: newsCover(n), wide: true, href: n ? '#/news/' + n.id : '', btn: b.btn || t('Ver más') }); }
+    else { const n = b.newsId ? news().find(x => String(x.id) === String(b.newsId)) : null; if (b.newsId) linked.add(String(b.newsId)); if (n && !evWindow(n)) return; evs.push(evSlide(n, b)); }
   });
-  newsPub().slice(0, 4).forEach(n => out.push({ k: 'news', by: byline(n), badge: '📣 ' + t(n.type || 'Noticia'), date: n.date, title: n.title, text: n.text, cover: newsCover(n), wide: true, href: '#/news/' + n.id, btn: t('Leer noticia') }));
-  return out.slice(0, 8);
+  newsPub().filter(n => n.type === 'Evento' && !linked.has(String(n.id)) && evWindow(n)).forEach(n => evs.push(evSlide(n, null)));
+  evs.sort((x, y) => { const a = x.end || '9999', b = y.end || '9999'; return a < b ? -1 : a > b ? 1 : String(y.date).localeCompare(String(x.date)); });
+  const nw = newsPub().filter(n => n.type !== 'Evento').slice(0, 4).map(n => ({ k: 'news', by: byline(n), badge: '📣 ' + t(n.type || 'Noticia'), date: n.date, title: n.title, text: n.text, cover: newsCover(n), wide: true, href: '#/news/' + n.id, btn: t('Leer noticia') }));
+  return [...evs, ...out, ...nw].slice(0, 8);
 }
 function carouselHTML() {
   const sl = carSlides(); if (!sl.length) return '';
-  const card = (x, i) => `<article class="cr-slide cr-${x.k}" role="group" aria-roledescription="${esc(t('diapositiva'))}" aria-label="${esc(t('{i} de {n}', { i: i + 1, n: sl.length }))}">${safeImg(x.cover) ? `<img class="cr-bg" src="${esc(x.cover)}" alt="" aria-hidden="true">` : ''}<div class="cr-txt"><span class="eyebrow">${esc(x.badge)}</span>${x.date ? `<span class="cr-date">${t('Publicado el {d}', { d: esc(x.date) })}</span>` : ''}${x.by ? `<span class="cr-by">${t('Por {x}', { x: esc(x.by) })}</span>` : ''}<h2>${esc(clip(x.title, 70))}</h2>${x.sub && x.sub.indexOf(x.title) < 0 ? `<div class="cr-sub">${esc(clip(x.sub, 60))}</div>` : ''}<p>${esc(clip(x.text, 130))}</p>
-    ${x.act ? `<button type="button" class="button secondary sm" data-act="${x.act}" data-id="${esc(x.id)}">${esc(x.btn)}</button>` : x.href ? `<a class="button secondary sm" href="${x.href}" data-dir="next" ${x.tn ? `data-readas="${esc(x.tn)}"` : ''}>${esc(x.btn)}</a>` : ''}</div>${safeImg(x.cover) ? `<div class="cr-cv ${x.wide ? 'wide' : ''}"><img class="cr-cover ${x.wide ? 'wide' : ''}" src="${esc(x.cover)}" alt="">${x.au ? `<span class="cr-au">${t('Por: {x}', { x: esc(x.au) })}</span>` : ''}</div>` : ''}</article>`;
+  const card = (x, i) => `<article class="cr-slide cr-${x.k}${x.ev ? ' cr-ev' : ''}" role="group" aria-roledescription="${esc(t('diapositiva'))}" aria-label="${esc(t('{i} de {n}', { i: i + 1, n: sl.length }))}">${safeImg(x.cover) ? `<img class="cr-bg" src="${esc(x.cover)}" alt="" aria-hidden="true">` : ''}<div class="cr-txt"><span class="eyebrow">${esc(x.badge)}</span>${x.dates ? `<span class="cr-evd">${esc(x.dates)}</span>` : ''}${x.date ? `<span class="cr-date">${t('Publicado el {d}', { d: esc(x.date) })}</span>` : ''}${x.by ? `<span class="cr-by">${t('Por {x}', { x: esc(x.by) })}</span>` : ''}<h2>${esc(clip(x.title, 70))}</h2>${x.sub && x.sub.indexOf(x.title) < 0 ? `<div class="cr-sub">${esc(clip(x.sub, 60))}</div>` : ''}<p>${esc(clip(x.text, x.ev ? 260 : 130))}</p>
+    ${x.btns && x.btns.length ? `<div class="cr-btns">${x.btns.map(bb => evBtn(bb, 'secondary')).join('')}</div>` : x.act ? `<button type="button" class="button secondary sm" data-act="${x.act}" data-id="${esc(x.id)}">${esc(x.btn)}</button>` : x.href ? `<a class="button secondary sm" href="${x.href}" data-dir="next" ${x.tn ? `data-readas="${esc(x.tn)}"` : ''}>${esc(x.btn)}</a>` : ''}</div>${safeImg(x.cover) ? `<div class="cr-cv ${x.wide ? 'wide' : ''}"><img class="cr-cover ${x.wide ? 'wide' : ''}" src="${esc(x.cover)}" alt="">${x.au ? `<span class="cr-au">${t('Por: {x}', { x: esc(x.au) })}</span>` : ''}</div>` : ''}</article>`;
   return `<section class="carousel" aria-roledescription="${esc(t('carrusel'))}" aria-label="${esc(t('Novedades de Auri'))}"><div class="cr-track" id="cr-track">${sl.map(card).join('')}</div>
-  ${sl.length > 1 ? `<div class="cr-dots">${sl.map((_, i) => `<button type="button" class="cr-dot ${i === CARI ? 'on' : ''}" data-act="car-go" data-i="${i}" aria-label="${esc(t('Ir a la tarjeta {i}', { i: i + 1 }))}"></button>`).join('')}</div>` : ''}</section>`;
+  ${sl.length > 1 ? `<div class="cr-dots">${sl.map((_, i) => `<button type="button" class="cr-dot ${sl[i].ev ? 'ev ' : ''}${i === CARI ? 'on' : ''}" data-act="car-go" data-i="${i}" aria-label="${esc(t('Ir a la tarjeta {i}', { i: i + 1 }))}"></button>`).join('')}</div>` : ''}</section>`;
 }
-const carStep = t => t.children.length > 1 ? t.children[1].offsetLeft - t.children[0].offsetLeft : (t.clientWidth || 1);
-function carGo(i) { const t = $('#cr-track'); if (!t || !t.children) return; const n = t.children.length; if (!n) return; i = (i + n) % n; t.scrollTo({ left: i * carStep(t), behavior: reduceMotion() ? 'auto' : 'smooth' }); }
+const carPos = t => { const f = t.children[0]; return Array.from(t.children, c => c.offsetLeft - (f ? f.offsetLeft : 0)); };   // las tarjetas de evento son más anchas: se mide la posición de cada una
+function carGo(i) { const t = $('#cr-track'); if (!t || !t.children) return; const n = t.children.length; if (!n) return; i = (i + n) % n; t.scrollTo({ left: carPos(t)[i], behavior: reduceMotion() ? 'auto' : 'smooth' }); }
 function carInit() {                                   // se llama tras cada dibujado: restaura la posición, sincroniza los puntos y cambia sola cada 5 s
   clearInterval(CARTIMER); CARTIMER = null;
   const t = $('#cr-track'); if (!t || !t.children) return; const n = t.children.length; if (!n) return;
-  if (CARI >= n) CARI = 0; t.scrollLeft = CARI * carStep(t);
+  if (CARI >= n) CARI = 0; t.scrollLeft = carPos(t)[CARI];
   let raf = 0;
-  t.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const i = Math.round(t.scrollLeft / carStep(t)); if (i !== CARI) { CARI = i; document.querySelectorAll('.cr-dot').forEach((d, k) => d.classList.toggle('on', k === i)); } }); }, { passive: true });
+  t.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const p = carPos(t); let i = 0, best = 1e9; p.forEach((x, k) => { const d = Math.abs(x - t.scrollLeft); if (d < best) { best = d; i = k; } }); if (i !== CARI) { CARI = i; document.querySelectorAll('.cr-dot').forEach((d, k) => d.classList.toggle('on', k === i)); } }); }, { passive: true });
   ['pointerdown', 'touchstart', 'wheel'].forEach(ev => t.addEventListener(ev, () => { CARHOLD = Date.now() + 8000; }, { passive: true }));   // si la persona interactúa, el carrusel espera
   if (n < 2 || reduceMotion()) return;
   CARTIMER = setInterval(() => { if (!document.body.contains(t)) { clearInterval(CARTIMER); CARTIMER = null; return; } if (document.hidden || Date.now() < CARHOLD) return; carGo(CARI + 1); }, 5000);
@@ -7035,31 +7058,55 @@ function postsView(tabs) {
 const ownsPost = o => !!o && canNews() && (isOwner() || (o.by || OWNER_EMAIL) === S.user);   // Owner: todo; Administración: solo lo suyo (lo antiguo sin firma es de la Owner)
 const canEditPost = o => ownsPost(o) && (!isMod() || !pubOK(o));      // Moderación no cambia lo ya publicado (lo borra y lo envía de nuevo)
 let NBEDIT = '';                                       // id de la noticia ya publicada que se está editando
-let NB = [{ t: '', img: '' }], NBM = { type: 'Actualización', title: '' }, CEIMG = '', NBID = '';   // NBID = borrador de noticia que se está editando
+let NB = [{ t: '', img: '' }], NBM = nbmNew(), CEIMG = '', NBID = '';   // NBID = borrador de noticia que se está editando
 const ndAll = () => G.get('newsdrafts', []);
 const nbHasContent = () => !!(NBM.title.trim() || NB.some(b => b.t.trim() || b.img));
 /** Guarda la noticia en curso como borrador (solo la Owner). silent = sin aviso (guardado automático al salir de la pantalla) */
 function nbDraftSave(silent) {
   if (!canNews() || NBEDIT) return false; nbCollect();
   if (!nbHasContent()) { if (!silent) toast('Escribe algo para guardar el borrador.'); return false; }
-  const id = NBID || 'd' + Date.now(), d = { id, type: NBM.type, title: NBM.title.trim(), blocks: NB.map(b => ({ t: b.t, img: b.img })), updated: new Date().toISOString() };
+  const id = NBID || 'd' + Date.now(), d = { id, type: NBM.type, title: NBM.title.trim(), blocks: NB.map(b => ({ t: b.t, img: b.img })), ev: { evStart: NBM.evStart, evEnd: NBM.evEnd, ext: NBM.ext, btns: NBM.btns }, updated: new Date().toISOString() };
   if (!G.set('newsdrafts', [d, ...ndAll().filter(x => x.id !== id)].slice(0, 20))) return false;
   NBID = id; if (!silent) toast('Borrador guardado ✓'); return true;
 }
 let NBFRESH = false;                                   // true = el formulario se acaba de vaciar a propósito (no volver a guardarlo como borrador)
-function nbReset() { NB = [{ t: '', img: '' }]; NBM = { type: 'Actualización', title: '' }; NBID = ''; NBEDIT = ''; NBFRESH = true; }
+function nbReset() { NB = [{ t: '', img: '' }]; NBM = nbmNew(); NBID = ''; NBEDIT = ''; NBFRESH = true; }
 const ndPanel = () => { const L = ndAll(); return L.length ? `<section class="panel" style="margin-bottom:20px"><h2>📝 ${t('Borradores')} (${L.length})</h2><p class="helper" style="margin:4px 0 10px">${t('Lo que no terminas de escribir se guarda aquí. Solo tú lo ves.')}</p>
   ${L.map(d => `<div class="cr-row"><span class="cr-rt">📝 <b>${esc(d.title || t('Sin título'))}</b> <small class="helper">${esc(fmtDate(d.updated))}${d.id === NBID ? ' · ' + t('editando') : ''}</small></span><span class="cr-rb"><button class="button secondary sm" data-act="nd-open" data-id="${esc(d.id)}">${t('Continuar')}</button><button class="button danger sm" data-act="nd-del" data-id="${esc(d.id)}">${t('Eliminar')}</button></span></div>`).join('')}</section>` : ''; };
-function nbCollect() { document.querySelectorAll('.nb-t').forEach(x => { const i = +x.dataset.i; if (NB[i]) NB[i].t = x.value; }); const ty = $('#n-type'), ti = $('#n-title'); if (ty) NBM.type = ty.value; if (ti) NBM.title = ti.value; }
+function nbCollect() { document.querySelectorAll('.nb-t').forEach(x => { const i = +x.dataset.i; if (NB[i]) NB[i].t = x.value; }); const ty = $('#n-type'), ti = $('#n-title'); if (ty) NBM.type = ty.value; if (ti) NBM.title = ti.value;
+  const es = $('#n-evs'), ee = $('#n-eve'); if (es) NBM.evStart = es.value; if (ee) NBM.evEnd = ee.value;
+  document.querySelectorAll('.n-ext').forEach(x => { NBM.ext[+x.dataset.i] = x.value; });
+  ['t', 'd', 'a'].forEach(k => document.querySelectorAll('.n-b' + k).forEach(x => { const b = NBM.btns[+x.dataset.i]; if (b) b[k] = x.value; })); }
+const evEditor = () => {
+  const stories = publishedStories().filter(matureOK).filter(storyVisible).slice().sort((a, b) => String(a.title).localeCompare(String(b.title))).slice(0, 300), nws = news().filter(pubOK).slice(0, 60);
+  const arg = (b, i) => b.d === 'ext' ? `<input class="field n-ba" data-i="${i}" type="url" inputmode="url" maxlength="300" placeholder="https://" value="${esc(b.a)}" aria-label="${esc(t('Link (https://…)'))}">`
+    : b.d === 'story' ? `<select class="select n-ba" data-i="${i}" aria-label="${esc(t('Elige un libro'))}"><option value="">${t('Elige un libro')}</option>${stories.map(s => `<option value="${esc(s.id)}" ${b.a === s.id ? 'selected' : ''}>${esc(clip(s.title, 50))}</option>`).join('')}</select>`
+    : b.d === 'news' ? `<select class="select n-ba" data-i="${i}" aria-label="${esc(t('Elige una noticia'))}"><option value="">${t('Todas las noticias')}</option>${nws.map(n => `<option value="${esc(n.id)}" ${String(b.a) === String(n.id) ? 'selected' : ''}>${esc(clip(n.title, 50))}</option>`).join('')}</select>` : '';
+  return `<div class="panel ev-ed"><h3 style="margin:0 0 6px">${t('Evento')}</h3>
+  <p class="helper">${t('El evento sale primero en el carrusel desde el día de inicio hasta el día de fin (incluido). Después deja de verse en el carrusel y se queda en la lista de noticias. Sin fechas, sale siempre.')}</p>
+  <div class="form-grid"><div class="form-group"><label for="n-evs">${t('Empieza')}</label><input id="n-evs" class="field" type="date" value="${esc(NBM.evStart)}"></div>
+  <div class="form-group"><label for="n-eve">${t('Termina')}</label><input id="n-eve" class="field" type="date" value="${esc(NBM.evEnd)}"></div></div>
+  <h4 style="margin:14px 0 4px">${t('Botones del banner (hasta 2)')}</h4><p class="helper">${t('Si no pones ninguno, el banner usa «Leer noticia».')}</p>
+  ${NBM.btns.map((b, i) => `<div class="ev-btnrow"><input class="field n-bt" data-i="${i}" maxlength="24" placeholder="${esc(t('Texto del botón'))}" value="${esc(b.t)}" aria-label="${esc(t('Texto del botón'))}">
+    <select class="select n-bd" data-i="${i}" aria-label="${esc(t('Destino'))}"><option value="">${t('Destino…')}</option>${BTN_DEST.map(([k, n]) => `<option value="${k}" ${b.d === k ? 'selected' : ''}>${t(n)}</option>`).join('')}</select>${arg(b, i)}</div>`).join('')}
+  <h4 style="margin:14px 0 4px">${t('Publicaciones en otras redes (hasta 3)')}</h4><p class="helper">${t('Links de X, Facebook u otra red para leer la publicación allá. Solo https.')}</p>
+  ${NBM.ext.map((u, i) => `<input class="field n-ext" data-i="${i}" type="url" inputmode="url" maxlength="300" placeholder="https://" value="${esc(u)}" aria-label="${esc(t('Pega el link de la publicación'))}" style="margin-bottom:6px">`).join('')}</div>`;
+};
+const evExtra = () => NBM.type === 'Evento' ? { evStart: okDay(NBM.evStart), evEnd: okDay(NBM.evEnd), ext: cleanExt(NBM.ext), btns: cleanBtns(NBM.btns) } : { evStart: '', evEnd: '', ext: [], btns: [] };
+const evCheck = () => { if (NBM.type !== 'Evento') return ''; if (okDay(NBM.evStart) && okDay(NBM.evEnd) && NBM.evEnd < NBM.evStart) return t('La fecha de fin debe ser igual o posterior a la de inicio.');
+  if (NBM.btns.some(b => (b.t.trim() || b.d) && !cleanBtns([b]).length)) return t('Revisa los botones: cada uno necesita texto y un destino válido.');
+  if (NBM.ext.some(u => u.trim() && !okUrl(u))) return t('Los links de otras redes deben empezar con https://'); return ''; };
 const nbRow = (b, i) => `<div class="nb-row"><div class="nb-head"><b>${t('Párrafo {n}', { n: i + 1 })}</b>${NB.length > 1 ? `<button type="button" class="link-btn danger-link" data-act="nb-del" data-i="${i}">${t('Quitar')}</button>` : ''}</div>
   <textarea class="textarea nb-t" data-i="${i}" maxlength="3000" placeholder="${esc(i ? t('Escribe el siguiente párrafo…') : t('Escribe el mensaje…'))}" aria-label="${esc(t('Párrafo {n}', { n: i + 1 }))}">${esc(b.t)}</textarea>
   ${safeImg(b.img) ? `<div class="nb-prev"><img src="${esc(b.img)}" alt=""><button type="button" class="button ghost sm" data-act="nb-img-clear" data-i="${i}">${t('Quitar imagen')}</button></div>`
     : `<label class="button secondary sm nb-pick">🖼 ${t('Añadir imagen')}<input type="file" accept="image/*" class="nb-file" data-i="${i}" hidden></label>`}</div>`;
+const evExtraHTML = n => { if (n.type !== 'Evento') return ''; const bt = cleanBtns(n.btns), ex = cleanExt(n.ext), st = evState(n);
+  return `${evDates(n) ? `<p class="helper ev-when">${esc(evDates(n))}${st === 'over' ? ' · ' + t('Este evento ya terminó.') : st === 'soon' ? ' · ' + t('Todavía no empieza.') : ''}</p>` : ''}${bt.length ? `<div class="ev-btns">${bt.map((b, i) => evBtn(b, i ? 'secondary' : '')).join('')}</div>` : ''}${ex.length ? `<div class="ev-ext"><b>${t('Leer la publicación en otras redes')}</b>${ex.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(u))} ↗</a>`).join('')}</div>` : ''}`; };
 const newsBody = n => newsBlocks(n).map(b => `${b.t ? `<p>${esc(b.t)}</p>` : ''}${safeImg(b.img) ? `<figure class="news-fig"><img src="${esc(b.img)}" alt="" loading="lazy"></figure>` : ''}`).join('');
 function newsView(nid) {
   if (nid) {                                           // publicación completa (al tocar «Leer noticia» en el banner)
     let n = news().find(x => String(x.id) === String(decodeURIComponent(nid))); if (n && !pubOK(n) && !(canBan() || ownsPost(n))) n = null;
-    return `<main class="page story-layout"><a class="button ghost sm" href="#/news" data-dir="prev">${t('‹ Todas las noticias')}</a>${n ? `<article class="panel news-item news-full" style="margin-top:14px"><span class="tag">${esc(t(n.type))}</span> <span class="helper">${esc(fmtDate(n.date) || n.date)}${n.edited ? ' · ' + t('editado') : ''}</span><h2 class="serif" style="margin:10px 0 14px">${esc(n.title)}</h2>${newsBody(n)}<div class="news-by">${n.anon && !isOwner() ? '' : userAvatar(n.by || OWNER_EMAIL)}<span>${t('Publicado por')} <b>${esc(byline(n))}</b>${!pubOK(n) ? ` · ${n.status === 'pending' ? t('en revisión') : t('rechazada')}` : ''}</span></div></article>` : empty('Noticia no encontrada', 'Puede que se haya eliminado.', '<a class="button" href="#/news">' + t('Ver noticias') + '</a>')}</main>`;
+    return `<main class="page story-layout"><a class="button ghost sm" href="#/news" data-dir="prev">${t('‹ Todas las noticias')}</a>${n ? `<article class="panel news-item news-full" style="margin-top:14px"><span class="tag">${esc(t(n.type))}</span> <span class="helper">${esc(fmtDate(n.date) || n.date)}${n.edited ? ' · ' + t('editado') : ''}</span><h2 class="serif" style="margin:10px 0 14px">${esc(n.title)}</h2>${newsBody(n)}${evExtraHTML(n)}<div class="news-by">${n.anon && !isOwner() ? '' : userAvatar(n.by || OWNER_EMAIL)}<span>${t('Publicado por')} <b>${esc(byline(n))}</b>${!pubOK(n) ? ` · ${n.status === 'pending' ? t('en revisión') : t('rechazada')}` : ''}</span></div></article>` : empty('Noticia no encontrada', 'Puede que se haya eliminado.', '<a class="button" href="#/news">' + t('Ver noticias') + '</a>')}</main>`;
   }
   const list = newsPub(), pub = canNews();
   return `<main class="page story-layout"><div class="section-head" style="margin-top:0"><div><span class="eyebrow">${t('📣 Noticias de Auri')}</span><h2 style="margin-top:8px">${t('Novedades y eventos')}</h2></div></div>
@@ -7070,9 +7117,10 @@ function newsView(nid) {
   ${commPick('n-comm')}
   <div class="form-group"><label for="n-type">${t('Tipo')}</label><select id="n-type" class="select">${['Actualización', 'Evento', 'Aviso'].map(o => `<option value="${o}" ${NBM.type === o ? 'selected' : ''}>${t(o)}</option>`).join('')}</select></div>
   <div class="form-group"><label for="n-title">${t('Título')}</label><input id="n-title" class="field" maxlength="80" value="${esc(NBM.title)}"></div>
+  ${NBM.type === 'Evento' ? evEditor() : ''}
   <div id="nb-list">${NB.map(nbRow).join('')}</div>
   <button type="button" class="button ghost sm" data-act="nb-add" style="width:fit-content">${t('＋ Añadir párrafo')}</button>${NBEDIT ? '' : `<label class="check"><input type="checkbox" id="n-anon"> <span>${t('Ocultar mi nombre (se muestra solo mi rol)')}</span></label>`}${isMod() ? '<p class="helper">' + t('Lo que publiques pasa primero por la aprobación de Administración y Owner.') + '</p>' : ''}</div><div class="nb-btns">${NBEDIT ? '<button type="button" class="button ghost" data-act="news-edit-cancel">' + t('Cancelar') + '</button><button class="button" type="submit">' + t('Guardar cambios') + '</button>' : '<button type="button" class="button ghost" data-act="nd-save">' + t('💾 Guardar borrador') + '</button><button class="button" type="submit">' + t('Publicar') + '</button>'}</div></form>` : ''}
-  ${list.length ? list.map(n => { const cv = newsCover(n); return `<article id="news-${n.id}" class="panel news-item news-card ${cv ? 'has-img' : ''}"><div class="news-cardtxt"><span class="tag">${esc(t(n.type))}</span> <span class="helper">${esc(fmtDate(n.date) || n.date)}${n.edited ? ' · ' + t('editado') : ''}</span><div class="helper">${t('Por {n}', { n: esc(byline(n)) })}</div><h3>${esc(n.title)}</h3><p>${esc(clip(n.text, 150))}</p>
+  ${list.length ? list.map(n => { const cv = newsCover(n); return `<article id="news-${n.id}" class="panel news-item news-card ${cv ? 'has-img' : ''}"><div class="news-cardtxt"><span class="tag">${esc(t(n.type))}</span> <span class="helper">${esc(fmtDate(n.date) || n.date)}${n.edited ? ' · ' + t('editado') : ''}</span>${n.type === 'Evento' && evDates(n) ? `<div class="helper">${esc(evDates(n))}${evState(n) === 'over' ? ' · ' + t('Este evento ya terminó.') : ''}</div>` : ''}<div class="helper">${t('Por {n}', { n: esc(byline(n)) })}</div><h3>${esc(n.title)}</h3><p>${esc(clip(n.text, 150))}</p>
     <div class="news-acts"><a class="button secondary sm" href="#/news/${n.id}" data-dir="next">${t('Leer publicación')}</a>${ownsPost(n) ? `${canEditPost(n) ? `<button class="button secondary sm" data-act="news-edit" data-id="${n.id}">${t('Editar')}</button>` : ''}<button class="button danger sm" data-act="news-del" data-id="${n.id}">${t('Eliminar')}</button>` : ''}</div></div>${cv ? `<img class="news-thumb" src="${esc(cv)}" alt="" loading="lazy">` : ''}</article>`; }).join('') : empty('Aún no hay noticias', pub ? 'Publica tu primer anuncio arriba.' : 'Aquí aparecerán las actualizaciones y eventos de Auri.')}</main>`;
 }
 
@@ -7978,10 +8026,11 @@ document.addEventListener('click', e => {
     like: () => { const s = findStory(id); if (s) { const was = likes(s.id).includes(S.user); toggleLike(s); KEEP = true; render(); const hb = document.querySelector('.like-btn'); if (hb && !was) { hb.classList.add('pulse'); setTimeout(() => hb.classList.remove('pulse'), 500); } } },
     follow: () => { PFF = null; toggleFollow(id); KEEP = true; render(); },
     'fol-menu': () => { PFF = PFF === id ? null : id; KEEP = true; render(); },
+    'car-tour': () => { if (typeof tourStart === 'function') tourStart(); },
     'car-go': () => { CARHOLD = Date.now() + 8000; carGo(+el.dataset.i); },
     'nd-save': () => { if (nbDraftSave(false)) { KEEP = true; render(); } },
     'nd-open': () => { if (!canNews()) return; const d = ndAll().find(x => x.id === id); if (!d) return; if (NBID !== d.id) nbDraftSave(true);
-      NB = d.blocks && d.blocks.length ? d.blocks.map(b => ({ t: b.t || '', img: b.img || '' })) : [{ t: '', img: '' }]; NBM = { type: d.type || 'Actualización', title: d.title || '' }; NBID = d.id; KEEP = true; render(); const f = $('#n-title'); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+      NB = d.blocks && d.blocks.length ? d.blocks.map(b => ({ t: b.t || '', img: b.img || '' })) : [{ t: '', img: '' }]; NBM = nbmFrom({ ...(d.ev || {}), type: d.type, title: d.title }); NBID = d.id; KEEP = true; render(); const f = $('#n-title'); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
     'nd-del': () => { if (!canNews()) return; confirmBox(t('¿Seguro que quieres eliminar este borrador?'), () => { G.set('newsdrafts', ndAll().filter(x => x.id !== id)); if (id === NBID) nbReset(); KEEP = true; render(); }); },
     'nb-add': () => { nbCollect(); if (NB.length >= 20) return toast(t('Máximo 20 párrafos por publicación.')); NB.push({ t: '', img: '' }); KEEP = true; render(); },
     'nb-del': () => { nbCollect(); NB.splice(+el.dataset.i, 1); if (!NB.length) NB.push({ t: '', img: '' }); KEEP = true; render(); },
@@ -7992,7 +8041,7 @@ document.addEventListener('click', e => {
           const L = crAll(), i = L.findIndex(y => String(y.id) === id); if (i < 0 || !canEditPost(L[i])) return t('Esa tarjeta ya no existe.');
           L[i] = { ...L[i], title: tt.slice(0, 70), text: x.slice(0, 160), btn: m.querySelector('#ed-b').value.trim().slice(0, 24), edited: today(), ...(isMod() ? { status: 'pending', reason: '' } : {}) }; logAction('banner-edit', S.user, tt.slice(0, 60)); if (isMod()) notifyApprovers('Una tarjeta del banner se volvió a enviar para aprobación'); G.set('banners', L); KEEP = true; render(); toast(t('Tarjeta actualizada ✓')); }); },
     'news-edit': () => { const n = news().find(x => String(x.id) === id); if (!canEditPost(n)) return; if (!NBEDIT) nbDraftSave(true);
-      NB = newsBlocks(n).map(b => ({ t: b.t || '', img: b.img || '' })); NBM = { type: n.type, title: n.title }; NBID = ''; NBEDIT = String(n.id); KEEP = true; render(); const f = $('#n-title'); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+      NB = newsBlocks(n).map(b => ({ t: b.t || '', img: b.img || '' })); NBM = nbmFrom(n); NBID = ''; NBEDIT = String(n.id); KEEP = true; render(); const f = $('#n-title'); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
     'news-edit-cancel': () => { nbReset(); toast(t('Edición cancelada')); render(); },
     'cr-del': () => { const b = crAll().find(x => String(x.id) === id); if (!ownsPost(b)) return; confirmBox(t('¿Quitar esta tarjeta del banner?'), () => { G.set('banners', crAll().filter(b => String(b.id) !== id)); logAction('banner-del', b.by || OWNER_EMAIL, (b.title || '').slice(0, 60)); KEEP = true; render(); }); },
     'cr-up': () => { const L = crAll(), i = L.findIndex(b => String(b.id) === id); if (i < 0 || !ownsPost(L[i]) || isMod()) return; if (i > 0) { [L[i - 1], L[i]] = [L[i], L[i - 1]]; G.set('banners', L); KEEP = true; render(); } },
@@ -8264,6 +8313,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const id = e.target.id, f = e.target.files && e.target.files[0];
+  if (canNews() && (id === 'n-type' || (e.target.classList && e.target.classList.contains('n-bd')))) { const bd = e.target.classList.contains('n-bd'), i = bd ? +e.target.dataset.i : -1; nbCollect(); if (bd && NBM.btns[i]) NBM.btns[i].a = ''; KEEP = true; render(); return; }
   if (e.target.classList && e.target.classList.contains('set-lang')) { LS.set('auri.ui', e.target.value); uiReset(); KEEP = true; render(); return; }
   if (e.target.classList && e.target.classList.contains('nb-file') && canNews()) { const i = +e.target.dataset.i; nbCollect(); newsPhoto(f, d => { if (NB[i]) NB[i].img = d; KEEP = true; render(); }); return; }
   if (id === 'ce-file' && canNews()) { newsPhoto(f, d => { CEIMG = d; const p = $('#ce-prev'); if (p) p.innerHTML = `<img src="${esc(d)}" alt="${esc(t('Vista previa de la imagen del evento'))}">`; }); return; }
@@ -8362,11 +8412,12 @@ document.addEventListener('submit', async e => {
   if (kind === 'news') {
     if (!canNews()) return; nbCollect(); const ttl0 = NBM.title.trim(), blocks = NB.map(b => ({ t: b.t.trim(), img: b.img })).filter(b => b.t || b.img);
     if (!ttl0 || !blocks.length) return toast(t('Escribe un título y al menos un párrafo o una imagen.'));
+    { const em = evCheck(); if (em) return toast(em); }
     if (NBEDIT) { const L = news(), i = L.findIndex(x => String(x.id) === NBEDIT); if (i < 0 || !canEditPost(L[i])) { nbReset(); toast(t('Esa noticia ya no existe.')); return render(); }
-      L[i] = { ...L[i], type: NBM.type, title: ttl0, text: blocks.map(b => b.t).filter(Boolean).join('\n\n'), blocks, edited: today(), ...(isMod() ? { status: 'pending', reason: '' } : {}) }; if (!G.set('news', L)) return;
+      L[i] = { ...L[i], type: NBM.type, title: ttl0, text: blocks.map(b => b.t).filter(Boolean).join('\n\n'), blocks, ...evExtra(), edited: today(), ...(isMod() ? { status: 'pending', reason: '' } : {}) }; if (!G.set('news', L)) return;
       logAction('news-edit', S.user, ttl0.slice(0, 60)); if (isMod()) notifyApprovers('Un anuncio se volvió a enviar para aprobación');
       nbReset(); toast(isMod() ? t('Reenviado a revisión ✓') : t('Cambios guardados ✓')); return render(); }
-    if (!G.set('news', [{ id: Date.now(), type: NBM.type, title: ttl0, text: blocks.map(b => b.t).filter(Boolean).join('\n\n'), blocks, by: S.user, date: today(), ...postMeta($('#n-anon') && $('#n-anon').checked, 'n-comm') }, ...news()])) return;
+    if (!G.set('news', [{ id: Date.now(), type: NBM.type, title: ttl0, text: blocks.map(b => b.t).filter(Boolean).join('\n\n'), blocks, ...evExtra(), by: S.user, date: today(), ...postMeta($('#n-anon') && $('#n-anon').checked, 'n-comm') }, ...news()])) return;
     logAction('news-post', S.user, ttl0.slice(0, 80) + (isMod() ? ' (en revisión)' : '')); if (isMod()) notifyApprovers('Nuevo anuncio por aprobar: {t}', { t: ttl0.slice(0, 50) });
     if (NBID) G.set('newsdrafts', ndAll().filter(x => x.id !== NBID));
     nbReset(); toast(isMod() ? t('Enviado a revisión: lo verá Administración u Owner') : t('Anuncio publicado')); return render();

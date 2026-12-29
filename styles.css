@@ -2168,7 +2168,7 @@ a,button,[data-act],label{touch-action:manipulation;-webkit-tap-highlight-color:
 .bottom-nav{will-change:transform}
 html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.lite .topbar,html.lite .rf-top,html.lite .wf-top,html.lite .wf-bottom,html.lite .dm-head,html.lite .bottom-nav{background:hsl(var(--background))}
-html.lite .cr-bg,html.lite .cr-slide::after{display:none}
+html.lite .cr-slide::after{display:none}   /* la imagen de fondo del banner se queda en modo ligero */
 html.lite .cr-slide.cr-event,html.lite .cr-slide.cr-book,html.lite .mascot,html.lite .wl-mascot,html.lite .wl-start .brand-big svg,html.lite .nb-book,html.lite .nb-spark,html.lite .st-bub,html.lite .st-bub.empty,html.lite .fr[data-shape],html.lite .isle.ping:not(.open) .isle-head{animation:none!important}
 html.lite .stg .story-card,html.lite .stg .news-item,html.lite .stg .panel,html.lite .stg .set-item,html.lite .stg .cr-row,html.lite .stg .notif,html.lite .stg .char-tile,html.lite .stg .carousel{animation-duration:.14s!important;animation-delay:0s!important}
 html.lite .v-fade,html.lite .v-next,html.lite .v-prev{animation-duration:.15s}
@@ -6854,3 +6854,19 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .tour-mini[hidden]{display:none}
 .tour-pill,.tour-pillx{min-height:44px;border:0;background:none;color:hsl(var(--primary));font:700 13.5px var(--sans);cursor:pointer}
 .tour-pill{padding:0 6px 0 16px}.tour-pillx{min-width:44px;color:var(--soft);padding:0 6px}
+
+/* ---- eventos en el carrusel: más anchos, con fechas, botones propios y punto amarillo ---- */
+.cr-slide.cr-ev{flex-basis:94%}
+@media(min-width:700px){.cr-slide.cr-ev{flex-basis:680px}}
+.cr-slide.cr-ev p,.cr-slide.cr-ev:has(.cr-bg) p{-webkit-line-clamp:4}
+.cr-evd{font-size:12px;font-weight:600;letter-spacing:.01em;color:var(--soft)}
+.cr-slide:has(.cr-bg) .cr-evd{color:#ffe9a6}
+.cr-btns{display:flex;flex-wrap:wrap;gap:8px}
+.cr-dot.ev{background:hsl(45 92% 58%/.5);box-shadow:inset 0 0 0 1px hsl(40 70% 35%/.35)}
+.cr-dot.ev.on{background:hsl(45 96% 54%);box-shadow:0 0 8px hsl(45 96% 54%/.55),inset 0 0 0 1px hsl(40 80% 32%/.45)}
+.ev-ed{margin:6px 0 10px}
+.ev-btnrow{display:grid;gap:6px;margin:6px 0 10px;padding:10px;border:1px solid var(--line,rgba(128,128,128,.3));border-radius:14px}
+.ev-btns{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.ev-ext{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0}
+.ev-ext a{text-decoration:underline}
+.ev-when{margin:10px 0}
