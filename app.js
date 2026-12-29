@@ -663,6 +663,7 @@ const btnHref = b => { switch (b.d) {
 const cleanBtns = a => (Array.isArray(a) ? a : []).slice(0, 2).map(b => ({ t: String((b && b.t) || '').trim().slice(0, 24), d: BTN_DEST.some(x => x[0] === (b && b.d)) ? b.d : '', a: ['ext', 'story', 'news'].includes(b && b.d) ? String((b && b.a) || '').trim().slice(0, 300) : '' })).filter(b => b.t && b.d && (b.d === 'ext' ? okUrl(b.a) : b.d === 'story' ? b.a : true));
 const cleanExt = a => (Array.isArray(a) ? a : []).slice(0, 3).map(u => okUrl(typeof u === 'string' ? u : u && u.url)).filter(Boolean);
 const evBtn = (b, cls) => { if (b.d === 'tour') return `<button type="button" class="button ${cls} sm" data-act="car-tour">${esc(b.t)}</button>`; const h = btnHref(b); if (!h) return ''; return b.d === 'ext' ? `<a class="button ${cls} sm" href="${esc(h)}" target="_blank" rel="noopener noreferrer">${esc(b.t)}</a>` : `<a class="button ${cls} sm" href="${esc(h)}" data-dir="next">${esc(b.t)}</a>`; };
+const nbBlk = b => ({ t: (b && b.t) || '', img: (b && b.img) || '', btn: { t: '', d: '', a: '', ...((b && b.btn) || {}) } });
 const nbmNew = () => ({ type: 'Actualización', title: '', evStart: '', evEnd: '', ext: ['', '', ''], btns: [{ t: '', d: '', a: '' }, { t: '', d: '', a: '' }] });
 const nbmFrom = o => ({ ...nbmNew(), type: o.type || 'Actualización', title: o.title || '', evStart: o.evStart || '', evEnd: o.evEnd || '', ext: [...(o.ext || []).map(u => typeof u === 'string' ? u : (u && u.url) || ''), '', '', ''].slice(0, 3), btns: [0, 1].map(i => ({ t: '', d: '', a: '', ...(((o.btns || [])[i]) || {}) })) });
 const newsCover = n => { const b = n && newsBlocks(n).find(x => safeImg(x.img)); return b ? b.img : ''; };
@@ -2874,7 +2875,7 @@ function carSlides() {                                 // primero los eventos vi
 }
 function carouselHTML() {
   const sl = carSlides(); if (!sl.length) return '';
-  const card = (x, i) => `<article class="cr-slide cr-${x.k}${x.ev ? ' cr-ev' : ''}" role="group" aria-roledescription="${esc(t('diapositiva'))}" aria-label="${esc(t('{i} de {n}', { i: i + 1, n: sl.length }))}">${safeImg(x.cover) ? `<img class="cr-bg" src="${esc(x.cover)}" alt="" aria-hidden="true">` : ''}<div class="cr-txt"><span class="eyebrow">${esc(x.badge)}</span>${x.dates ? `<span class="cr-evd">${esc(x.dates)}</span>` : ''}${x.date ? `<span class="cr-date">${t('Publicado el {d}', { d: esc(x.date) })}</span>` : ''}${x.by ? `<span class="cr-by">${t('Por {x}', { x: esc(x.by) })}</span>` : ''}<h2>${esc(clip(x.title, 70))}</h2>${x.sub && x.sub.indexOf(x.title) < 0 ? `<div class="cr-sub">${esc(clip(x.sub, 60))}</div>` : ''}<p>${esc(clip(x.text, x.ev ? 260 : 130))}</p>
+  const card = (x, i) => `<article class="cr-slide cr-${x.k}${x.ev ? ' cr-ev' : ''}" role="group" aria-roledescription="${esc(t('diapositiva'))}" aria-label="${esc(t('{i} de {n}', { i: i + 1, n: sl.length }))}">${safeImg(x.cover) ? `<img class="cr-bg" src="${esc(x.cover)}" alt="" aria-hidden="true">` : ''}<div class="cr-txt"><span class="eyebrow">${esc(x.badge)}</span>${x.dates ? `<span class="cr-evd">${esc(x.dates)}</span>` : ''}${x.date ? `<span class="cr-date">${t('Publicado el {d}', { d: esc(x.date) })}</span>` : ''}${x.by ? `<span class="cr-by">${t('Por {x}', { x: esc(x.by) })}</span>` : ''}<h2>${esc(clip(x.title, 70))}</h2>${x.sub && x.sub.indexOf(x.title) < 0 ? `<div class="cr-sub">${esc(clip(x.sub, 60))}</div>` : ''}<p>${esc(clip(x.text, x.ev ? 420 : 130))}</p>
     ${x.btns && x.btns.length ? `<div class="cr-btns">${x.btns.map(bb => evBtn(bb, 'secondary')).join('')}</div>` : x.act ? `<button type="button" class="button secondary sm" data-act="${x.act}" data-id="${esc(x.id)}">${esc(x.btn)}</button>` : x.href ? `<a class="button secondary sm" href="${x.href}" data-dir="next" ${x.tn ? `data-readas="${esc(x.tn)}"` : ''}>${esc(x.btn)}</a>` : ''}</div>${safeImg(x.cover) ? `<div class="cr-cv ${x.wide ? 'wide' : ''}"><img class="cr-cover ${x.wide ? 'wide' : ''}" src="${esc(x.cover)}" alt="">${x.au ? `<span class="cr-au">${t('Por: {x}', { x: esc(x.au) })}</span>` : ''}</div>` : ''}</article>`;
   return `<section class="carousel" aria-roledescription="${esc(t('carrusel'))}" aria-label="${esc(t('Novedades de Auri'))}"><div class="cr-track" id="cr-track">${sl.map(card).join('')}</div>
   ${sl.length > 1 ? `<div class="cr-dots">${sl.map((_, i) => `<button type="button" class="cr-dot ${sl[i].ev ? 'ev ' : ''}${i === CARI ? 'on' : ''}" data-act="car-go" data-i="${i}" aria-label="${esc(t('Ir a la tarjeta {i}', { i: i + 1 }))}"></button>`).join('')}</div>` : ''}</section>`;
@@ -7058,30 +7059,34 @@ function postsView(tabs) {
 const ownsPost = o => !!o && canNews() && (isOwner() || (o.by || OWNER_EMAIL) === S.user);   // Owner: todo; Administración: solo lo suyo (lo antiguo sin firma es de la Owner)
 const canEditPost = o => ownsPost(o) && (!isMod() || !pubOK(o));      // Moderación no cambia lo ya publicado (lo borra y lo envía de nuevo)
 let NBEDIT = '';                                       // id de la noticia ya publicada que se está editando
-let NB = [{ t: '', img: '' }], NBM = nbmNew(), CEIMG = '', NBID = '';   // NBID = borrador de noticia que se está editando
+let NB = [nbBlk()], NBM = nbmNew(), CEIMG = '', NBID = '';   // NBID = borrador de noticia que se está editando
 const ndAll = () => G.get('newsdrafts', []);
 const nbHasContent = () => !!(NBM.title.trim() || NB.some(b => b.t.trim() || b.img));
 /** Guarda la noticia en curso como borrador (solo la Owner). silent = sin aviso (guardado automático al salir de la pantalla) */
 function nbDraftSave(silent) {
   if (!canNews() || NBEDIT) return false; nbCollect();
   if (!nbHasContent()) { if (!silent) toast('Escribe algo para guardar el borrador.'); return false; }
-  const id = NBID || 'd' + Date.now(), d = { id, type: NBM.type, title: NBM.title.trim(), blocks: NB.map(b => ({ t: b.t, img: b.img })), ev: { evStart: NBM.evStart, evEnd: NBM.evEnd, ext: NBM.ext, btns: NBM.btns }, updated: new Date().toISOString() };
+  const id = NBID || 'd' + Date.now(), d = { id, type: NBM.type, title: NBM.title.trim(), blocks: NB.map(b => ({ t: b.t, img: b.img, btn: b.btn })), ev: { evStart: NBM.evStart, evEnd: NBM.evEnd, ext: NBM.ext, btns: NBM.btns }, updated: new Date().toISOString() };
   if (!G.set('newsdrafts', [d, ...ndAll().filter(x => x.id !== id)].slice(0, 20))) return false;
   NBID = id; if (!silent) toast('Borrador guardado ✓'); return true;
 }
 let NBFRESH = false;                                   // true = el formulario se acaba de vaciar a propósito (no volver a guardarlo como borrador)
-function nbReset() { NB = [{ t: '', img: '' }]; NBM = nbmNew(); NBID = ''; NBEDIT = ''; NBFRESH = true; }
+function nbReset() { NB = [nbBlk()]; NBM = nbmNew(); NBID = ''; NBEDIT = ''; NBFRESH = true; }
 const ndPanel = () => { const L = ndAll(); return L.length ? `<section class="panel" style="margin-bottom:20px"><h2>📝 ${t('Borradores')} (${L.length})</h2><p class="helper" style="margin:4px 0 10px">${t('Lo que no terminas de escribir se guarda aquí. Solo tú lo ves.')}</p>
   ${L.map(d => `<div class="cr-row"><span class="cr-rt">📝 <b>${esc(d.title || t('Sin título'))}</b> <small class="helper">${esc(fmtDate(d.updated))}${d.id === NBID ? ' · ' + t('editando') : ''}</small></span><span class="cr-rb"><button class="button secondary sm" data-act="nd-open" data-id="${esc(d.id)}">${t('Continuar')}</button><button class="button danger sm" data-act="nd-del" data-id="${esc(d.id)}">${t('Eliminar')}</button></span></div>`).join('')}</section>` : ''; };
 function nbCollect() { document.querySelectorAll('.nb-t').forEach(x => { const i = +x.dataset.i; if (NB[i]) NB[i].t = x.value; }); const ty = $('#n-type'), ti = $('#n-title'); if (ty) NBM.type = ty.value; if (ti) NBM.title = ti.value;
+  document.querySelectorAll('.nbb-t,.nbb-d,.nbb-a').forEach(x => { const b = NB[+x.dataset.i]; if (b) b.btn[x.className.match(/nbb-([tda])/)[1]] = x.value; });
   const es = $('#n-evs'), ee = $('#n-eve'); if (es) NBM.evStart = es.value; if (ee) NBM.evEnd = ee.value;
   document.querySelectorAll('.n-ext').forEach(x => { NBM.ext[+x.dataset.i] = x.value; });
   ['t', 'd', 'a'].forEach(k => document.querySelectorAll('.n-b' + k).forEach(x => { const b = NBM.btns[+x.dataset.i]; if (b) b[k] = x.value; })); }
-const evEditor = () => {
+function btnArg(b, i, cls) {
   const stories = publishedStories().filter(matureOK).filter(storyVisible).slice().sort((a, b) => String(a.title).localeCompare(String(b.title))).slice(0, 300), nws = news().filter(pubOK).slice(0, 60);
-  const arg = (b, i) => b.d === 'ext' ? `<input class="field n-ba" data-i="${i}" type="url" inputmode="url" maxlength="300" placeholder="https://" value="${esc(b.a)}" aria-label="${esc(t('Link (https://…)'))}">`
-    : b.d === 'story' ? `<select class="select n-ba" data-i="${i}" aria-label="${esc(t('Elige un libro'))}"><option value="">${t('Elige un libro')}</option>${stories.map(s => `<option value="${esc(s.id)}" ${b.a === s.id ? 'selected' : ''}>${esc(clip(s.title, 50))}</option>`).join('')}</select>`
-    : b.d === 'news' ? `<select class="select n-ba" data-i="${i}" aria-label="${esc(t('Elige una noticia'))}"><option value="">${t('Todas las noticias')}</option>${nws.map(n => `<option value="${esc(n.id)}" ${String(b.a) === String(n.id) ? 'selected' : ''}>${esc(clip(n.title, 50))}</option>`).join('')}</select>` : '';
+  return b.d === 'ext' ? `<input class="field ${cls}" data-i="${i}" type="url" inputmode="url" maxlength="300" placeholder="https://" value="${esc(b.a)}" aria-label="${esc(t('Link (https://…)'))}">`
+    : b.d === 'story' ? `<select class="select ${cls}" data-i="${i}" aria-label="${esc(t('Elige un libro'))}"><option value="">${t('Elige un libro')}</option>${stories.map(s => `<option value="${esc(s.id)}" ${b.a === s.id ? 'selected' : ''}>${esc(clip(s.title, 50))}</option>`).join('')}</select>`
+    : b.d === 'news' ? `<select class="select ${cls}" data-i="${i}" aria-label="${esc(t('Elige una noticia'))}"><option value="">${t('Todas las noticias')}</option>${nws.map(n => `<option value="${esc(n.id)}" ${String(b.a) === String(n.id) ? 'selected' : ''}>${esc(clip(n.title, 50))}</option>`).join('')}</select>` : '';
+}
+const evEditor = () => {
+  const arg = (b, i) => btnArg(b, i, 'n-ba');
   return `<div class="panel ev-ed"><h3 style="margin:0 0 6px">${t('Evento')}</h3>
   <p class="helper">${t('El evento sale primero en el carrusel desde el día de inicio hasta el día de fin (incluido). Después deja de verse en el carrusel y se queda en la lista de noticias. Sin fechas, sale siempre.')}</p>
   <div class="form-grid"><div class="form-group"><label for="n-evs">${t('Empieza')}</label><input id="n-evs" class="field" type="date" value="${esc(NBM.evStart)}"></div>
@@ -7099,10 +7104,12 @@ const evCheck = () => { if (NBM.type !== 'Evento') return ''; if (okDay(NBM.evSt
 const nbRow = (b, i) => `<div class="nb-row"><div class="nb-head"><b>${t('Párrafo {n}', { n: i + 1 })}</b>${NB.length > 1 ? `<button type="button" class="link-btn danger-link" data-act="nb-del" data-i="${i}">${t('Quitar')}</button>` : ''}</div>
   <textarea class="textarea nb-t" data-i="${i}" maxlength="3000" placeholder="${esc(i ? t('Escribe el siguiente párrafo…') : t('Escribe el mensaje…'))}" aria-label="${esc(t('Párrafo {n}', { n: i + 1 }))}">${esc(b.t)}</textarea>
   ${safeImg(b.img) ? `<div class="nb-prev"><img src="${esc(b.img)}" alt=""><button type="button" class="button ghost sm" data-act="nb-img-clear" data-i="${i}">${t('Quitar imagen')}</button></div>`
-    : `<label class="button secondary sm nb-pick">🖼 ${t('Añadir imagen')}<input type="file" accept="image/*" class="nb-file" data-i="${i}" hidden></label>`}</div>`;
+    : `<label class="button secondary sm nb-pick">🖼 ${t('Añadir imagen')}<input type="file" accept="image/*" class="nb-file" data-i="${i}" hidden></label>`}
+  <div class="ev-btnrow"><b class="helper">${t('Botón en este párrafo (opcional)')}</b><input class="field nbb-t" data-i="${i}" maxlength="24" placeholder="${esc(t('Texto del botón'))}" value="${esc(b.btn.t)}" aria-label="${esc(t('Texto del botón'))}">
+    <select class="select nbb-d" data-i="${i}" aria-label="${esc(t('Destino'))}"><option value="">${t('Destino…')}</option>${BTN_DEST.map(([k, n]) => `<option value="${k}" ${b.btn.d === k ? 'selected' : ''}>${t(n)}</option>`).join('')}</select>${btnArg(b.btn, i, 'nbb-a')}</div></div>`;
 const evExtraHTML = n => { if (n.type !== 'Evento') return ''; const bt = cleanBtns(n.btns), ex = cleanExt(n.ext), st = evState(n);
   return `${evDates(n) ? `<p class="helper ev-when">${esc(evDates(n))}${st === 'over' ? ' · ' + t('Este evento ya terminó.') : st === 'soon' ? ' · ' + t('Todavía no empieza.') : ''}</p>` : ''}${bt.length ? `<div class="ev-btns">${bt.map((b, i) => evBtn(b, i ? 'secondary' : '')).join('')}</div>` : ''}${ex.length ? `<div class="ev-ext"><b>${t('Leer la publicación en otras redes')}</b>${ex.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(u))} ↗</a>`).join('')}</div>` : ''}`; };
-const newsBody = n => newsBlocks(n).map(b => `${b.t ? `<p>${esc(b.t)}</p>` : ''}${safeImg(b.img) ? `<figure class="news-fig"><img src="${esc(b.img)}" alt="" loading="lazy"></figure>` : ''}`).join('');
+const newsBody = n => newsBlocks(n).map(b => `${b.t ? `<p>${esc(b.t)}</p>` : ''}${(bb => bb ? `<div class="ev-btns">${evBtn(bb, '')}</div>` : '')(cleanBtns([b.btn])[0])}${safeImg(b.img) ? `<figure class="news-fig"><img src="${esc(b.img)}" alt="" loading="lazy"></figure>` : ''}`).join('');
 function newsView(nid) {
   if (nid) {                                           // publicación completa (al tocar «Leer noticia» en el banner)
     let n = news().find(x => String(x.id) === String(decodeURIComponent(nid))); if (n && !pubOK(n) && !(canBan() || ownsPost(n))) n = null;
@@ -8030,10 +8037,10 @@ document.addEventListener('click', e => {
     'car-go': () => { CARHOLD = Date.now() + 8000; carGo(+el.dataset.i); },
     'nd-save': () => { if (nbDraftSave(false)) { KEEP = true; render(); } },
     'nd-open': () => { if (!canNews()) return; const d = ndAll().find(x => x.id === id); if (!d) return; if (NBID !== d.id) nbDraftSave(true);
-      NB = d.blocks && d.blocks.length ? d.blocks.map(b => ({ t: b.t || '', img: b.img || '' })) : [{ t: '', img: '' }]; NBM = nbmFrom({ ...(d.ev || {}), type: d.type, title: d.title }); NBID = d.id; KEEP = true; render(); const f = $('#n-title'); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+      NB = d.blocks && d.blocks.length ? d.blocks.map(nbBlk) : [nbBlk()]; NBM = nbmFrom({ ...(d.ev || {}), type: d.type, title: d.title }); NBID = d.id; KEEP = true; render(); const f = $('#n-title'); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
     'nd-del': () => { if (!canNews()) return; confirmBox(t('¿Seguro que quieres eliminar este borrador?'), () => { G.set('newsdrafts', ndAll().filter(x => x.id !== id)); if (id === NBID) nbReset(); KEEP = true; render(); }); },
-    'nb-add': () => { nbCollect(); if (NB.length >= 20) return toast(t('Máximo 20 párrafos por publicación.')); NB.push({ t: '', img: '' }); KEEP = true; render(); },
-    'nb-del': () => { nbCollect(); NB.splice(+el.dataset.i, 1); if (!NB.length) NB.push({ t: '', img: '' }); KEEP = true; render(); },
+    'nb-add': () => { nbCollect(); if (NB.length >= 20) return toast(t('Máximo 20 párrafos por publicación.')); NB.push(nbBlk()); KEEP = true; render(); },
+    'nb-del': () => { nbCollect(); NB.splice(+el.dataset.i, 1); if (!NB.length) NB.push(nbBlk()); KEEP = true; render(); },
     'nb-img-clear': () => { nbCollect(); const b = NB[+el.dataset.i]; if (b) b.img = ''; KEEP = true; render(); },
     'cr-edit': () => { const b = crAll().find(x => String(x.id) === id); if (!canEditPost(b)) return;
       formModal('Editar tarjeta', `<div class="form-group"><label for="ed-t">${t('Título')}</label><input id="ed-t" class="field" maxlength="70" value="${esc(b.title || '')}"></div><div class="form-group"><label for="ed-x">${t('Texto')}</label><textarea id="ed-x" class="textarea" maxlength="160">${esc(b.text || '')}</textarea></div><div class="form-group"><label for="ed-b">${t('Texto del botón')}</label><input id="ed-b" class="field" maxlength="24" value="${esc(b.btn || '')}"></div>`, 'Guardar',
@@ -8041,7 +8048,7 @@ document.addEventListener('click', e => {
           const L = crAll(), i = L.findIndex(y => String(y.id) === id); if (i < 0 || !canEditPost(L[i])) return t('Esa tarjeta ya no existe.');
           L[i] = { ...L[i], title: tt.slice(0, 70), text: x.slice(0, 160), btn: m.querySelector('#ed-b').value.trim().slice(0, 24), edited: today(), ...(isMod() ? { status: 'pending', reason: '' } : {}) }; logAction('banner-edit', S.user, tt.slice(0, 60)); if (isMod()) notifyApprovers('Una tarjeta del banner se volvió a enviar para aprobación'); G.set('banners', L); KEEP = true; render(); toast(t('Tarjeta actualizada ✓')); }); },
     'news-edit': () => { const n = news().find(x => String(x.id) === id); if (!canEditPost(n)) return; if (!NBEDIT) nbDraftSave(true);
-      NB = newsBlocks(n).map(b => ({ t: b.t || '', img: b.img || '' })); NBM = nbmFrom(n); NBID = ''; NBEDIT = String(n.id); KEEP = true; render(); const f = $('#n-title'); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+      NB = newsBlocks(n).map(nbBlk); NBM = nbmFrom(n); NBID = ''; NBEDIT = String(n.id); KEEP = true; render(); const f = $('#n-title'); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
     'news-edit-cancel': () => { nbReset(); toast(t('Edición cancelada')); render(); },
     'cr-del': () => { const b = crAll().find(x => String(x.id) === id); if (!ownsPost(b)) return; confirmBox(t('¿Quitar esta tarjeta del banner?'), () => { G.set('banners', crAll().filter(b => String(b.id) !== id)); logAction('banner-del', b.by || OWNER_EMAIL, (b.title || '').slice(0, 60)); KEEP = true; render(); }); },
     'cr-up': () => { const L = crAll(), i = L.findIndex(b => String(b.id) === id); if (i < 0 || !ownsPost(L[i]) || isMod()) return; if (i > 0) { [L[i - 1], L[i]] = [L[i], L[i - 1]]; G.set('banners', L); KEEP = true; render(); } },
@@ -8313,7 +8320,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const id = e.target.id, f = e.target.files && e.target.files[0];
-  if (canNews() && (id === 'n-type' || (e.target.classList && e.target.classList.contains('n-bd')))) { const bd = e.target.classList.contains('n-bd'), i = bd ? +e.target.dataset.i : -1; nbCollect(); if (bd && NBM.btns[i]) NBM.btns[i].a = ''; KEEP = true; render(); return; }
+  if (canNews() && (id === 'n-type' || (e.target.classList && (e.target.classList.contains('n-bd') || e.target.classList.contains('nbb-d'))))) { const cl = e.target.classList, i = +e.target.dataset.i; nbCollect(); if (cl.contains('n-bd') && NBM.btns[i]) NBM.btns[i].a = ''; if (cl.contains('nbb-d') && NB[i]) NB[i].btn.a = ''; KEEP = true; render(); return; }
   if (e.target.classList && e.target.classList.contains('set-lang')) { LS.set('auri.ui', e.target.value); uiReset(); KEEP = true; render(); return; }
   if (e.target.classList && e.target.classList.contains('nb-file') && canNews()) { const i = +e.target.dataset.i; nbCollect(); newsPhoto(f, d => { if (NB[i]) NB[i].img = d; KEEP = true; render(); }); return; }
   if (id === 'ce-file' && canNews()) { newsPhoto(f, d => { CEIMG = d; const p = $('#ce-prev'); if (p) p.innerHTML = `<img src="${esc(d)}" alt="${esc(t('Vista previa de la imagen del evento'))}">`; }); return; }
@@ -8410,9 +8417,9 @@ document.addEventListener('submit', async e => {
     toast(isMod() ? t('Enviado a revisión: lo verá Administración u Owner') : t('Tarjeta añadida al banner')); return render();
   }
   if (kind === 'news') {
-    if (!canNews()) return; nbCollect(); const ttl0 = NBM.title.trim(), blocks = NB.map(b => ({ t: b.t.trim(), img: b.img })).filter(b => b.t || b.img);
+    if (!canNews()) return; nbCollect(); const ttl0 = NBM.title.trim(), blocks = NB.map(b => { const bt = cleanBtns([b.btn])[0]; return { t: b.t.trim(), img: b.img, ...(bt ? { btn: bt } : {}) }; }).filter(b => b.t || b.img);
     if (!ttl0 || !blocks.length) return toast(t('Escribe un título y al menos un párrafo o una imagen.'));
-    { const em = evCheck(); if (em) return toast(em); }
+    { const em = evCheck(); if (em) return toast(em); if (NB.some(b => (b.btn.t.trim() || b.btn.d) && !cleanBtns([b.btn]).length)) return toast(t('Revisa los botones: cada uno necesita texto y un destino válido.')); }
     if (NBEDIT) { const L = news(), i = L.findIndex(x => String(x.id) === NBEDIT); if (i < 0 || !canEditPost(L[i])) { nbReset(); toast(t('Esa noticia ya no existe.')); return render(); }
       L[i] = { ...L[i], type: NBM.type, title: ttl0, text: blocks.map(b => b.t).filter(Boolean).join('\n\n'), blocks, ...evExtra(), edited: today(), ...(isMod() ? { status: 'pending', reason: '' } : {}) }; if (!G.set('news', L)) return;
       logAction('news-edit', S.user, ttl0.slice(0, 60)); if (isMod()) notifyApprovers('Un anuncio se volvió a enviar para aprobación');

@@ -6870,3 +6870,10 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .ev-ext{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0}
 .ev-ext a{text-decoration:underline}
 .ev-when{margin:10px 0}
+
+/* eventos: se ve más texto (título algo menor y alto mayor para que el párrafo no se corte) */
+.cr-slide.cr-ev{min-height:380px}
+.cr-slide.cr-ev h2{font-size:clamp(21px,5.4vw,28px)}
+.cr-slide.cr-ev p,.cr-slide.cr-ev:has(.cr-bg) p{-webkit-line-clamp:7}
+@media(min-width:700px){.cr-slide.cr-ev{min-height:340px}.cr-slide.cr-ev p,.cr-slide.cr-ev:has(.cr-bg) p{-webkit-line-clamp:6}}
+.nb-row .ev-btnrow{margin-top:10px}

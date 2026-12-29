@@ -3969,6 +3969,7 @@ window.I18N = { en: {
   "Escribir un mensaje a Auri": "Send Auri a message",
   "Repetir el recorrido de Auri": "Replay the Auri tour",
   "Un link externo": "An external link",
+  "Botón en este párrafo (opcional)": "Button on this paragraph (optional)",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
