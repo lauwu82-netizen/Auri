@@ -367,8 +367,46 @@ const CQ = {
   'cq:bombones': ['Caja de bombones', 'top'], 'cq:enamorado': ['Corazones enamorados', 'top'], 'cq:encaje': ['Corazón con encaje', 'bot'],      // pack San Valentín dulce (2 arriba + 1 abajo)
   'cq:rosas': ['Corona de rosas oscuras', 'top'], 'cq:corazondark': ['Corazón oscuro', 'top'], 'cq:collardark': ['Collar oscuro', 'bot'],      // pack San Valentín oscuro (pase de escritor)
   'cq:orquidea': ['Orquídea', 'top'], 'cq:luna': ['Luna plateada', 'top'], 'cq:origen': ['Cinta Origin', 'bot'],      // set Fundador (regalo del tutorial, primeros 3 meses)
-  'cq:galaorejas': ['Orejas de gala', 'top'], 'cq:galapluma': ['Pluma de gala', 'top'], 'cq:galanube': ['Nube de la Gala', 'bot']      // paquete de febrero «Gala de Auri» (VIP mensual o anual; no se vende en la tienda)
+  'cq:galaorejas': ['Orejas de gala', 'top'], 'cq:galapluma': ['Pluma de gala', 'top'], 'cq:galanube': ['Nube de la Gala', 'bot'],      // paquete de febrero «Gala de Auri» (VIP mensual o anual; no se vende en la tienda)
+  // Colección zodiacal: por signo, dibujo (arriba izquierda) + símbolo (arriba derecha) + collar (abajo); se vende en la tienda
+  'cq:zod-aries-d': ['Cuernos de Brasa', 'top'],
+  'cq:zod-aries-s': ['Símbolo de Aries', 'top'],
+  'cq:zod-aries-b': ['Collar de la Brasa', 'bot'],
+  'cq:zod-tauro-d': ['Toro de Esmeralda', 'top'],
+  'cq:zod-tauro-s': ['Símbolo de Tauro', 'top'],
+  'cq:zod-tauro-b': ['Guirnalda de Terciopelo', 'bot'],
+  'cq:zod-geminis-d': ['Máscaras Gemelas', 'top'],
+  'cq:zod-geminis-s': ['Símbolo de Géminis', 'top'],
+  'cq:zod-geminis-b': ['Dueto de Seda', 'bot'],
+  'cq:zod-cancer-d': ['Cangrejo de Nácar', 'top'],
+  'cq:zod-cancer-s': ['Símbolo de Cáncer', 'top'],
+  'cq:zod-cancer-b': ['Collar de la Concha', 'bot'],
+  'cq:zod-leo-d': ['Melena Solar', 'top'],
+  'cq:zod-leo-s': ['Símbolo de Leo', 'top'],
+  'cq:zod-leo-b': ['Collar del Alba', 'bot'],
+  'cq:zod-virgo-d': ['Espiga de Seda', 'top'],
+  'cq:zod-virgo-s': ['Símbolo de Virgo', 'top'],
+  'cq:zod-virgo-b': ['Collar de la Cosecha', 'bot'],
+  'cq:zod-libra-d': ['Balanza de Seda', 'top'],
+  'cq:zod-libra-s': ['Símbolo de Libra', 'top'],
+  'cq:zod-libra-b': ['Doble Perla', 'bot'],
+  'cq:zod-escorpio-d': ['Escorpión de Ónix', 'top'],
+  'cq:zod-escorpio-s': ['Símbolo de Escorpio', 'top'],
+  'cq:zod-escorpio-b': ['Aguijón de Amatista', 'bot'],
+  'cq:zod-sagitario-d': ['Flecha del Horizonte', 'top'],
+  'cq:zod-sagitario-s': ['Símbolo de Sagitario', 'top'],
+  'cq:zod-sagitario-b': ['Collar del Arquero', 'bot'],
+  'cq:zod-capricornio-d': ['Cabra de Marea', 'top'],
+  'cq:zod-capricornio-s': ['Símbolo de Capricornio', 'top'],
+  'cq:zod-capricornio-b': ['Arrecife de Pizarra', 'bot'],
+  'cq:zod-acuario-d': ['Vasija del Cielo', 'top'],
+  'cq:zod-acuario-s': ['Símbolo de Acuario', 'top'],
+  'cq:zod-acuario-b': ['Reflejo de Agua', 'bot'],
+  'cq:zod-piscis-d': ['Peces Espejo', 'top'],
+  'cq:zod-piscis-s': ['Símbolo de Piscis', 'top'],
+  'cq:zod-piscis-b': ['Marea de Nácar', 'bot']
 };
+const ZODIAC = [["aries", "Aries"], ["tauro", "Tauro"], ["geminis", "Géminis"], ["cancer", "Cáncer"], ["leo", "Leo"], ["virgo", "Virgo"], ["libra", "Libra"], ["escorpio", "Escorpio"], ["sagitario", "Sagitario"], ["capricornio", "Capricornio"], ["acuario", "Acuario"], ["piscis", "Piscis"]];      // [clave, nombre] en orden del zodiaco
 const cqOf = e => roleOf(e) === 'OWNER' ? Object.keys(CQ) : [...((getUsers()[e] || {}).cq || []), ...(((getUsers()[e] || {}).items || []).filter(k => k.startsWith('cq:')))].filter((k, i, l) => CQ[k] && l.indexOf(k) === i);
 const cqBot = e => cqOf(e).filter(k => CQ[k][1] === 'bot');
 const FR_NAME = { own: 'Insignia de Owner', mod: 'Insignia de moderación', adm: 'Insignia de administración', top: 'Insignia Top 50 (clara)', 'top:dark': 'Insignia Top 50 (oscura)', ...Object.fromEntries(Object.entries(CQ).filter(([, v]) => v[1] === 'bot').map(([k, v]) => [k, v[0]])) };
@@ -407,7 +445,43 @@ const COS_IMG = {
   'cq:bombones': 'cos/photoroom-20261113-193803.webp', 'cq:enamorado': 'cos/photoroom-20261113-193819.webp', 'cq:encaje': 'cos/photoroom-20261114-205052.webp',
   'cq:rosas': 'cos/img-3344.webp', 'cq:corazondark': 'cos/img-3343.webp', 'cq:collardark': 'cos/img-3345.webp',
   'cq:orquidea': 'cos/orquidea.webp', 'cq:luna': 'cos/luna.webp', 'cq:origen': 'cos/origen.webp',
-  'cq:galaorejas': 'cos/gala-orejas.webp', 'cq:galapluma': 'cos/gala-pluma.webp', 'cq:galanube': 'cos/gala-abajo.webp'
+  'cq:galaorejas': 'cos/gala-orejas.webp', 'cq:galapluma': 'cos/gala-pluma.webp', 'cq:galanube': 'cos/gala-abajo.webp',
+  'cq:zod-aries-d': 'cos/zod-aries-d.webp',
+  'cq:zod-aries-s': 'cos/zod-aries-s.webp',
+  'cq:zod-aries-b': 'cos/zod-aries-b.webp',
+  'cq:zod-tauro-d': 'cos/zod-tauro-d.webp',
+  'cq:zod-tauro-s': 'cos/zod-tauro-s.webp',
+  'cq:zod-tauro-b': 'cos/zod-tauro-b.webp',
+  'cq:zod-geminis-d': 'cos/zod-geminis-d.webp',
+  'cq:zod-geminis-s': 'cos/zod-geminis-s.webp',
+  'cq:zod-geminis-b': 'cos/zod-geminis-b.webp',
+  'cq:zod-cancer-d': 'cos/zod-cancer-d.webp',
+  'cq:zod-cancer-s': 'cos/zod-cancer-s.webp',
+  'cq:zod-cancer-b': 'cos/zod-cancer-b.webp',
+  'cq:zod-leo-d': 'cos/zod-leo-d.webp',
+  'cq:zod-leo-s': 'cos/zod-leo-s.webp',
+  'cq:zod-leo-b': 'cos/zod-leo-b.webp',
+  'cq:zod-virgo-d': 'cos/zod-virgo-d.webp',
+  'cq:zod-virgo-s': 'cos/zod-virgo-s.webp',
+  'cq:zod-virgo-b': 'cos/zod-virgo-b.webp',
+  'cq:zod-libra-d': 'cos/zod-libra-d.webp',
+  'cq:zod-libra-s': 'cos/zod-libra-s.webp',
+  'cq:zod-libra-b': 'cos/zod-libra-b.webp',
+  'cq:zod-escorpio-d': 'cos/zod-escorpio-d.webp',
+  'cq:zod-escorpio-s': 'cos/zod-escorpio-s.webp',
+  'cq:zod-escorpio-b': 'cos/zod-escorpio-b.webp',
+  'cq:zod-sagitario-d': 'cos/zod-sagitario-d.webp',
+  'cq:zod-sagitario-s': 'cos/zod-sagitario-s.webp',
+  'cq:zod-sagitario-b': 'cos/zod-sagitario-b.webp',
+  'cq:zod-capricornio-d': 'cos/zod-capricornio-d.webp',
+  'cq:zod-capricornio-s': 'cos/zod-capricornio-s.webp',
+  'cq:zod-capricornio-b': 'cos/zod-capricornio-b.webp',
+  'cq:zod-acuario-d': 'cos/zod-acuario-d.webp',
+  'cq:zod-acuario-s': 'cos/zod-acuario-s.webp',
+  'cq:zod-acuario-b': 'cos/zod-acuario-b.webp',
+  'cq:zod-piscis-d': 'cos/zod-piscis-d.webp',
+  'cq:zod-piscis-s': 'cos/zod-piscis-s.webp',
+  'cq:zod-piscis-b': 'cos/zod-piscis-b.webp'
 };
 const AURI_LOGO = 'cos/photoroom-20261108-192124.webp';
 const cosOne = (k, c = '') => COS_IMG[k] ? `<img${c ? ` class="${c}"` : ''} src="${esc(COS_IMG[k])}" alt="" referrerpolicy="no-referrer" decoding="async">` : '';
@@ -422,7 +496,7 @@ const topKey = e => {                                    // adorno de arriba que
 /* Adornos de arriba: hasta 2, cada uno con su posición (x, y en % de la foto), giro (grados) y tamaño (1 = normal) */
 const ADJ_MAX = 2, ADJ_W = 46;
 const adjNum = (v, a, b, d) => { v = +v; return Number.isFinite(v) ? Math.round(Math.min(b, Math.max(a, v)) * 10) / 10 : d; };
-const CQ_ADJ = { 'cq:flores': { x: 50, y: -12, r: 0, s: 2.15 }, 'cq:mariposas': { x: 50, y: 16, r: 0, s: 2.4 }, 'cq:corazones': { x: 50, y: -8, r: 0, s: 2.2 }, 'cq:vichy': { x: 8, y: 6, r: -12, s: 1 }, 'cq:bombones': { x: 88, y: 16, r: 8, s: .95 }, 'cq:enamorado': { x: 50, y: -14, r: 0, s: 2.1 }, 'cq:rosas': { x: 50, y: -12, r: 0, s: 2.1 }, 'cq:corazondark': { x: 84, y: 12, r: 8, s: 1.5 }, 'cq:orquidea': { x: 28, y: 2, r: 0, s: 1.7 }, 'cq:luna': { x: 90, y: 8, r: 0, s: .8 } };
+const CQ_ADJ = { 'cq:flores': { x: 50, y: -12, r: 0, s: 2.15 }, 'cq:mariposas': { x: 50, y: 16, r: 0, s: 2.4 }, 'cq:corazones': { x: 50, y: -8, r: 0, s: 2.2 }, 'cq:vichy': { x: 8, y: 6, r: -12, s: 1 }, 'cq:bombones': { x: 88, y: 16, r: 8, s: .95 }, 'cq:enamorado': { x: 50, y: -14, r: 0, s: 2.1 }, 'cq:rosas': { x: 50, y: -12, r: 0, s: 2.1 }, 'cq:corazondark': { x: 84, y: 12, r: 8, s: 1.5 }, 'cq:orquidea': { x: 28, y: 2, r: 0, s: 1.7 }, 'cq:luna': { x: 90, y: 8, r: 0, s: .8 }, 'cq:zod-aries-d': { x: 18.0, y: -3.8, r: 0, s: 1.04 }, 'cq:zod-aries-s': { x: 87.0, y: 1.4, r: 0, s: 0.83 }, 'cq:zod-tauro-d': { x: 13.9, y: 10.0, r: 0, s: 0.87 }, 'cq:zod-tauro-s': { x: 88.3, y: 5.0, r: 0, s: 0.77 }, 'cq:zod-geminis-d': { x: 13.0, y: 10.0, r: 0, s: 0.83 }, 'cq:zod-geminis-s': { x: 87.0, y: 3.2, r: 0, s: 0.83 }, 'cq:zod-cancer-d': { x: 18.0, y: 7.3, r: 0, s: 1.04 }, 'cq:zod-cancer-s': { x: 87.0, y: 2.6, r: 0, s: 0.83 }, 'cq:zod-leo-d': { x: 9.5, y: 10.0, r: 0, s: 0.67 }, 'cq:zod-leo-s': { x: 87.0, y: 5.0, r: 0, s: 0.83 }, 'cq:zod-virgo-d': { x: 15.0, y: 10.0, r: 0, s: 0.91 }, 'cq:zod-virgo-s': { x: 87.0, y: 1.7, r: 0, s: 0.83 }, 'cq:zod-libra-d': { x: 18.0, y: 3.8, r: 0, s: 1.04 }, 'cq:zod-libra-s': { x: 87.0, y: -2.5, r: 0, s: 0.83 }, 'cq:zod-escorpio-d': { x: 18.0, y: 6.5, r: 0, s: 1.04 }, 'cq:zod-escorpio-s': { x: 87.0, y: -1.0, r: 0, s: 0.83 }, 'cq:zod-sagitario-d': { x: 13.3, y: 10.0, r: 0, s: 0.84 }, 'cq:zod-sagitario-s': { x: 87.0, y: 5.0, r: 0, s: 0.82 }, 'cq:zod-capricornio-d': { x: 6.8, y: 10.0, r: 0, s: 0.56 }, 'cq:zod-capricornio-s': { x: 87.0, y: 3.0, r: 0, s: 0.83 }, 'cq:zod-acuario-d': { x: 8.1, y: 10.0, r: 0, s: 0.61 }, 'cq:zod-acuario-s': { x: 87.0, y: -5.1, r: 0, s: 0.83 }, 'cq:zod-piscis-d': { x: 18.0, y: 9.6, r: 0, s: 1.04 }, 'cq:zod-piscis-s': { x: 88.1, y: 5.0, r: 0, s: 0.78 } };
 const adjDefault = k => CQ_ADJ[k] ? { k, ...CQ_ADJ[k] } : k === 'crown' ? { k, x: 27, y: -5, r: -27, s: 1 } : { k, x: 91, y: 4, r: 0, s: 1 };
 const adjOk = (e, k) => typeof k === 'string' && !!COS_IMG[k] && (CQ[k] ? CQ[k][1] === 'top' && cqOf(e).includes(k) : k === 'crown' ? roleOf(e) === 'OWNER' : /^bow:/.test(k) && bowsOf(e).includes(k.slice(4)));
 const adjClean = (e, l) => (Array.isArray(l) ? l : []).filter(o => o && adjOk(e, o.k)).slice(0, ADJ_MAX).map(o => { const d = adjDefault(o.k); return { k: o.k, x: adjNum(o.x, -40, 140, d.x), y: adjNum(o.y, -40, 140, d.y), r: adjNum(o.r, -180, 180, d.r), s: adjNum(o.s, .4, 3, d.s), ...(o.f ? { f: 1 } : {}), ...(o.b ? { b: 1 } : {}) }; });
@@ -8795,6 +8869,7 @@ function shopCatalog() {                                 // lista de lo que se v
   const l = [], add = (sku, cat, name, desc, price, grants, prev, ty) => l.push({ sku, cat, name, desc, price, grants, prev, ty });
   const pk = (n, ks) => add('pack:coquette' + n, 'marcos', t('Coquette · Pack {n}', { n }), ks.map(k => CQ[k][0]).join(', '), 300, ks, ks, 'Pack de adornos');
   pk(1, ['cq:flores', 'cq:mariposas', 'cq:joya']); pk(2, ['cq:corazones', 'cq:vichy', 'cq:perlas']);
+  ZODIAC.forEach(([z, zn]) => { const ks = ['d', 's', 'b'].map(c => `cq:zod-${z}-${c}`); add('pack:zod-' + z, 'marcos', t('Zodiaco · {n}', { n: t(zn) }), ks.map(k => t(CQ[k][0])).join(', '), 300, ks, ks, 'Pack de adornos'); ks.forEach(k => add(k, 'marcos', CQ[k][0], CQ[k][1] === 'top' ? 'Adorno para arriba de tu foto' : 'Adorno para abajo de tu foto', 120, [k], [k], 'Adorno Zodiaco')); });
   ['cq:flores', 'cq:mariposas', 'cq:joya', 'cq:corazones', 'cq:vichy', 'cq:perlas'].forEach(k => add(k, 'marcos', CQ[k][0], CQ[k][1] === 'top' ? 'Adorno para arriba de tu foto' : 'Adorno para abajo de tu foto', 120, [k], [k], 'Adorno Coquette'));
   ['kawaii', 'retro', 'victoriano', 'futurista', 'antiguo', 'misterio', 'cuervo', 'michis', 'arcoiris'].forEach(k => add('skin:' + k, 'skins', CS_PACKS[k][0], CS_PACKS[k][1], 300, ['skin:' + k], ['skin:' + k], 'Skin de chat'));
   Object.keys(BOWS).forEach(k => add('bow:' + k, 'marcos', t('Lazo {c}', { c: t(BOWS[k][3]).toLowerCase() }), 'Moñito para tu foto de perfil', 100, ['bow:' + k], ['bow:' + k], 'Lazo para el perfil'));
@@ -8814,7 +8889,7 @@ function shopCatalog() {                                 // lista de lo que se v
   Object.entries(HEADS).forEach(([k, [n, p]]) => add('head:' + k, 'lectura', n, 'Un encabezado distinto para cada capítulo que lees', p, ['head:' + k], ['head:' + k], 'Skin de capítulo'));
   Object.keys(RBG_SHOP).forEach(k => add('rbg:' + k, 'lectura', RBG_SHOP[k], 'Un fondo con dibujo para leer y para escribir. Si lo compras, también lo tienes en el editor', 100, ['rbg:' + k], ['rbg:' + k], 'Fondo de lectura y escritura'));
   ['stars', 'fireflies', 'petals'].forEach(k => add('amb:' + k, 'lectura', AMBS[k][0], 'Una animación suave mientras lees', 150, ['amb:' + k], ['amb:' + k], 'Ambiente de lectura'));
-  return l.filter(x => !SHOP_DB || SHOP_DB[x.sku]).map(x => { const d = SHOP_DB && SHOP_DB[x.sku]; if (d) { x.price = d.price; x.offer = d.offer_price && d.offer_price < d.price && (!SHOP_MY || SHOP_MY.includes(x.sku)) ? d.offer_price : 0; } else x.offer = 0; x.cost = x.offer || x.price; return x; });
+  return l.filter(x => !SHOP_DB || SHOP_DB[x.sku]).map(x => { const d = SHOP_DB && SHOP_DB[x.sku]; if (d) { x.price = d.price; x.offer = d.offer_price && d.offer_price < d.price && (!SHOP_MY || SHOP_MY.includes(x.sku)) ? d.offer_price : 0; } else x.offer = 0; x.cost = x.offer || x.price; { const u = getUsers()[S.user] || {}, it = Array.isArray(u.items) ? u.items : [], miss = x.grants.filter(k => !it.includes(k)).length; if (x.grants.length > 1 && miss > 0 && miss < x.grants.length) { x.cost = Math.round(x.cost * miss / x.grants.length); x.part = miss; } } return x; });
 }
 function shOwned(x) {
   const u = getUsers()[S.user] || {}, it = Array.isArray(u.items) ? u.items : [];

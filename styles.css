@@ -6880,3 +6880,29 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 
 .cr-slide.cr-ev{min-height:300px}
 @media(min-width:700px){.cr-slide.cr-ev{min-height:300px}}
+
+/* Colección zodiacal: collares de abajo */
+.orn-bot.bq.zod-aries-b{left:-20%;bottom:-26.0%;width:140%}
+.fr.sm .orn-bot.bq.zod-aries-b{left:-24%;bottom:-29.0%;width:148%}
+.orn-bot.bq.zod-tauro-b{left:-20%;bottom:-22.7%;width:140%}
+.fr.sm .orn-bot.bq.zod-tauro-b{left:-24%;bottom:-25.7%;width:148%}
+.orn-bot.bq.zod-geminis-b{left:-20%;bottom:-12.7%;width:140%}
+.fr.sm .orn-bot.bq.zod-geminis-b{left:-24%;bottom:-15.7%;width:148%}
+.orn-bot.bq.zod-cancer-b{left:-20%;bottom:-28.0%;width:140%}
+.fr.sm .orn-bot.bq.zod-cancer-b{left:-24%;bottom:-31.0%;width:148%}
+.orn-bot.bq.zod-leo-b{left:-20%;bottom:-15.4%;width:140%}
+.fr.sm .orn-bot.bq.zod-leo-b{left:-24%;bottom:-18.4%;width:148%}
+.orn-bot.bq.zod-virgo-b{left:-20%;bottom:-20.4%;width:140%}
+.fr.sm .orn-bot.bq.zod-virgo-b{left:-24%;bottom:-23.4%;width:148%}
+.orn-bot.bq.zod-libra-b{left:-20%;bottom:-18.4%;width:140%}
+.fr.sm .orn-bot.bq.zod-libra-b{left:-24%;bottom:-21.4%;width:148%}
+.orn-bot.bq.zod-escorpio-b{left:-20%;bottom:-18.9%;width:140%}
+.fr.sm .orn-bot.bq.zod-escorpio-b{left:-24%;bottom:-21.9%;width:148%}
+.orn-bot.bq.zod-sagitario-b{left:-20%;bottom:-34.8%;width:140%}
+.fr.sm .orn-bot.bq.zod-sagitario-b{left:-24%;bottom:-37.8%;width:148%}
+.orn-bot.bq.zod-capricornio-b{left:-20%;bottom:-17.2%;width:140%}
+.fr.sm .orn-bot.bq.zod-capricornio-b{left:-24%;bottom:-20.2%;width:148%}
+.orn-bot.bq.zod-acuario-b{left:-20%;bottom:-11.6%;width:140%}
+.fr.sm .orn-bot.bq.zod-acuario-b{left:-24%;bottom:-14.6%;width:148%}
+.orn-bot.bq.zod-piscis-b{left:-20%;bottom:-25.2%;width:140%}
+.fr.sm .orn-bot.bq.zod-piscis-b{left:-24%;bottom:-28.2%;width:148%}
