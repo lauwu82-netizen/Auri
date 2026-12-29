@@ -6877,3 +6877,6 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .cr-slide.cr-ev p,.cr-slide.cr-ev:has(.cr-bg) p{-webkit-line-clamp:7}
 @media(min-width:700px){.cr-slide.cr-ev{min-height:340px}.cr-slide.cr-ev p,.cr-slide.cr-ev:has(.cr-bg) p{-webkit-line-clamp:6}}
 .nb-row .ev-btnrow{margin-top:10px}
+
+.cr-slide.cr-ev{min-height:300px}
+@media(min-width:700px){.cr-slide.cr-ev{min-height:300px}}
