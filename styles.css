@@ -6906,3 +6906,11 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .fr.sm .orn-bot.bq.zod-acuario-b{left:-24%;bottom:-14.6%;width:148%}
 .orn-bot.bq.zod-piscis-b{left:-20%;bottom:-25.2%;width:140%}
 .fr.sm .orn-bot.bq.zod-piscis-b{left:-24%;bottom:-28.2%;width:148%}
+
+/* Separadores del zodiaco (dibujos con color y volumen) */
+.zsep,.scene-sep.zsep,.ch-orn.zsep,.sep-mini.zsep{display:block;line-height:0}
+.zsep svg{display:block;width:100%;height:auto}
+.scene-sep.zsep{max-width:300px;margin:1.4em auto}
+.ch-orn.zsep{max-width:190px;margin:0 auto}
+.sep-mini.zsep svg{max-height:46px}
+.dark .zsep svg{filter:brightness(1.12)}
