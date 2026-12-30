@@ -1045,6 +1045,9 @@ async function sbRefresh(only) {                          // sube lo tuyo, trae 
   finally { SB_BUSY = false; }
   walletLoad(); giftTick(); sbPushSkin();
 }
+const cleanTxt = v => typeof v === 'string' && /[\u0000\uD800-\uDFFF]/.test(v) ? Array.from(v.replace(/\u0000/g, ''), ch => ch.length === 1 && /[\uD800-\uDFFF]/.test(ch) ? '\uFFFD' : ch).join('') : v;   // la nube rechaza los caracteres nulos y las mitades sueltas de emoji
+const cleanRow = o => { for (const k in o) if (typeof o[k] === 'string') o[k] = cleanTxt(o[k]); return o; };
+const errTxt = r => { const d = r && r.data; return d && (d.message || d.msg || d.error) ? String(d.message || d.msg || d.error).replace(/\s+/g, ' ').slice(0, 90) : ''; };
 let SYNC_WHY = null;                                     // por qué no se pudo guardar la última vez (solo para mostrarlo en Ajustes)
 async function sbSyncOwn() {
   const ses = sbSes(), me = ses && String(ses.email || '').toLowerCase(); if (!ses || !S.user || S.user !== me) { SYNC_WHY = { k: ses ? 'cuenta' : 'sesion' }; return false; }
@@ -1114,18 +1117,24 @@ async function sbSyncOwn() {
     nSigS[su] = infoSig(infoFromRow(R)); chs.forEach(c => { const cu = cUuid(id, c.id); if (cu) nSigC[cu] = contSig(c); });
   }
   // --- subir ---
-  const bad = []; const wr = async (p, o) => { const r = await sbApi(p, o); if (!r.ok) bad.push(p + ' ' + r.status); return r; };
+  const bad = []; const wr = async (p, o) => { const r = await sbApi(p, o); if (!r.ok) bad.push(((o && o.method) || 'GET') + ' ' + p + ' ' + r.status + ' ' + errTxt(r)); return r; };
+  [putS, patchS, putC, patchC].forEach(a => a.forEach(cleanRow));
+  const postRows = async (path, headers, rows, label) => {            // si una fila falla, se suben una por una para que no bloquee a las demás
+    const r = await sbApi(path, { method: 'POST', headers, body: rows }); if (r.ok) return;
+    if (rows.length === 1) { bad.push('POST ' + label + ' «' + String(rows[0].title || '').slice(0, 30) + '» ' + r.status + ' ' + errTxt(r)); return; }
+    for (const row of rows) { const r1 = await sbApi(path, { method: 'POST', headers, body: [row] }); if (!r1.ok) bad.push('POST ' + label + ' «' + String(row.title || '').slice(0, 30) + '» ' + r1.status + ' ' + errTxt(r1)); }
+  };
   const MIN = { Prefer: 'return=minimal' };
   if (delC.length > 10 || delS.length > 1 || (!local.length && (delC.length || delS.length))) { console.warn('sync: borrado masivo detenido', delS.length, delC.length); delC.length = 0; delS.length = 0; }   // un borrado de verdad es de una historia o pocos capítulos; si no, no se toca la nube
   if (delC.length) await wr('/rest/v1/chapters?id=in.(' + delC.join(',') + ')', { method: 'DELETE', headers: MIN });
   if (delS.length) await wr('/rest/v1/stories?id=in.(' + delS.join(',') + ')', { method: 'DELETE', headers: MIN });
-  if (putS.length) await wr('/rest/v1/stories', { method: 'POST', headers: { ...MIN, Prefer: 'return=minimal,resolution=merge-duplicates' }, body: putS });
+  if (putS.length) await postRows('/rest/v1/stories', { ...MIN, Prefer: 'return=minimal,resolution=merge-duplicates' }, putS, 'libro');
   for (const r of patchS) { const { id, owner, community, ...rest } = r; await wr('/rest/v1/stories?id=eq.' + id, { method: 'PATCH', headers: MIN, body: rest }); }
   const moves = patchC.filter(p => p._pos !== p.position);                           // cambios de orden: primero se apartan para no chocar
   for (const p of moves) await wr('/rest/v1/chapters?id=eq.' + p.id, { method: 'PATCH', headers: MIN, body: { position: 100000 + p.position } });
   for (const p of patchC) { const { id, story_id, _pos, _only, ...rest } = p; await wr('/rest/v1/chapters?id=eq.' + id, { method: 'PATCH', headers: MIN, body: _only ? { position: rest.position } : rest }); }
-  if (putC.length) await wr('/rest/v1/chapters', { method: 'POST', headers: MIN, body: putC });
-  if (bad.length) { SYNC_WHY = { k: 'subida', c: bad.slice(0, 3).map(x => x.replace(/^\/rest\/v1\//, '').replace(/\?.*? /, ' ')).join(' · ').slice(0, 160) }; syncBad(); console.warn('sync', bad); if (changed) { SB_QUIET = true; try { LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } } return changed; }   // reintenta más tarde
+  if (putC.length) await postRows('/rest/v1/chapters', MIN, putC, 'capítulo');
+  if (bad.length) { SYNC_WHY = { k: 'subida', c: bad.slice(0, 3).map(x => x.replace(/\/rest\/v1\//, '').replace(/\?\S*/, '')).join(' · ').slice(0, 300) }; syncBad(); console.warn('sync', bad); if (changed) { SB_QUIET = true; try { LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } } return changed; }   // reintenta más tarde
   const sIds = out.map(x => sUuid(x.id)).filter(Boolean), cIds = []; out.forEach(x => x.chapters.forEach(c => { const cu = cUuid(x.id, c.id); if (cu) cIds.push(cu); }));
   if (changed) { SB_QUIET = true; let ok = false; try { ok = LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } if (!ok) { syncBad(); return changed; } }   // si no se pudo guardar aquí, NO se marca nada como sincronizado
   SYNC_WHY = null; syncGood(t0);
