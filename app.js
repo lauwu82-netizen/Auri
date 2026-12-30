@@ -1045,9 +1045,10 @@ async function sbRefresh(only) {                          // sube lo tuyo, trae 
   finally { SB_BUSY = false; }
   walletLoad(); giftTick(); sbPushSkin();
 }
+let SYNC_WHY = null;                                     // por qué no se pudo guardar la última vez (solo para mostrarlo en Ajustes)
 async function sbSyncOwn() {
-  const ses = sbSes(), me = ses && String(ses.email || '').toLowerCase(); if (!ses || !S.user || S.user !== me) return false;
-  if (window.AST && AST.fb) return false;                   // el almacén grande no abrió: los datos pueden estar ahí sin verse; no se sincroniza para no tomar «vacío» por «borrado»
+  const ses = sbSes(), me = ses && String(ses.email || '').toLowerCase(); if (!ses || !S.user || S.user !== me) { SYNC_WHY = { k: ses ? 'cuenta' : 'sesion' }; return false; }
+  if (window.AST && AST.fb) { SYNC_WHY = { k: 'almacen' }; return false; }                   // el almacén grande no abrió: los datos pueden estar ahí sin verse; no se sincroniza para no tomar «vacío» por «borrado»
   const t0 = Date.now();
   await sbImgLocal(uk('stories'));                         // portadas: primero a Storage
   const uid = ses.uid, K = uk('cloudsync'), st = LS.get(K, {}), stS = new Set(st.s || []), stC = new Set(st.c || []), sigS = st.si || {}, sigC = st.ci || {};
@@ -1055,7 +1056,7 @@ async function sbSyncOwn() {
     sbApi('/rest/v1/stories?owner=eq.' + uid + '&select=*&limit=2000'),
     sbApi('/rest/v1/chapters?select=*,stories!inner(owner)&stories.owner=eq.' + uid + '&order=position&limit=10000'),
     sbApi('/rest/v1/chapter_published?select=*,stories!inner(owner)&stories.owner=eq.' + uid + '&limit=10000')]);
-  if (!rs.ok || !rc.ok || !Array.isArray(rs.data) || !Array.isArray(rc.data)) { syncBad(); return false; }      // sin conexión: no se toca nada
+  if (!rs.ok || !rc.ok || !Array.isArray(rs.data) || !Array.isArray(rc.data)) { SYNC_WHY = { k: 'lectura', c: [rs.status, rc.status].filter(x => x && x !== 200).join('/') || 'red' }; syncBad(); return false; }      // sin conexión: no se toca nada
   const cs = new Map(rs.data.map(r => [r.id, r])), cc = new Map(rc.data.map(r => [r.id, r])), pub = new Map(((rp.ok && Array.isArray(rp.data)) ? rp.data : []).map(r => [r.chapter_id, r]));
   const comm = (getUsers()[S.user] || {}).community === 'en' ? 'en' : 'es';
   const local = LS.get(K.replace('cloudsync', 'stories'), []).map(norm); let changed = false;
@@ -1124,10 +1125,10 @@ async function sbSyncOwn() {
   for (const p of moves) await wr('/rest/v1/chapters?id=eq.' + p.id, { method: 'PATCH', headers: MIN, body: { position: 100000 + p.position } });
   for (const p of patchC) { const { id, story_id, _pos, _only, ...rest } = p; await wr('/rest/v1/chapters?id=eq.' + id, { method: 'PATCH', headers: MIN, body: _only ? { position: rest.position } : rest }); }
   if (putC.length) await wr('/rest/v1/chapters', { method: 'POST', headers: MIN, body: putC });
-  if (bad.length) { syncBad(); console.warn('sync', bad); if (changed) { SB_QUIET = true; try { LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } } return changed; }   // reintenta más tarde
+  if (bad.length) { SYNC_WHY = { k: 'subida', c: bad.slice(0, 3).map(x => x.replace(/^\/rest\/v1\//, '').replace(/\?.*? /, ' ')).join(' · ').slice(0, 160) }; syncBad(); console.warn('sync', bad); if (changed) { SB_QUIET = true; try { LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } } return changed; }   // reintenta más tarde
   const sIds = out.map(x => sUuid(x.id)).filter(Boolean), cIds = []; out.forEach(x => x.chapters.forEach(c => { const cu = cUuid(x.id, c.id); if (cu) cIds.push(cu); }));
   if (changed) { SB_QUIET = true; let ok = false; try { ok = LS.set(K.replace('cloudsync', 'stories'), out); S.stories = out.map(norm); } finally { SB_QUIET = false; } if (!ok) { syncBad(); return changed; } }   // si no se pudo guardar aquí, NO se marca nada como sincronizado
-  syncGood(t0);
+  SYNC_WHY = null; syncGood(t0);
   LS.set(K, { s: sIds, c: cIds, si: Object.fromEntries(sIds.map(u => [u, nSigS[u] || sigS[u]])), ci: Object.fromEntries(cIds.map(u => [u, nSigC[u] || sigC[u]])) });
   { const q = SB_QUIET; SB_QUIET = true; try { LS.set(uk('lastsync'), Date.now()); } finally { SB_QUIET = q; } }
   if (annList.length) { const seenS = new Set(); annList.forEach(a => { if (!seenS.has(a.id)) { seenS.add(a.id); announceChapters(a.id, a.pre); } delete aiPend[a.cu]; }); LS.set(uk('aipend'), aiPend); }
@@ -7271,8 +7272,15 @@ const rwOn = () => !!S.user && !isGuest() && cloud() && !!sbSes();
 const syncAgo = ms => { const m = Math.floor((Date.now() - ms) / 60000); if (m < 1) return t('hace un momento'); if (m < 60) return t('hace {n} min', { n: m }); const h = Math.floor(m / 60); if (h < 48) return t('hace {n} h', { n: h }); return t('hace {n} días', { n: Math.floor(h / 24) }); };
 function syncStatusHTML() {
   const ls = +LS.get(uk('lastsync'), 0) || 0, old = !ls || Date.now() - ls > 864e5;
-  return `<div class="notice" style="margin:10px 0"><b>${t('Copia en la nube')}</b><br>${ls ? t('Última copia: {when}.', { when: syncAgo(ls) }) : t('Todavía no hay una copia confirmada en este dispositivo.')}${old ? `<br><small>${t('Abre Auri con internet y déjala unos minutos para que tus historias se guarden en la nube.')}</small>` : ''}</div>
+  return `<div class="notice" style="margin:10px 0"><b>${t('Copia en la nube')}</b><br>${ls ? t('Última copia: {when}.', { when: syncAgo(ls) }) : t('Todavía no hay una copia confirmada en este dispositivo.')}${old ? `<br><small>${t('Abre Auri con internet y déjala unos minutos para que tus historias se guarden en la nube.')}</small>` : ''}${SYNC_WHY ? `<br><small role="alert"><b>${t('No se pudo guardar la última vez:')}</b> ${esc(syncWhyTxt())}</small>` : ''}</div>
+    <button type="button" class="button secondary" style="width:100%;margin-bottom:6px" data-act="sync-now">${t('Guardar en la nube ahora')}</button>
     <button type="button" class="button secondary" style="width:100%;margin-bottom:6px" data-act="trash-open">${t('Papelera (últimos 30 días)')}</button><div id="trash-box"></div>`;
+}
+const syncWhyTxt = () => { const w = SYNC_WHY || {}; return w.k === 'sesion' ? t('La sesión en la nube de este dispositivo caducó. Cierra sesión y vuelve a entrar.') : w.k === 'cuenta' ? t('La cuenta de la nube no coincide con la de la app en este dispositivo.') : w.k === 'almacen' ? t('El almacenamiento de este dispositivo no abrió. Cierra Auri por completo y vuelve a abrirla.') : w.k === 'lectura' ? t('No se pudo leer la nube (código {c}).', { c: w.c }) : t('No se pudo subir (código {c}).', { c: w.c }); };
+async function syncNow(btn) {
+  if (btn) { btn.disabled = true; btn.textContent = t('Guardando…'); }
+  try { SYNC_WHY = null; await sbSyncOwn(); if (!SYNC_WHY && !(window.AST && AST.fb) && !sbSes()) SYNC_WHY = { k: 'sesion' }; } catch (e) { SYNC_WHY = { k: 'subida', c: String(e && e.message || e).slice(0, 80) }; }
+  toast(SYNC_WHY ? t('No se pudo guardar en la nube.') : t('Listo: tus cambios ya están en la nube.')); KEEP = true; render();
 }
 async function trashOpen() {
   const box = document.getElementById('trash-box'); if (!box) return;
@@ -8227,6 +8235,7 @@ document.addEventListener('click', e => {
       if (!r.ok) return (e.textContent = /5 reclamaciones/.test(JSON.stringify(r.data || '')) ? t('Ya tienes 5 reclamaciones abiertas.') : t('No se pudo enviar. Inténtalo otra vez.'));
       $('#ip-msg').value = ''; toast(t('Recibido. Lo revisaremos.'));
     },
+    'sync-now': () => syncNow(el),
     'og-send': async () => {
       const er = $('#og-err'), u = ($('#og-u') || {}).value || '', n = Math.floor(+(($('#og-n') || {}).value)); if (er) er.textContent = '';
       if (!u.trim()) { if (er) er.textContent = t('Escribe el usuario.'); return; }
