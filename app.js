@@ -7381,10 +7381,12 @@ function ipView() {
   </section></main>`;
 }
 function giftsSection() {                                // regalos de otras personas (compras con dinero real)
-  const l = GIFTS || [], inn = l.filter(g => g.dir === 'in' && !g.claimed), out = l.filter(g => g.dir === 'out').slice(0, 5); if (!inn.length && !out.length) return '';
+  const l = GIFTS || [], inn = l.filter(g => g.dir === 'in' && !g.claimed), out = l.filter(g => g.dir === 'out').slice(0, 5);
+  const og = isOwner() ? `<div class="rw-ogift" style="margin:10px 0 0"><p class="helper" style="margin:0 0 6px">${t('Regalar AuriCoins (solo tú)')}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="field" id="og-u" maxlength="40" autocomplete="off" autocapitalize="none" placeholder="${esc(t('@usuario'))}" aria-label="${esc(t('Usuario'))}" style="flex:1 1 140px;min-width:0"><input class="field" id="og-n" type="number" inputmode="numeric" min="1" max="5000" placeholder="${esc(t('Cantidad'))}" aria-label="${esc(t('Cantidad'))}" style="flex:0 1 110px;min-width:0"><button type="button" class="button sm" data-act="og-send">${t('Regalar')}</button></div><p class="helper" id="og-err" role="alert" style="margin:6px 0 0"></p></div>` : '';
+  if (!inn.length && !out.length && !og) return '';
   return `<section class="panel rw-gifts"><h3 style="margin:0 0 4px">${t('Regalos')}</h3>
   ${inn.map(g => `<article class="rw-card"><div class="rw-main"><strong>${esc(giftLabel(g))}</strong><span class="rw-sub">${t('De')} ${esc(g.other_name || '')}${g.other_username ? ' @' + esc(g.other_username) : ''}</span></div><button type="button" class="button sm" data-act="gift-claim" data-id="${esc(g.id)}">${t('Reclamar')}</button></article>`).join('') || `<p class="helper">${t('No tienes regalos por reclamar.')}</p>`}
-  ${out.length ? `<p class="helper" style="margin:10px 0 4px">${t('Regalos que enviaste')}</p>${out.map(g => `<article class="rw-card claimed"><div class="rw-main"><strong>${esc(giftLabel(g))}</strong><span class="rw-sub">${t('Para')} ${esc(g.other_name || '')}${g.other_username ? ' @' + esc(g.other_username) : ''} · ${g.claimed ? t('Reclamado') : t('Esperando a que lo reclame')}</span></div></article>`).join('')}` : ''}</section>`;
+  ${out.length ? `<p class="helper" style="margin:10px 0 4px">${t('Regalos que enviaste')}</p>${out.map(g => `<article class="rw-card claimed"><div class="rw-main"><strong>${esc(giftLabel(g))}</strong><span class="rw-sub">${t('Para')} ${esc(g.other_name || '')}${g.other_username ? ' @' + esc(g.other_username) : ''} · ${g.claimed ? t('Reclamado') : t('Esperando a que lo reclame')}</span></div></article>`).join('')}` : ''}${og}</section>`;
 }
 function voucherSection(w) {                                  // cupones de pase (y pases activos) del evento Top 50
   const V = Array.isArray(w.vouchers) ? w.vouchers : [], fmt = d => new Date(d).toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -8224,6 +8226,13 @@ document.addEventListener('click', e => {
       el.disabled = true; const r = await sbApi('/rest/v1/ip_claims', { method: 'POST', body: { by: sbSes().user.id, kind: $('#ip-kind').value, link: $('#ip-link').value.trim().slice(0, 400), message: msg } }); el.disabled = false;
       if (!r.ok) return (e.textContent = /5 reclamaciones/.test(JSON.stringify(r.data || '')) ? t('Ya tienes 5 reclamaciones abiertas.') : t('No se pudo enviar. Inténtalo otra vez.'));
       $('#ip-msg').value = ''; toast(t('Recibido. Lo revisaremos.'));
+    },
+    'og-send': async () => {
+      const er = $('#og-err'), u = ($('#og-u') || {}).value || '', n = Math.floor(+(($('#og-n') || {}).value)); if (er) er.textContent = '';
+      if (!u.trim()) { if (er) er.textContent = t('Escribe el usuario.'); return; }
+      if (!(n >= 1 && n <= 5000)) { if (er) er.textContent = t('La cantidad debe estar entre 1 y 5000.'); return; }
+      el.disabled = true; const r = await sbApi('/rest/v1/rpc/owner_gift_coins', { method: 'POST', body: { p_username: u.trim(), p_amount: n } }); el.disabled = false;
+      if (r.ok && r.data && r.data.ok) { toast(t('Regalo enviado a {n}', { n: r.data.name || u })); await giftsLoad(); RWS = null; KEEP = true; render(); } else if (er) er.textContent = rpcMsg(r);
     },
     'gift-claim': () => { el.disabled = true; giftClaim(el.dataset.id).then(ok => { if (!ok) el.disabled = false; }); },
     'rw-tab': () => { RW_TAB = ['streak', 'hist'].includes(el.dataset.v) ? el.dataset.v : 'pending'; KEEP = true; render(); },
