@@ -326,7 +326,7 @@ Escribe la clave exacta, en minúsculas y en masculino singular: "feliz", no "Fe
 Formato de cada línea de respuesta: 9 campos separados por | , en una sola línea:
 N|quien|emo|escena|otros|lugar|dentro|hora|ocultos
 - N: el número de la línea.
-- quien: SOLO quien dice la línea en voz alta (diálogo). Vacío si es narración o una línea tipo «— dijo Mio»; aunque la narración trate de un personaje, quien va vacío y su emoción va en «otros».
+- quien: SOLO quien dice la línea en voz alta (diálogo). Vacío si es narración o una línea tipo «— dijo Mio»; aunque la narración trate de un personaje, quien va vacío y su emoción va en «otros». Muchas líneas de diálogo no traen «dijo X»: deduce quién habla por el turno de la conversación (suelen alternarse) y por lo que ocurre justo antes y después. Una línea de diálogo NUNCA lleva quien vacío por no estar etiquetada. Si habla alguien que no está en la lista de personajes (un doctor, una enfermera), escribe su nombre tal como aparece en el texto (p. ej. Kuroda); no lo pongas en «escena» ni en «otros».
 - emo: lo que siente quien habla (en narración, el tono de la escena).
 - escena: personajes presentes y visibles, separados por coma. Mencionado, recordado o ausente NO cuenta.
 - otros: emoción de los demás presentes como Nombre:emoción, separados por coma. Nadie presente queda sin emoción: quien escucha una confesión también reacciona.
@@ -358,6 +358,12 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}
 RESPUESTA:
 `;
 }
+/** Nombre de alguien que habla y no está en la lista de personajes: solo letras, hasta 24 caracteres; nada de emociones, lugares ni «narración» */
+function extName(v: unknown, cast: string[]): string {
+  const n = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (!n || !/^[\p{L}][\p{L}'’. -]*$/u.test(n)) return '';
+  if (/^(tn|narraci[oó]n|narrador|nadie|ninguno|todos|voz|neutral|feliz|triste|enojado|sonrojado|asustado|pensativo|confundido|nervioso)$/i.test(n)) return '';
+  return cast.some(c => c.toLowerCase() === n.toLowerCase()) ? '' : n;
+}
 function parseLines(raw: string, lines: string[], cast: string[], emos: string[], prev: { place?: string; stage?: string[] } = {}): { segs: Array<Record<string, unknown>>; labeled: number } {
   const canon = (n: unknown) => cast.find(c => c.toLowerCase() === String(n).toLowerCase().trim()) || '';
   const by = new Map<number, string[]>();
@@ -369,7 +375,8 @@ function parseLines(raw: string, lines: string[], cast: string[], emos: string[]
     const f = by.get(i + 1);
     if (!f) { segs.push({ t, who: '', emo: 'neutral', emos: {}, stage, hid: [], place }); return; }
     labeled++;
-    let who = canon(f[1]), emo = normEmo(f[2], emos), subj = '';
+    let who = canon(f[1]), emo = normEmo(f[2], emos), subj = '', ext = '';
+    if (!who && f[1] && isDialogue(t, lines[i + 1] || '')) ext = extName(f[1], cast);        // habla alguien que no es de la lista (un doctor, una enfermera): sale su nombre, sin sprite
     const nx = lines[i + 1] || '', attrib = /^[—–-]\s*[a-záéíóúñü]/.test(t), pv = segs[segs.length - 1];
     if (who && !isDialogue(t, nx)) { subj = who; who = ''; }                     // la narración no la «dice» nadie: no lleva cuadro de nombre
     const st = (f[3] || '').split(',').map(canon).filter(Boolean).slice(0, 3); stage = st.length ? st : (who || subj ? [who || subj] : stage);
@@ -380,7 +387,7 @@ function parseLines(raw: string, lines: string[], cast: string[], emos: string[]
     if (attrib && pv && pv.who) { emo = String(pv.emo); emoMap = { ...(pv.emos as Record<string, string>) }; stage = (pv.stage as string[]) || stage; subj = String(pv.who); }   // «— dijo X» mantiene la cara de lo que acaba de decir X
     const hid = (f[8] || '').split(',').map(canon).filter((n: string) => n && n !== 'TN' && stage.includes(n)).slice(0, 3);
     const focus = who ? '' : subj || Object.keys(emoMap)[0] || '';
-    segs.push({ t, who, emo, emos: emoMap, stage, hid, place, ...(focus ? { focus } : {}), lab: true });
+    segs.push({ t, who: who || ext, emo, emos: emoMap, stage, hid, place, ...(focus ? { focus } : {}), ...(ext && !who ? { ext: true } : {}), lab: true });
   });
   return { segs, labeled };
 }
@@ -391,16 +398,24 @@ const ROOM_EV: Array<[string, RegExp]> = [
   ['cafe', /caf[eé]|cafeter[ií]a|barista/i], ['restaurant', /restaurante/i], ['park', /parque/i], ['classroom', /\baula\b|sal[oó]n de clases?|\bclase\b/i], ['library', /biblioteca/i], ['bathroom', /ba[ñn]o\b/i], ['hospital', /hospital|enfermer/i],
 ];
 const TIME_EV: Array<[string, RegExp]> = [['night', /noche|madrugada|medianoche|\bluna\b/i], ['day', /mediod[ií]a|soleado|luz del sol|de d[ií]a|por la ma[ñn]ana|esa ma[ñn]ana|amaneci/i], ['evening', /atardecer|anochecer|puesta de sol|ocaso/i]];
-function fixScene(segs: Array<Record<string, unknown>>, text: string, prevPlace = ''): number {
-  const re = /^(.*)-(interior|exterior)-(day|evening|night)$/, pm = re.exec(prevPlace); let changed = 0;
-  const firstMention = ROOM_EV.map(([k, rx]) => [k, text.search(rx)] as [string, number]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1])[0];
-  const cls = TIME_EV.filter(([, rx]) => rx.test(text)).map(([k]) => k), forced = cls.length === 1 ? cls[0] : (!cls.length && pm ? pm[3] : '');
+const TIME_STRONG: Array<[string, RegExp]> = [['night', /(?<![\p{L}])(noche|madrugada|medianoche|luna)(?![\p{L}])/giu], ['day', /(?<![\p{L}])(mediod[ií]a|soleado|luz del sol|de d[ií]a|por la ma[ñn]ana|esa ma[ñn]ana|amaneci\p{L}*)(?![\p{L}])/giu], ['evening', /(?<![\p{L}])(atardecer|anochecer|puesta de sol|ocaso)(?![\p{L}])/giu]];
+const INDOOR_RX = /hospital|clinic|corridor|hallway|room|office|cafe|kitchen|bedroom|library|classroom|lobby|ward|lab\b|laborator|apartment|locker|elevator|stairs|restaurant|shop|store|bar\b|church|dorm|bathroom|house|home/;
+const OUTDOOR_RX = /garden|parking|entrance|courtyard|street|road|roof|exterior|outside|outdoor|campus|yard|park\b|beach|forest|field|bridge|gate|plaza|square|rooftop|terrace|balcony|playground|river|lake|mountain|city/;
+const OUT_TXT = /afuera|al aire libre|exterior|\bcalle\b|fuera del|\bentrada\b|estacionamiento|jard[ií]n|azotea|patio|\bplaza\b|\bparque\b/i;
+/** Arregla lo que la IA suele equivocar sin pisar lo que acertó. Solo toca: (1) un café, restaurante o parque que NINGUNA parte del capítulo menciona; (2) la hora, si el texto habla claramente de una sola (2 menciones o más);
+ *  (3) «exterior» cuando el lugar es un edificio (hospital, pasillo, oficina…) y la línea no habla de la calle. Nunca cambia una habitación por otra a partir de una palabra suelta («sala de lectura» ya no vuelve todo «sala»). */
+function fixScene(segs: Array<Record<string, unknown>>, text: string, prevPlace = '', fullText = ''): number {
+  const re = /^(.*)-(interior|exterior)-(day|evening|night)$/, pm = re.exec(prevPlace); let changed = 0, firstMention: [string, number] | undefined;
+  const all = fullText || text;
+  firstMention = ROOM_EV.map(([k, rx]) => [k, text.search(rx)] as [string, number]).filter(([k, i]) => i >= 0 && k !== 'living-room').sort((a, b) => a[1] - b[1])[0];
+  const strong = TIME_STRONG.map(([k, rx]) => [k, (text.match(rx) || []).length] as [string, number]).filter(([, n]) => n > 0), forced = strong.length === 1 && strong[0][1] >= 2 ? strong[0][0] : '';
   for (const x of segs) {
-    const m = re.exec(String(x.place || '')); if (!m) continue; let room = m[1], time = m[3];
+    const m = re.exec(String(x.place || '')); if (!m) continue; let room = m[1], time = m[3], where = m[2];
     const ev = ROOM_EV.find(([k]) => room.includes(k));
-    if (ev && !ev[1].test(text)) { const rep = pm && pm[1] !== room ? pm[1] : firstMention ? firstMention[0] : (/^(cafe|restaurant|park)$/.test(ev[0]) ? 'home' : ''); if (rep && rep !== room) room = rep; }        // lugar conocido que el texto no menciona: se queda el anterior
+    if (ev && /^(cafe|restaurant|park)$/.test(ev[0]) && !ev[1].test(all)) { const rep = pm && pm[1] !== room ? pm[1] : firstMention ? firstMention[0] : 'home'; if (rep && rep !== room) room = rep; }
     if (forced) time = forced;
-    const np = room + '-' + m[2] + '-' + time; if (np !== x.place) { x.place = np; changed++; }
+    if (where === 'exterior' && INDOOR_RX.test(room) && !OUTDOOR_RX.test(room) && !OUT_TXT.test(String(x.t || ''))) where = 'interior';
+    const np = room + '-' + where + '-' + time; if (np !== x.place) { x.place = np; changed++; }
   }
   return changed;
 }
@@ -717,6 +732,8 @@ async function run(req: Request, env: Env): Promise<Response> {
       // El capítulo se manda por bloques de hasta 6000 caracteres (tope de 8): enviarlo entero cortaba la respuesta y el cliente caía al respaldo por regex, casi todo neutral.
       type Seg = Record<string, unknown>;
       const neutralRate = (g: Seg[]) => { const w = g.filter(x => x.who); return { n: w.length, bad: w.filter(x => x.emo === 'neutral' || (NEU_LIKE.has(String(x.emo)) && !conSprite.includes(String(x.emo)))).length }; };
+      // Cuántas líneas son diálogo y a cuántas les puso quién habla: una respuesta que deja casi todo el diálogo sin hablante no sirve (el lector no muestra a nadie)
+      const speakerRate = (g: Seg[]) => { let dlg = 0, con = 0; g.forEach((x, i) => { if (isDialogue(String(x.t || ''), String((g[i + 1] || {}).t || ''))) { dlg++; if (x.who) con++; } }); return { dlg, con }; };
       type Lab = { segs: Seg[]; cov: number; nl: number };
       // Un bloque: prueba la cadena de modelos; si uno falla, responde a medias o sale demasiado neutral pasa al siguiente. Si todos fallan la compuerta, se queda con el mejor.
       const labelPart = async (part: string, ctx: string, prev: { place?: string; stage?: string[] } = {}): Promise<Lab | { stop: Response } | null> => {
@@ -729,14 +746,16 @@ async function run(req: Request, env: Env): Promise<Response> {
             const out = await replicate(m, textIn(m, { prompt: linesPrompt(lines, cast, emos, conSprite, aliasMap, storyInfo + (ctx ? '\n' + ctx : '') + (pn > 1 ? '\nAsí empieza el capítulo (para entender el tono): «' + fullText.slice(0, 600).replace(/\s+/g, ' ') + '»' : '')), max_tokens: Math.min(3500, 150 + lines.length * 45), temperature: 0.3 }), TOKEN);
             const raw = Array.isArray(out) ? out.join('') : String(out); rawIni = raw.slice(0, 160);
             const r = parseLines(raw, lines, cast, emos, prev); got = r.labeled ? { segs: r.segs, cov: r.labeled / lines.length, nl: lines.length } : null;
-            (rep.bloques as unknown[]).push({ modelo: m, leyo: !!got, lineas: lines.length, etiquetadas: r.labeled, neutral: got ? (() => { const q = neutralRate(got.segs); return q.n ? Math.round(q.bad / q.n * 100) + '%' : 'n/a'; })() : '-', respuesta_inicio: got ? '' : rawIni });
+            (rep.bloques as unknown[]).push({ modelo: m, leyo: !!got, lineas: lines.length, etiquetadas: r.labeled, neutral: got ? (() => { const q = neutralRate(got.segs); return q.n ? Math.round(q.bad / q.n * 100) + '%' : 'n/a'; })() : '-', dialogos: got ? speakerRate(got.segs).dlg : '-', con_quien: got ? speakerRate(got.segs).con : '-', respuesta_inicio: rawIni });
             await spend('analysis', num('VN_COST_TEXT', 0.01), (got ? 'LEYÓ · ' : 'NO SIRVIÓ (se negó o respondió mal) · ') + m.slice(0, 120));   // así se ve en vn_usage qué modelo sí leyó
           } catch (e) { console.error('texto', m, e); (rep.bloques as unknown[]).push({ modelo: m, error: String((e as Error).message || e).slice(0, 160) }); await spend('retry', 0.002, ('ERROR · ' + m.slice(0, 60) + ' · ' + String((e as Error).message || e)).slice(0, 240)); }
           if (!got) continue;
           const q = neutralRate(got.segs), rate = q.n ? q.bad / q.n : 0;
-          if (!best || got.cov > best.cov + 0.05 || (Math.abs(got.cov - best.cov) <= 0.05 && rate < bestBad)) { best = got; bestBad = rate; }
+          const spk = (z: Lab) => { const t2 = speakerRate(z.segs); return t2.dlg ? t2.con / t2.dlg : 1; };
+          if (!best || got.cov > best.cov + 0.05 || (Math.abs(got.cov - best.cov) <= 0.05 && (spk(got) > spk(best) + 0.2 || (Math.abs(spk(got) - spk(best)) <= 0.2 && rate < bestBad)))) { best = got; bestBad = rate; }
           if (got.cov < 0.8) { await spend('retry', 0.002, 'respuesta incompleta, se reintenta · ' + m.slice(0, 100)); continue; }
           if (q.n >= 5 && rate > 0.6) { await spend('retry', 0.002, 'demasiado neutral, se reintenta · ' + m.slice(0, 100)); continue; }   // compuerta de calidad
+          { const sr = speakerRate(got.segs); if (sr.dlg >= 6 && sr.con / sr.dlg < 0.3) { await spend('retry', 0.002, 'casi nadie habla (' + sr.con + ' de ' + sr.dlg + '), se reintenta · ' + m.slice(0, 100)); continue; } }       // compuerta: diálogo sin hablante
           return got;
         }
         return best;
@@ -766,7 +785,7 @@ async function run(req: Request, env: Env): Promise<Response> {
       }
       for (const x of all) delete x.lab;
       if (ok && all.length) {
-        script = all; rep.escena_corregida = fixScene(script, text, pn > 1 && sp1.length ? String(sp1[sp1.length - 1].place || '') : '');
+        script = all; rep.escena_corregida = fixScene(script, text, pn > 1 && sp1.length ? String(sp1[sp1.length - 1].place || '') : '', fullText);
         // segunda pasada de emociones con el primer modelo de la lista
         try {
           const n = await refineEmotions(script, conSprite.length > 1 ? conSprite : emos, async (prompt) => { const b = await budget(); if (b) throw new Error('presupuesto'); const out = await replicate(models[0], textIn(models[0], { prompt, max_tokens: 1500, temperature: 0.3 }), TOKEN); await spend('analysis', num('VN_COST_EMO', 0.005), 'EMOCIONES · ' + models[0].slice(0, 100)); return Array.isArray(out) ? out.join('') : String(out); }, 3, storyInfo);
