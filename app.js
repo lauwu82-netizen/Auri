@@ -5317,7 +5317,7 @@ function modChapterView(id, cid) {
   const ok = canApproveCh(s, i), st = aiState(c);
   return `<main class="page story-layout"><div class="set-head"><a class="icon-btn" href="${bk}" data-dir="prev" aria-label="${esc(t('Volver'))}">‹</a><h2>${chLabel(s.chapters, i)} · ${esc(s.title)}</h2></div>
   <p class="story-meta">${t('por {a}', { a: esc(s.author) })}${c.live ? ' · ' + t('versión editada') : ''}</p>
-  ${st === 'flag' ? aiNote(c.ai) : `<div class="ai-note ${st === 'ok' ? 'ok' : ''}"><b>${st === 'ok' ? t('La IA no encontró problemas en este capítulo.') : t('La IA todavía no revisó este capítulo (o la revisión falló). Revísalo tú.')}</b></div>`}
+  ${st === 'flag' ? aiNote(c.ai) : `<div class="ai-note ${st === 'ok' ? 'ok' : ''}"><b>${st === 'ok' ? t('La IA no encontró problemas en este capítulo.') : t('La IA todavía no revisó este capítulo (o la revisión falló). Revísalo tú.')}</b>${st === 'none' && (isOwner() || s.owner === S.user) ? `<button type="button" class="button ghost sm" data-act="ai-rerun" data-id="${esc(s.id)}" data-cid="${esc(c.id)}">${t('Pedir la revisión de la IA ahora')}</button>` : ''}</div>`}
   <article class="panel mod-read">${chHero(c, 'mod-cover')}<h2 class="serif" style="margin:0 0 10px">${esc(c.title)}</h2><div class="mod-text">${fmtText(esc(String(c.text || '').replace(/^::img\s+\S+/gm, '[' + t('Imagen entre párrafos') + ']').replace(/^::chat \{.*\}$/gm, m => { const k = chatParse(m); return k ? chatPlain(k) : m; }).replace(/^::sep$/gm, '* * *').replace(/^::[crj] /gm, '')))}</div>${c.music ? `<p class="helper" style="margin-top:10px">🎵 ${t('Canción')}: ${musicEmbed(c.music) ? `<a href="${esc(c.music)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">${esc(c.music)}</a>` : esc(c.music) + ' (' + t('enlace no válido') + ')'}</p>` : ''}</article>
   <div class="panel mod-decide"><textarea id="rej-${esc(s.id)}-${c.id}" class="textarea" style="min-height:70px" placeholder="${esc(t('Motivo del rechazo (obligatorio para rechazar)'))}"></textarea>
   <div class="mod-actions"><button class="button" data-act="approve" data-id="${esc(s.id)}" data-owner="${esc(s.owner)}" data-cid="${c.id}" ${ok ? '' : 'disabled'}>${t('✓ Aprobar')}</button><button class="button danger" data-act="reject" data-id="${esc(s.id)}" data-owner="${esc(s.owner)}" data-cid="${c.id}">${t('✕ Rechazar')}</button></div>
@@ -8249,6 +8249,13 @@ document.addEventListener('click', e => {
       $('#ip-msg').value = ''; toast(t('Recibido. Lo revisaremos.'));
     },
     'sync-now': () => syncNow(el),
+    'ai-rerun': async () => {      // la revisión de la IA no aparece (se perdió o falló): la autoría la vuelve a pedir y se ve el resultado
+      const sid = el.dataset.id, cid = el.dataset.cid, st0 = allStories().find(v => v.id === sid), c0 = st0 && st0.chapters.find(c => String(c.id) === String(cid)), cu = c0 && cUuid(sid, c0.id); if (!c0 || !cu) return toast(t('No se pudo pedir la revisión.'));
+      el.disabled = true; el.textContent = t('Revisando…'); AI_RUN.add(cu);
+      await sbAiCheck({ sid, cid: c0.id, cu, sig: contSig(c0) + '|' + (st0.mature ? 1 : 0) }, uk('aiseen2'));
+      const er = LS.get('auri.ai.lasterr', null); if (er && Date.now() - Date.parse(er.at) < 60000) toast(t('No se pudo revisar: {e}', { e: (er.code || er.status) + (er.detail || '') }));
+      render();
+    },
     'og-send': async () => {
       const er = $('#og-err'), u = ($('#og-u') || {}).value || '', n = Math.floor(+(($('#og-n') || {}).value)); if (er) er.textContent = '';
       if (!u.trim()) { if (er) er.textContent = t('Escribe el usuario.'); return; }

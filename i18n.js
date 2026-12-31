@@ -4072,6 +4072,11 @@ window.I18N = { en: {
   "¡Blub!": "Blub!",
   "¡Glu, glu!": "Glub, glub!",
   "3 adornos de foto, 1 separador de escenas y 1 mascota 8-bit": "3 photo ornaments, 1 scene divider and 1 8-bit pet",
+  "Pedir la revisión de la IA ahora": "Ask for the AI review now",
+  "No se pudo pedir la revisión.": "Could not request the review.",
+  "Revisando…": "Reviewing…",
+  "No se pudo revisar: {e}": "Could not review: {e}",
+
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",
