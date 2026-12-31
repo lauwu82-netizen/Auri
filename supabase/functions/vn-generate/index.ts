@@ -403,6 +403,25 @@ const TIME_STRONG: Array<[string, RegExp]> = [['night', /(?<![\p{L}])(noche|madr
 const INDOOR_RX = /hospital|clinic|corridor|hallway|room|office|cafe|kitchen|bedroom|library|classroom|lobby|ward|lab\b|laborator|apartment|locker|elevator|stairs|restaurant|shop|store|bar\b|church|dorm|bathroom|house|home/;
 const OUTDOOR_RX = /garden|parking|entrance|courtyard|street|road|roof|exterior|outside|outdoor|campus|yard|park\b|beach|forest|field|bridge|gate|plaza|square|rooftop|terrace|balcony|playground|river|lake|mountain|city/;
 const OUT_TXT = /afuera|al aire libre|exterior|\bcalle\b|fuera del|\bentrada\b|estacionamiento|jard[ií]n|azotea|patio|\bplaza\b|\bparque\b/i;
+/** Si el texto dice que alguien «apareció», «entró», «llegó» o «se acercó», esa persona está en escena desde esa línea hasta que se va («se fue», «salió», «se alejó»).
+ *  Cubre lo que la IA suele olvidar: un personaje que entra en la narración sin hablar. No cuenta si aparece «en su mente», «en un recuerdo» o «en la pantalla». */
+function fixEntrances(segs: Array<Record<string, unknown>>, cast: string[], aliasMap: Record<string, string>): number {
+  const esc = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const who = cast.filter(c => c !== 'TN').map(c => { const names = [c, c.split(' ')[0], ...(aliasMap[c] || '').split(',').map(a => a.trim())].filter(n => n.length >= 3); return { c, nm: [...new Set(names)].map(esc).join('|') }; });
+  if (!who.length) return 0;
+  const IN = '(?:apareci\\p{L}*|entr(?:ó|o|aba|ando)|lleg(?:ó|o|aba|ando)|se acerc\\p{L}+|irrump\\p{L}+|se un(?:ió|io)|asom\\p{L}+)', OUT = '(?:se fue|se march\\p{L}+|se alej\\p{L}+|sali(?:ó|o)|se retir\\p{L}+|se despidi\\p{L}+)';
+  const rxIn = who.map(w => new RegExp('(?<![\\p{L}])(?:' + w.nm + ')(?:\\s+[\\p{L}]+){0,2}\\s+' + IN + '(?![\\p{L}])(?!\\s+(?:en|a)\\s+(?:su|mi|tu|la|el)\\s+(?:mente|cabeza|recuerdo|memoria|pantalla|sue[ñn]o|mundo))', 'iu'));
+  const rxOut = who.map(w => new RegExp('(?<![\\p{L}])(?:' + w.nm + ')(?:\\s+[\\p{L}]+){0,2}\\s+' + OUT + '(?![\\p{L}])', 'iu'));
+  const present = new Set<string>(); let added = 0;
+  segs.forEach(x => {
+    const t = String(x.t || ''), isDlg = /^[—–"«]/.test(t.trim()), st = Array.isArray(x.stage) ? x.stage as string[] : [];
+    who.forEach((w, i) => { if (!isDlg && rxIn[i].test(t)) present.add(w.c); });
+    for (const c of present) if (!st.includes(c) && st.length < 3) { st.push(c); added++; }
+    x.stage = st;
+    who.forEach((w, i) => { if (!isDlg && rxOut[i].test(t)) present.delete(w.c); });
+  });
+  return added;
+}
 /** Arregla lo que la IA suele equivocar sin pisar lo que acertó. Solo toca: (1) un café, restaurante o parque que NINGUNA parte del capítulo menciona; (2) la hora, si el texto habla claramente de una sola (2 menciones o más);
  *  (3) «exterior» cuando el lugar es un edificio (hospital, pasillo, oficina…) y la línea no habla de la calle. Nunca cambia una habitación por otra a partir de una palabra suelta («sala de lectura» ya no vuelve todo «sala»). */
 function fixScene(segs: Array<Record<string, unknown>>, text: string, prevPlace = '', fullText = ''): number {
@@ -787,6 +806,7 @@ async function run(req: Request, env: Env): Promise<Response> {
       for (const x of all) delete x.lab;
       if (ok && all.length) {
         script = all; rep.escena_corregida = fixScene(script, text, pn > 1 && sp1.length ? String(sp1[sp1.length - 1].place || '') : '', fullText);
+        rep.entradas = fixEntrances(script, cast, aliasMap);
         // segunda pasada de emociones con el primer modelo de la lista
         try {
           const n = await refineEmotions(script, conSprite.length > 1 ? conSprite : emos, async (prompt) => { const b = await budget(); if (b) throw new Error('presupuesto'); const out = await replicate(models[0], textIn(models[0], { prompt, max_tokens: 1500, temperature: 0.3 }), TOKEN); await spend('analysis', num('VN_COST_EMO', 0.005), 'EMOCIONES · ' + models[0].slice(0, 100)); return Array.isArray(out) ? out.join('') : String(out); }, 3, storyInfo);
