@@ -210,6 +210,7 @@ const KW_EMO: Array<[string, RegExp]> = [
   ['sonrojado', /😳|🥺|sonroj\w*|rubor\w*|se puso colorad\w*|avergonz\w*|le ardieron las mejillas/i],
   ['triste', /😢|😞|💔|llor\w*|l[aá]grim\w*|trist\w*|sollo\w*|se le quebr[óo] la voz|nudo en la garganta/i],
   ['feliz', /😊|😄|😁|🥰|sonri[óo]|sonri[eé]|sonr[ií]e|r[ií]o\b|rieron|risa|feliz|felices|alegr\w*|content[ao]s?|abraz\w*/i],
+  ['cafe', /\b(un|el|su|otro|ese|aquel) (vaso|caf[eé]|t[eé]|taza)\b|\b(una|la|su|otra) taza\b|un vaso en cada mano|sorb\w+|bebi[óo]|dio un trago|tom[óo] un (trago|sorbo)/i],      // al final: una emoción de verdad (triste, feliz…) gana a «tiene un vaso en la mano»
 ];
 function kwEmo(t: string, emos: string[]): string | null { for (const [k, rx] of KW_EMO) if (emos.includes(k) && rx.test(t)) return k; return null; }
 /** Segunda pasada: los tramos que quedaron en neutral se vuelven a mirar con el contexto de las líneas de al lado */
