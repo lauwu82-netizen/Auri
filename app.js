@@ -9958,7 +9958,8 @@ async function vnrBgQueue(cu, prog) {
   const use = (pl, row) => { v.bgs[pl] = row.url; v.bgAdj[row.url] = { x: row.pos_x, y: row.pos_y, z: row.zoom }; };
   const places = []; v.script.forEach(b => { if (b.place && !places.includes(b.place)) places.push(b.place); });
   places.forEach(pl => { const k = by[pl] ? pl : Object.keys(by).filter(q => pl.includes(q)).sort((a, b) => b.length - a.length)[0]; if (k) use(pl, by[k]); });     // el lugar de la IA puede ser más largo (p. ej. "school-classroom-interior-day"): vale el fondo tuyo cuyo lugar esté contenido
-  const need = places.filter(pl => !v.bgs[pl]).slice(0, 4);
+  const uses = {}; v.script.forEach(b => { if (b.place) uses[b.place] = (uses[b.place] || 0) + 1; });
+  const need = places.filter(pl => !v.bgs[pl]).sort((a, b) => (uses[b] || 0) - (uses[a] || 0)).slice(0, 6);      // los lugares que más se ven primero; antes eran solo 4 y el resto se quedaba con el fondo de otro lugar
   if (need.length && cu && vnOn()) {
     let done = 0; note(0, need.length);
     // Uno por uno (no todos a la vez): Replicate acepta pocas peticiones por minuto y, pedidos en ráfaga, el 4.º fondo siempre se quedaba sin crearse.
@@ -9977,7 +9978,12 @@ async function vnrBgQueue(cu, prog) {
   }
   if (VNR !== v) return;
   const have = Object.values(v.bgs).filter(u => !(v.bgAdj || {})[u]);          // creados con IA (sin ajuste propio)
-  places.forEach(pl => { if (v.bgs[pl]) return; if (any.length) use(pl, any[[...pl].reduce((q, ch) => q + ch.charCodeAt(0), 0) % any.length]); else if (have.length) v.bgs[pl] = have[[...pl].reduce((q, ch) => q + ch.charCodeAt(0), 0) % have.length]; });
+  places.forEach(pl => {
+    if (v.bgs[pl]) return; if (any.length) { use(pl, any[[...pl].reduce((q, ch) => q + ch.charCodeAt(0), 0) % any.length]); return; }
+    if (!have.length) return;
+    const where = /-(interior|exterior)-/.exec(pl), same = where ? places.filter(q => v.bgs[q] && !(v.bgAdj || {})[v.bgs[q]] && q.includes('-' + where[1] + '-')) : [];      // sin fondo propio: se toma uno ya listo del mismo tipo (dentro o fuera) antes que cualquiera
+    const pool = same.length ? same.map(q => v.bgs[q]) : have; v.bgs[pl] = pool[[...pl].reduce((q, ch) => q + ch.charCodeAt(0), 0) % pool.length];
+  });
   const pg = v.pages[v.i]; if (pg && pg.place && v.bgs[pg.place]) vnrDraw();
 }
 const VN_PLACE_LABELS = { 'cozy-cafe': 'Cafetería', 'library': 'Biblioteca', 'workshop': 'Taller', 'school-hallway': 'Pasillo', 'school-classroom': 'Salón de clases', 'university-campus': 'Universidad', 'bedroom': 'Habitación', 'kitchen': 'Cocina', 'living-room': 'Sala', 'park': 'Parque', 'city-street-evening': 'Calle', 'beach': 'Playa', 'forest': 'Bosque', 'gothic-church': 'Iglesia', 'hospital-room': 'Hospital', 'rooftop': 'Azotea', 'nightclub-stage': 'Club', 'office': 'Oficina', 'garden': 'Jardín', 'cemetery': 'Cementerio', 'train-station': 'Estación', 'mansion-interior': 'Mansión', 'home-interior': 'Casa' };
@@ -10148,7 +10154,7 @@ function vnFixWho(items, raw, names, lead = true) {
       for (let j = i + 1; j < Math.min(items.length, i + 4); j++) { const r = info[j]; if (!r) continue; if (r.who) { const nm = find(r.t, r.who); if (nm) { items[i].who = nm; q.who = nm; } } break; }
       if (!q.who) { const w = items[i].who; if (w && find(q.t) === w) { const o = (items[i].stage || []).find(n => n !== w); if (o) items[i].who = o; } }   // nadie se nombra a sí mismo
     });
-    items.forEach(x => { if (x.who && Array.isArray(x.stage) && !x.stage.includes(x.who)) { if (x.stage.length >= 3) x.stage.pop(); x.stage.push(x.who); } });
+    items.forEach(x => { if (x.who && !x.ext && Array.isArray(x.stage) && !x.stage.includes(x.who)) { if (x.stage.length >= 3) x.stage.pop(); x.stage.push(x.who); } });
     let lw = ''; items.forEach(x => { if (/^\s*[—–-]\s*[a-záéíóúñü]/.test(String(x.t || ''))) { if (!x.focus && lw) x.focus = lw; } else if (x.who) lw = x.who; else lw = ''; });      // la línea «— dijo X» mantiene el foco en quien acaba de hablar
   } catch (e) { /* si algo falla, se deja el guion de la IA tal cual */ }
   return items;
@@ -10177,12 +10183,13 @@ async function vnrServer(cu, local, ocName, useOc, ch, names, rawText, part, las
   d.script = vnSplitLines(vnFixText(d.script, rawText, names, pk === 1, pk === 1 ? !more : !!lastPart));      // cada parte solo arregla su propio tramo del texto
   vnFixWho(d.script, rawText, names, pk === 1);
   const nm = n => String(n || '').toUpperCase() === 'TN' ? (useOc ? ocName : '') : n || '';
-  let place = '';
+  let place = '', lastSt = [];
   const texts = d.script.map(x => {
     const st = (x.stage || []).map(nm).filter(Boolean), who = nm(x.who); if (x.place) place = x.place;
-    const fc = nm(x.focus); for (const w of [who, fc]) if (w && !st.includes(w)) { if (st.length >= 3) st.pop(); st.push(w); }      // quien habla (o de quien trata la frase) siempre se ve, aunque la IA no lo haya puesto en escena
-    const emo = x.emo || 'neutral', emos = {}; Object.entries(x.emos && typeof x.emos === 'object' ? x.emos : {}).forEach(([k, v]) => { const kk = nm(k); if (kk && v) emos[kk] = String(v); }); if (who) emos[who] = emo;      // emoción de cada personaje presente; quien habla siempre lleva la del tramo
-    return { text: useOc ? fillHE(fillTN(String(x.t), ocName || t('Lectora')), ch) : String(x.t), who, emo, emos, stage: st, hid: (x.hid || []).map(nm).filter(Boolean), focus: who || fc || st[0] || '', place };
+    const fc = nm(x.focus); for (const w of x.ext ? [fc] : [who, fc]) if (w && !st.includes(w)) { if (st.length >= 3) st.pop(); st.push(w); }      // quien habla (o de quien trata la frase) siempre se ve, aunque la IA no lo haya puesto en escena
+    if (!st.length && lastSt.length) st.push(...lastSt); lastSt = st.slice();      // si la IA no puso a nadie en escena (p. ej. habla alguien sin sprite), se quedan los de la línea anterior
+    const emo = x.emo || 'neutral', emos = {}; Object.entries(x.emos && typeof x.emos === 'object' ? x.emos : {}).forEach(([k, v]) => { const kk = nm(k); if (kk && v) emos[kk] = String(v); }); if (who && !x.ext) emos[who] = emo;      // emoción de cada personaje presente; quien habla siempre lleva la del tramo
+    return { text: useOc ? fillHE(fillTN(String(x.t), ocName || t('Lectora')), ch) : String(x.t), who, emo, emos, stage: st, hid: (x.hid || []).map(nm).filter(Boolean), focus: x.ext ? (fc || st[0] || '') : who || fc || st[0] || '', place };
   });
   const lt = local.filter(b => !b.sep && !b.chat && !b.cg).length, out = []; let seen = 0, ti = 0;
   local.forEach(b => { if (b.sep || b.chat || b.cg) { const upto = lt ? Math.round(seen / lt * texts.length) : texts.length; while (ti < upto) out.push(texts[ti++]); out.push(b); } else seen++; });
