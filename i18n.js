@@ -4071,6 +4071,7 @@ window.I18N = { en: {
   "¡Beee!": "Baaa!",
   "¡Blub!": "Blub!",
   "¡Glu, glu!": "Glub, glub!",
+  "3 adornos de foto, 1 separador de escenas y 1 mascota 8-bit": "3 photo ornaments, 1 scene divider and 1 8-bit pet",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",

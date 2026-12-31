@@ -8918,7 +8918,7 @@ function shopCatalog() {                                 // lista de lo que se v
   const l = [], add = (sku, cat, name, desc, price, grants, prev, ty) => l.push({ sku, cat, name, desc, price, grants, prev, ty });
   const pk = (n, ks) => add('pack:coquette' + n, 'marcos', t('Coquette · Pack {n}', { n }), ks.map(k => CQ[k][0]).join(', '), 300, ks, ks, 'Pack de adornos');
   pk(1, ['cq:flores', 'cq:mariposas', 'cq:joya']); pk(2, ['cq:corazones', 'cq:vichy', 'cq:perlas']);
-  ZODIAC.forEach(([z, zn]) => { const ks = ['d', 's', 'b'].map(c => `cq:zod-${z}-${c}`); add('pack:zod-' + z, 'marcos', t('Zodiaco · {n}', { n: t(zn) }), ks.map(k => t(CQ[k][0])).join(', '), 300, ks, ks, 'Pack de adornos'); ks.forEach(k => add(k, 'marcos', CQ[k][0], CQ[k][1] === 'top' ? 'Adorno para arriba de tu foto' : 'Adorno para abajo de tu foto', 120, [k], [k], 'Adorno Zodiaco')); });
+  ZODIAC.forEach(([z, zn]) => { const ks = ['d', 's', 'b'].map(c => `cq:zod-${z}-${c}`), all = [...ks, 'sep:zod-' + z, 'pet:zod-' + z]; add('pack:zod-' + z, 'marcos', t('Zodiaco · {n}', { n: t(zn) }), t('3 adornos de foto, 1 separador de escenas y 1 mascota 8-bit'), 500, all, all, 'Pack de adornos'); ks.forEach(k => add(k, 'marcos', CQ[k][0], CQ[k][1] === 'top' ? 'Adorno para arriba de tu foto' : 'Adorno para abajo de tu foto', 120, [k], [k], 'Adorno Zodiaco')); });
   ['cq:flores', 'cq:mariposas', 'cq:joya', 'cq:corazones', 'cq:vichy', 'cq:perlas'].forEach(k => add(k, 'marcos', CQ[k][0], CQ[k][1] === 'top' ? 'Adorno para arriba de tu foto' : 'Adorno para abajo de tu foto', 120, [k], [k], 'Adorno Coquette'));
   ['kawaii', 'retro', 'victoriano', 'futurista', 'antiguo', 'misterio', 'cuervo', 'michis', 'arcoiris'].forEach(k => add('skin:' + k, 'skins', CS_PACKS[k][0], CS_PACKS[k][1], 300, ['skin:' + k], ['skin:' + k], 'Skin de chat'));
   Object.keys(BOWS).forEach(k => add('bow:' + k, 'marcos', t('Lazo {c}', { c: t(BOWS[k][3]).toLowerCase() }), 'Moñito para tu foto de perfil', 100, ['bow:' + k], ['bow:' + k], 'Lazo para el perfil'));
@@ -8947,6 +8947,12 @@ function shOwned(x) {
   return x.grants.every(k => it.includes(k) || (k.startsWith('cq:') && (u.cq || []).includes(k)) || (k.startsWith('skin:') && (u.skins || []).includes(k.slice(5))) || (k.startsWith('bow:') && (u.bows || []).includes(k.slice(4))));
 }
 function shPrev(x, big) {
+  if (/^pack:zod-/.test(x.sku) && x.prev.length === 5) {      // paquete del zodiaco: 3 adornos + separador + mascota
+    const im = p => COS_IMG[p] ? `<img src="${esc(COS_IMG[p])}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" fetchpriority="low">` : '';
+    if (!big) return `<span class="sh-pv multi zpk">${x.prev.slice(0, 3).map(im).join('')}<i class="zpk-more">+2</i></span>`;
+    const tile = (k, lab) => `<span class="zpk-t">${k.startsWith('sep:') ? sepHTML('sep-mini', k.slice(4)) : k.startsWith('pet:') ? `<span class="pet-prev sh-pet" style="--pet:url('pets/${k.slice(4)}.png')"></span>` : im(k)}<small>${esc(lab)}</small></span>`;
+    return `<span class="zpk-grid">${x.prev.map((k, i) => tile(k, i < 3 ? t('Adorno {n}', { n: i + 1 }) : k.startsWith('sep:') ? t('Separador') : t('Mascota 8-bit'))).join('')}</span>`;
+  }
   if (x.prev.length > 1 && x.prev[0].startsWith('rbg:')) return `<span class="sh-pv rbg-multi">${x.prev.map(k => `<span class="rbg-opt rw-bgw" data-rbg="${k.slice(4)}"><i class="rbg-sw"></i></span>`).join('')}</span>`;
   if (big && /^(prog|rib|sep|amb):/.test(x.prev[0])) { const [dk, dv] = x.prev[0].split(':'); return rwDemo(dk, dv); }
   const k = x.prev[0], im = p => COS_IMG[p] ? `<img src="${esc(COS_IMG[p])}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" fetchpriority="low">` : '';
