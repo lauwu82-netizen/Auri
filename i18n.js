@@ -4077,6 +4077,12 @@ window.I18N = { en: {
   "Revisando…": "Reviewing…",
   "No se pudo revisar: {e}": "Could not review: {e}",
 
+  "Paquetes": "Bundles",
+  "Filtrar por signo": "Filter by sign",
+  "Adornos del zodiaco": "Zodiac ornaments",
+  "Packs del zodiaco": "Zodiac bundles",
+  "Mascotas del zodiaco": "Zodiac pets",
+  "Otras mascotas": "Other pets",
   "Tiene redes": "Has socials",
   "Este libro todavía no está en la nube.": "This book is not in the cloud yet.",
   "Falta correr el SQL 123 en Supabase.": "SQL 123 still needs to be run in Supabase.",

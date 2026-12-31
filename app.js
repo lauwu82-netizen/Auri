@@ -8249,6 +8249,7 @@ document.addEventListener('click', e => {
       $('#ip-msg').value = ''; toast(t('Recibido. Lo revisaremos.'));
     },
     'sync-now': () => syncNow(el),
+    'zf': () => { ZF = el.dataset.z || ''; KEEP = true; render(); },
     'ai-rerun': async () => {      // la revisión de la IA no aparece (se perdió o falló): la autoría la vuelve a pedir y se ve el resultado
       const sid = el.dataset.id, cid = el.dataset.cid, st0 = allStories().find(v => v.id === sid), c0 = st0 && st0.chapters.find(c => String(c.id) === String(cid)), cu = c0 && cUuid(sid, c0.id); if (!c0 || !cu) return toast(t('No se pudo pedir la revisión.'));
       el.disabled = true; el.textContent = t('Revisando…'); AI_RUN.add(cu);
@@ -8724,6 +8725,7 @@ const SA_BUNNY = (() => {
 })();
 /* Dibujos en CSS/SVG de cada categoría de cosméticos (no usan cosméticos reales: son ilustraciones) */
 function shArt(k) {
+  if (k === 'paquetes') return '<span class="sa-pk"><i></i><b></b></span>';
   if (k === 'marcos') return '<span class="sa-fr"><i></i></span><span class="sa-fr2"></span>';
   if (k === 'formas') {
     const av = (getUsers()[S.user] || {}).avatar;
@@ -8913,7 +8915,7 @@ function buyView(kind) {
   <p class="helper buy-note"><button type="button" class="link-btn" data-act="refund-ask">${t('¿Necesitas un reembolso?')}</button></p></main>`;
 }
 /* ---------- Tienda: cosméticos (precios en AuriCoins; los reales y las ofertas vienen de la tabla shop_items, SQL 92) ---------- */
-const SHOP_CATS = [['marcos', 'Marcos', 'frame'], ['formas', 'Formas de foto', 'frame'], ['bordes', 'Formas de banner', 'bg'], ['skins', 'Skins de chat', 'bg'], ['mascotas', 'Mascotas', 'pet'], ['sprites', 'Sprites sorpresa', 'bg']];   // Marcos = todo lo que decora tu perfil (Coquette, lazos, formas y bordes)
+const SHOP_CATS = [['marcos', 'Marcos', 'frame'], ['paquetes', 'Paquetes', 'pack'], ['formas', 'Formas de foto', 'frame'], ['bordes', 'Formas de banner', 'bg'], ['skins', 'Skins de chat', 'bg'], ['mascotas', 'Mascotas', 'pet'], ['sprites', 'Sprites sorpresa', 'bg']];   // Marcos = todo lo que decora tu perfil (Coquette, lazos, formas y bordes)
 let SHOP_DB = null, SHOP_MY = null, SHOP_DBT = 0, SHOP_CR = {};                        // tabla de precios y ofertas (null = aún no cargada o sin crear)
 function shopDb() {
   if (!rwOn() || Date.now() - SHOP_DBT < 30000) return; SHOP_DBT = Date.now();
@@ -8923,9 +8925,9 @@ function shopDb() {
 }
 function shopCatalog() {                                 // lista de lo que se vende, con precio y oferta
   const l = [], add = (sku, cat, name, desc, price, grants, prev, ty) => l.push({ sku, cat, name, desc, price, grants, prev, ty });
-  const pk = (n, ks) => add('pack:coquette' + n, 'marcos', t('Coquette · Pack {n}', { n }), ks.map(k => CQ[k][0]).join(', '), 300, ks, ks, 'Pack de adornos');
+  const pk = (n, ks) => add('pack:coquette' + n, 'paquetes', t('Coquette · Pack {n}', { n }), ks.map(k => CQ[k][0]).join(', '), 300, ks, ks, 'Pack de adornos');
   pk(1, ['cq:flores', 'cq:mariposas', 'cq:joya']); pk(2, ['cq:corazones', 'cq:vichy', 'cq:perlas']);
-  ZODIAC.forEach(([z, zn]) => { const ks = ['d', 's', 'b'].map(c => `cq:zod-${z}-${c}`), all = [...ks, 'sep:zod-' + z, 'pet:zod-' + z]; add('pack:zod-' + z, 'marcos', t('Zodiaco · {n}', { n: t(zn) }), t('3 adornos de foto, 1 separador de escenas y 1 mascota 8-bit'), 500, all, all, 'Pack de adornos'); ks.forEach(k => add(k, 'marcos', CQ[k][0], CQ[k][1] === 'top' ? 'Adorno para arriba de tu foto' : 'Adorno para abajo de tu foto', 120, [k], [k], 'Adorno Zodiaco')); });
+  ZODIAC.forEach(([z, zn]) => { const ks = ['d', 's', 'b'].map(c => `cq:zod-${z}-${c}`), all = [...ks, 'sep:zod-' + z, 'pet:zod-' + z]; add('pack:zod-' + z, 'paquetes', t('Zodiaco · {n}', { n: t(zn) }), t('3 adornos de foto, 1 separador de escenas y 1 mascota 8-bit'), 500, all, all, 'Pack de adornos'); ks.forEach(k => add(k, 'marcos', CQ[k][0], CQ[k][1] === 'top' ? 'Adorno para arriba de tu foto' : 'Adorno para abajo de tu foto', 120, [k], [k], 'Adorno Zodiaco')); });
   ['cq:flores', 'cq:mariposas', 'cq:joya', 'cq:corazones', 'cq:vichy', 'cq:perlas'].forEach(k => add(k, 'marcos', CQ[k][0], CQ[k][1] === 'top' ? 'Adorno para arriba de tu foto' : 'Adorno para abajo de tu foto', 120, [k], [k], 'Adorno Coquette'));
   ['kawaii', 'retro', 'victoriano', 'futurista', 'antiguo', 'misterio', 'cuervo', 'michis', 'arcoiris'].forEach(k => add('skin:' + k, 'skins', CS_PACKS[k][0], CS_PACKS[k][1], 300, ['skin:' + k], ['skin:' + k], 'Skin de chat'));
   Object.keys(BOWS).forEach(k => add('bow:' + k, 'marcos', t('Lazo {c}', { c: t(BOWS[k][3]).toLowerCase() }), 'Moñito para tu foto de perfil', 100, ['bow:' + k], ['bow:' + k], 'Lazo para el perfil'));
@@ -9249,12 +9251,17 @@ function rwView(side, cat) {
     shopWallet(); shopDb(); const c = sd[2].find(x => x[0] === cat), items = rwItems(cat), sale = rwShop(cat), bal = shopBal();
     return `<main class="page shop">${back}${nav}<div class="section-head shop-head"><div><h1>${t(c[1])}</h1><p>${t(sd[0])}</p></div></div>
     ${rwDemoCat(cat)}
-    ${sale.length ? `<p class="helper">${t('Tienes')} <b>${fmtN(bal.coins)}</b> <i class="coin sm" aria-hidden="true"></i></p><div class="sh-cgrid rw-sale">${sale.map(shCard).join('')}</div>` : ''}
+    ${sale.length ? `<p class="helper">${t('Tienes')} <b>${fmtN(bal.coins)}</b> <i class="coin sm" aria-hidden="true"></i></p>${cat === 'sep' ? zChips() : ''}<div class="sh-cgrid rw-sale">${sale.filter(x => cat !== 'sep' || !ZF || zSign(x) === ZF).map(shCard).join('')}</div>` : ''}
     ${items.length ? `<div class="set-col"><span>${t('Tus opciones')}</span><div class="rbg-grid rw-grid">${items.join('')}</div></div><p class="helper buy-note">${t('Más cosméticos llegarán pronto.')}</p>` : `<div class="panel sh-empty rw-soon"><span class="rw-sa">${rwArt(cat)}</span><span>${t('Aquí pronto habrá cosméticos nuevos.')}</span></div>`}
     <a class="button ghost sm rw-set" href="#/settings/${side === 'lectura' ? 'lectura' : 'escritura'}">${t('Abrir ajustes')}</a></main>`;
   }
   return `<main class="page shop">${back}${nav}<div class="section-head shop-head"><div><h1>${t(sd[0])}</h1><p>${t(sd[1])}</p></div></div>
   <div class="sh-cats">${sd[2].map(([k, n]) => { const c = rwItems(k).length + rwShop(k).length; return `<a class="sh-cc" href="#/shop/lyes/${side}/${k}" data-replace><span class="sh-art" aria-hidden="true">${rwArt(k)}</span><span class="sh-ct"><b>${t(n)}</b><small>${c ? t('{n} cosméticos', { n: c }) : t('Próximamente')}</small></span></a>`; }).join('')}</div></main>`;
+}
+let ZF = '';                                                               // signo elegido en el filtro del zodiaco ('' = todos)
+const zSign = x => { const m = /zod-([a-z]+)/.exec(x.sku); return m ? m[1] : ''; };
+function zChips() {
+  return `<div class="zf-row" role="group" aria-label="${esc(t('Filtrar por signo'))}"><button type="button" class="zf-chip${ZF ? '' : ' on'}" data-act="zf" data-z="" aria-pressed="${!ZF}">${t('Todos')}</button>${ZODIAC.map(([z, zn]) => `<button type="button" class="zf-chip${ZF === z ? ' on' : ''}" data-act="zf" data-z="${z}" aria-pressed="${ZF === z}">${t(zn)}</button>`).join('')}</div>`;
 }
 function catView(cat) {
   if (cat === 'sprites') return spritesView();
@@ -9263,7 +9270,14 @@ function catView(cat) {
   return `<main class="page shop"><a class="back" href="${shopBackHref()}" data-dir="prev">‹ ${t('Volver')}</a>
   <div class="section-head shop-head"><div><h1>${t(c[1])}</h1><p>${t('Tienes')} <b>${fmtN(b.coins)}</b> <i class="coin sm" aria-hidden="true"></i></p></div></div>
   ${c[0] === 'skins' ? `<p class="notice sh-note">${t('Las skins de chat sirven para chatear con otras personas y en los libros de chat. Las burbujas también se ven en las novelas visuales.')}</p>` : ''}
-  ${items.length ? (c[0] === 'marcos' ? [['Pack de adornos', 'Packs Coquette'], ['Adorno Coquette', 'Adornos Coquette'], ['Lazo para el perfil', 'Lazos'], ['Borde de la foto', 'Bordes de color']].map(([ty, h]) => { const l = items.filter(x => x.ty === ty); return l.length ? `<div class="section-head sh-sec"><div><h2>${t(h)}</h2></div></div><div class="sh-cgrid">${l.map(shCard).join('')}</div>` : ''; }).join('') : `<div class="sh-cgrid">${items.map(shCard).join('')}</div>`) : `<div class="panel sh-empty"><span>${t('Aún no hay nada aquí.')}</span></div>`}
+  ${items.length ? (() => {
+    const zon = ['marcos', 'paquetes', 'mascotas'].includes(c[0]) && items.some(zSign), keep = x => !ZF || zSign(x) === ZF;
+    const secs = c[0] === 'marcos' ? [['Adorno Coquette', 'Adornos Coquette'], ['Adorno Zodiaco', 'Adornos del zodiaco'], ['Lazo para el perfil', 'Lazos'], ['Borde de la foto', 'Bordes de color']].map(([ty, h]) => [h, items.filter(x => x.ty === ty && keep(x))])
+      : c[0] === 'paquetes' ? [['Packs del zodiaco', items.filter(x => zSign(x) && keep(x))], ['Packs Coquette', items.filter(x => !zSign(x) && !ZF)]]
+      : c[0] === 'mascotas' && zon ? [['Mascotas del zodiaco', items.filter(x => zSign(x) && keep(x))], ['Otras mascotas', items.filter(x => !zSign(x) && !ZF)]] : [['', items.filter(x => !ZF || zSign(x) === ZF)]];
+    const body = secs.map(([h, l]) => l.length ? (h ? `<div class="section-head sh-sec"><div><h2>${t(h)}</h2></div></div>` : '') + `<div class="sh-cgrid">${l.map(shCard).join('')}</div>` : '').join('');
+    return (zon ? zChips() : '') + (body || `<div class="panel sh-empty"><span>${t('Aún no hay nada aquí.')}</span></div>`);
+  })() : `<div class="panel sh-empty"><span>${t('Aún no hay nada aquí.')}</span></div>`}
   <p class="helper buy-note">${t('Lo que compras es tuyo para siempre.')}</p></main>`;
 }
 /** Probar un cosmético de Marcos en tu propio perfil antes de comprarlo (no se guarda nada): se mueve, se agranda y se gira como en tus adornos */
@@ -9311,7 +9325,7 @@ function shopSheet(sku) {
   const have = shopBal().coins, miss = x.cost - have, own = shOwned(x), m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box sh-sheet" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button>
     ${shPrev(x, true)}<span class="sh-ty">${esc(t(x.ty))}</span><h2>${esc(x.name)}</h2><p class="helper">${esc(t(x.desc))}</p>${shCred(x.sku)}${isOwner() ? `<label class="sh-own-cr"><span>${t('Creadora')}</span><select class="select" data-cr-sel><option value="">${t('Ninguna')}</option></select></label>` : ''}
-    ${['marcos', 'formas'].includes(x.cat) ? `<button type="button" class="button secondary" data-try>${t('Probar en mi perfil')}</button>` : ''}
+    ${['marcos', 'paquetes', 'formas'].includes(x.cat) ? `<button type="button" class="button secondary" data-try>${t('Probar en mi perfil')}</button>` : ''}
     ${own ? `<p class="sh-note">${t('Ya lo tienes.')}</p><button type="button" class="button ghost" data-no>${t('Cerrar')}</button>`
       : miss > 0 ? `<div class="sh-miss"><b>${t('Te faltan {n} AuriCoins', { n: fmtN(miss) })}</b><small>${t('Tienes {h} y esto cuesta {p}.', { h: fmtN(have), p: fmtN(x.cost) })}</small><span class="ms-bar"><i style="width:${Math.min(100, Math.round(have / x.cost * 100))}%"></i></span></div>
         <a class="button" href="#/shop/comprar/monedas" data-no>${t('Conseguir AuriCoins')}</a><button type="button" class="button ghost" data-no>${t('Ahora no')}</button><p class="helper">${t('Al comprar, vuelves a este cosmético.')}</p>`
