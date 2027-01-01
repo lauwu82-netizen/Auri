@@ -4729,16 +4729,15 @@ async function sbPushPet() {
   await sbApi('/rest/v1/profiles?id=eq.' + s.uid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { pet: u.pet || null } });
 }
 function openPets() {
-  const me = S.user, mu = getUsers()[me] || {}, cur = mu.pet || '', list = Object.entries(PETS).filter(([k]) => isOwner() || k === mu.petF || hasItem(S.user, 'pet:' + k));
-  const m = document.createElement('div'); m.className = 'modal sheet';
-  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Mascota 8-bit')}</h2><p class="helper">${t(isOwner() ? 'Camina por tu portada, saluda cuando alguien entra a tu perfil y se duerme un rato. Solo para ti por ahora.' : 'Camina por tu portada, saluda cuando alguien entra a tu perfil y se duerme un rato. Es exclusiva de quienes entraron al Top 50.')}</p>
-    <div class="pet-grid"><button type="button" class="pet-opt ${cur ? '' : 'on'}" data-pet=""><span class="pet-prev none">✕</span><b>${t('Ninguna')}</b></button>${list.map(([k, v]) => `<button type="button" class="pet-opt ${cur === k ? 'on' : ''}" data-pet="${k}"><span class="pet-prev" style="--pet:url('pets/${k}.png')"></span><b>${t(v[0])}</b></button>`).join('')}</div></div>`;
-  m.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-pet]');
-    if (b) { const us = getUsers(); if (!us[me]) return; us[me].pet = b.dataset.pet; G.set('users', us); sbPushPet(); toast(t('Mascota guardada')); m.remove(); PETG = { e: '', t: 0 }; render(); return; }
-    if (ev.target === m || ev.target.closest('[data-no]')) m.remove();
-  });
+  const me = S.user, mu0 = getUsers()[me] || {}, list = Object.entries(PETS).filter(([k]) => isOwner() || k === mu0.petF || hasItem(S.user, 'pet:' + k));
+  const m = document.createElement('div'); m.className = 'modal sheet'; const curP = () => (getUsers()[me] || {}).pet || '';
+  const pv = (k, big) => `<span class="pet-prev${big ? ' big' : ''}${k ? '' : ' none'}" ${k ? `style="--pet:url('pets/${k}.png')"` : ''}>${k ? '' : '✕'}</span>`;
+  m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Mascota 8-bit')}</h2><p class="helper">${t(isOwner() ? 'Camina por tu portada, saluda cuando alguien entra a tu perfil y se duerme un rato. Solo para ti por ahora.' : 'Camina por tu portada, saluda cuando alguien entra a tu perfil y se duerme un rato.')}</p><div class="rail-mt"></div></div>`;
+  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-no]')) m.remove(); });
   document.body.appendChild(m);
+  mountRail(m.querySelector('.rail-mt'), { id: 'pets', cur: curP, prev: () => pv(curP(), true), prevLabel: () => curP() && PETS[curP()] ? t(PETS[curP()][0]) : t('Ninguna'),
+    items: [{ k: '', cat: 'basic', label: t('Ninguna'), html: pv('') }, ...list.map(([k, v]) => ({ k, cat: petCat(k), label: t(v[0]), html: pv(k) }))],
+    onPick: it => { const us = getUsers(); if (!us[me]) return; us[me].pet = it.k; G.set('users', us); sbPushPet(); toast(t('Mascota guardada')); PETG = { e: '', t: 0 }; KEEP = true; render(); } });
 }
 /* Ambientes de lectura (solo libros tradicionales): partículas suaves sobre el texto. Gratis o con pase; quien lee puede apagarlos */
 const AMBS = { off: ['Ninguno', 'free', '🚫'], rain: ['Lluvia', 'free', '🌧️'], snow: ['Nieve', 'free', '❄️'], fog: ['Niebla', 'free', '🌫️'], fireflies: ['Luciérnagas', 'pass', '✨'], stars: ['Estrellas', 'pass', '⭐'], petals: ['Pétalos', 'pass', '🌸'], stardust: ['Polvo de estrellas', 'founder', '✨'], hearts: ['Corazones flotantes', 'pass', '💗'] };
@@ -6853,6 +6852,33 @@ ${isOwner() ? `<h3 class="ep-h">${EPI.spark}<span>${t('Pruebas de Auri')}</span>
     <div class="ep-actions"><button type="submit" class="button ep-save-b">${t('Guardar')}</button><a class="button secondary" href="#/profile" data-dir="prev">${t('Cancelar')}</a></div>
   </form></main>`;
 }
+/* --- Selector en fila: vista grande de lo elegido + filtros + una sola fila que se desliza a la derecha (sin pantallas larguísimas hacia abajo) --- */
+const RAILS = {};                                              // id → { f: filtro, x: posición del deslizado } (se conserva al volver a dibujar)
+const RAIL_CATS = { basic: 'Básicos', vip: 'VIP', event: 'Eventos', zod: 'Zodiaco', fund: 'Fundador' };
+/** cfg: { id, items:[{k, cat, label, html, off?}], cur, prev?: () => html, prevLabel, onPick(item), hint } */
+function mountRail(box, cfg) {
+  const st = RAILS[cfg.id] = RAILS[cfg.id] || { f: 'all', x: 0 };
+  const cats = Object.keys(RAIL_CATS).filter(c => cfg.items.some(i => i.cat === c));
+  if (st.f !== 'all' && !cats.includes(st.f)) st.f = 'all';
+  const paint = () => {
+    const cur = cfg.cur(), shown = cfg.items.filter(i => st.f === 'all' || i.cat === st.f);
+    box.innerHTML = `<div class="rail">${cfg.prev ? `<div class="rail-prev">${cfg.prev()}<span>${esc((typeof cfg.prevLabel === 'function' ? cfg.prevLabel() : cfg.prevLabel) || '')}</span></div>` : ''}
+    ${cats.length > 1 ? `<div class="rail-f" role="tablist">${['all', ...cats].map(c => `<button type="button" role="tab" class="rail-chip${st.f === c ? ' on' : ''}" data-rf="${c}" aria-selected="${st.f === c}">${esc(t(c === 'all' ? 'Todos' : RAIL_CATS[c]))}</button>`).join('')}</div>` : ''}
+    <div class="rail-row">${shown.map(i => `<button type="button" class="rail-it${i.k === cur ? ' on' : ''}" data-ri="${esc(i.k)}" ${i.off ? 'disabled' : ''} aria-pressed="${i.k === cur}" aria-label="${esc(i.label)}"><span class="rail-ic">${i.html}</span><small>${i.k === cur ? esc(t('Equipado')) : esc(i.label)}</small></button>`).join('')}</div>
+    <p class="rail-hint" hidden>${t('Desliza para descubrir más')} →</p></div>`;
+    const row = box.querySelector('.rail-row'), hint = box.querySelector('.rail-hint'); if (!row) return;
+    row.scrollLeft = st.x;
+    const chk = () => { st.x = row.scrollLeft; hint.hidden = row.scrollWidth - row.clientWidth < 8 || row.scrollLeft + row.clientWidth >= row.scrollWidth - 8; };
+    row.addEventListener('scroll', chk, { passive: true }); chk(); requestAnimationFrame(chk);
+  };
+  box.onclick = ev => {
+    const f = ev.target.closest('[data-rf]'); if (f) { st.f = f.dataset.rf; st.x = 0; paint(); return; }
+    const b = ev.target.closest('[data-ri]'); if (!b || b.disabled) return; const it = cfg.items.find(i => i.k === b.dataset.ri); if (it) { cfg.onPick(it); if (box.isConnected) paint(); }
+  };
+  paint();
+}
+const frCat = k => !k || ['own', 'top', 'top:dark', 'adm', 'mod'].includes(k) || k.startsWith('bow:') || k === 'crown' ? 'basic' : k.startsWith('cq:zod-') ? 'zod' : k.startsWith('cq:gala') ? 'vip' : 'event';
+const petCat = k => k.startsWith('zod-') ? 'zod' : k.startsWith('fundador-') ? 'fund' : ['gato', 'perro', 'conejo', 'auri'].includes(k) ? 'basic' : 'event';
 /** Insignias y adornos: abajo (A de Auri, Top 50) y arriba (corona de Owner o cosméticos). Moderación y administración tienen la A fija */
 function openFrames() {
   const me = S.user, n = ownedFrames(me), locked = frameLocked(me), cur = frameKey(me), u = getUsers()[me] || {}, owner = roleOf(me) === 'OWNER', curTop = topKey(me);
@@ -6860,7 +6886,7 @@ function openFrames() {
   const row = (key, label) => `<button type="button" class="fr-opt ${cur === key ? 'on' : ''}" data-fr="${key}">${av(key, '')}<b>${esc(label)}</b>${cur === key ? '<i>✓</i>' : ''}</button>`;
   const rowT = (val, label) => `<button type="button" class="fr-opt ${curTop === val ? 'on' : ''}" data-cos="${val}">${av('', val)}<b>${esc(label)}</b>${curTop === val ? '<i>✓</i>' : ''}</button>`;
   const bot = locked ? `<div class="fr-opt on" style="cursor:default">${av(cur, '')}<b>${esc(t(FR_NAME[cur] || 'Insignia de moderación'))}</b><i>🔒</i></div><p class="helper">${t('La insignia del equipo es fija: no se puede cambiar ni quitar.')}</p>`
-    : n.length ? `<div class="fr-list">${n.map(k => row(k, t(FR_NAME[k]))).join('')}${row('', t('Sin insignia'))}</div>` : `<p class="helper">${t('Aún no tienes insignias.')}</p>`;
+    : n.length ? '<div class="rail-mt" data-rail="frames"></div>' : `<p class="helper">${t('Aún no tienes insignias.')}</p>`;
   const mine = bowsOf(me), avail = [...(owner ? ['crown'] : []), ...mine.map(k => 'bow:' + k), ...cqOf(me).filter(k => CQ[k][1] === 'top')].filter(k => COS_IMG[k]);
   const top = avail.length ? '<div class="adj-ed"></div>' : `<p class="helper">${t('Pronto habrá adornos para ponerte aquí, en la tienda.')}</p>`;
   const ba0 = botAdjOf(me) || { y: 0, s: 1 };
@@ -6888,12 +6914,19 @@ function openFrames() {
     el.style.marginBottom = -y + '%'; el.style.transform = `scale(${z})`; el.style.transformOrigin = '50% 30%';
   });
   document.body.appendChild(m);
+  const rb = m.querySelector('[data-rail="frames"]');
+  if (rb) {
+    const big = k => `<span class="fr"${stageLook(me)}>${avatarHTML(u.avatar, u.name, 'xl')}${ornHTMLk(k, '')}</span>`;
+    mountRail(rb, { id: 'frames', cur: () => cur, prev: () => big(cur), prevLabel: () => cur ? t(FR_NAME[cur] || '') : t('Sin insignia'),
+      items: [...n.map(k => ({ k, cat: frCat(k), label: t(FR_NAME[k]), html: av(k, '') })), { k: '', cat: 'basic', label: t('Sin insignia'), html: av('', '') }],
+      onPick: it => { const us = getUsers(); us[me].frameSel = it.k; G.set('users', us); sbPushFrame(); m.remove(); KEEP = true; render(); openFrames(); } });
+  }
   const box = m.querySelector('.adj-ed'); if (box) adjEditor(m, box, me, avail);
 }
 /** Editor de los adornos de arriba: se arrastran con el dedo, y se ajusta el tamaño y el giro (máximo 2) */
 function adjEditor(m, box, me, avail) {
   const u = getUsers()[me] || {}; let list = topItems(me).map(o => ({ ...o })), sel = 0, drag = null;
-  const draw = () => {
+  let draw = () => {
     if (sel >= list.length) sel = Math.max(0, list.length - 1); const cur = list[sel];
     box.innerHTML = `<p class="helper" style="margin:0 0 8px">${t('Arrastra cada adorno para moverlo. Máximo 2.')}</p>
     <div class="adj-stage"><span class="fr"${stageLook(me)}>${avatarHTML(u.avatar, u.name, 'xl')}${list.map((o, i) => adjHTML(o, ' ed' + (i === sel ? ' sel' : '')).replace('<span ', `<span data-i="${i}" `)).join('')}</span></div>
@@ -6903,7 +6936,7 @@ function adjEditor(m, box, me, avail) {
     <div class="adj-btns"><button type="button" class="button ghost sm ${cur.f ? 'on' : ''}" data-adj="flip" aria-pressed="${!!cur.f}">${t('Voltear (espejo)')}</button><button type="button" class="button ghost sm ${cur.b ? 'on' : ''}" data-adj="behind" aria-pressed="${!!cur.b}">${t(cur.b ? 'Poner delante de la foto' : 'Poner detrás de la foto')}</button></div>
     <div class="adj-btns"><button type="button" class="button ghost sm" data-adj="reset">${t('Restablecer')}</button><button type="button" class="button ghost sm" data-adj="del">${t('Quitar')}</button></div>` : ''}
     <p class="helper" style="margin:12px 0 6px">${list.length >= ADJ_MAX ? t('Ya tienes 2 adornos. Quita uno para cambiarlo.') : t('Añadir un adorno')}</p>
-    <div class="cos-sw">${avail.map(k => `<button type="button" class="cos-b" data-adj="add" data-k="${esc(k)}" ${list.length >= ADJ_MAX ? 'disabled' : ''} aria-label="${esc(k === 'crown' ? t('Corona de Owner') : CQ[k] ? t(CQ[k][0]) : t(BOWS[k.slice(4)] ? BOWS[k.slice(4)][3] : 'Adorno'))}">${cosImg(k)}</button>`).join('')}</div>
+    <div class="rail-mt" data-rail="adj"></div>
     <div class="ep-actions" style="margin-top:14px"><button type="button" class="button" data-adj="save">${t('Guardar')}</button></div>`;
   };
   const place = o => { const el = box.querySelector('.adj.sel'); if (el) { el.style.left = o.x + '%'; el.style.top = o.y + '%'; el.style.width = Math.round(ADJ_W * o.s * 10) / 10 + '%'; el.style.transform = adjTf(o); } };
@@ -6926,6 +6959,10 @@ function adjEditor(m, box, me, avail) {
     else if (a === 'reset') { if (list[sel]) { list[sel] = adjDefault(list[sel].k); draw(); } }
     else if (a === 'save') { const us = getUsers(), cl = adjClean(me, list); us[me].cosAdj = cl; us[me].cosTop = cl.length ? cl[0].k : ''; G.set('users', us); sbPushCos(); m.remove(); KEEP = true; render(); toast(t('Adornos guardados')); }
   });
+  const mountAdd = () => { const rb = box.querySelector('[data-rail="adj"]'); if (!rb) return;
+    mountRail(rb, { id: 'adj', cur: () => '\u0000', items: avail.map(k => ({ k, cat: frCat(k), off: list.length >= ADJ_MAX, html: cosImg(k), label: k === 'crown' ? t('Corona de Owner') : CQ[k] ? t(CQ[k][0]) : t(BOWS[k.slice(4)] ? BOWS[k.slice(4)][3] : 'Adorno') })),
+      onPick: it => { if (list.length >= ADJ_MAX) return toast(t('Máximo 2 adornos arriba.')); list.push(adjDefault(it.k)); sel = list.length - 1; draw(); } }); };
+  const draw0 = draw; draw = () => { draw0(); mountAdd(); };
   draw();
 }
 
