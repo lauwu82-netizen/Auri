@@ -7822,7 +7822,7 @@ function bmApply(scroll) {                              // dibuja la cinta y sub
   document.querySelectorAll('.bm-p').forEach(e => e.classList.remove('bm-p', 'bm-para')); document.querySelectorAll('.bm-sepx').forEach(e => e.remove());
   const m = location.hash.match(/^#\/story\/([^/]+)\/(\d+)/); if (!m) return false; const mk = bmOf(m[1]); if (!mk || mk.idx !== +m[2] - 1) return false;
   const p = document.querySelector('.rf .reader-text p[data-bi="' + mk.pi + '"]'); if (!p) return false; p.classList.add('bm-p');
-  if (mk.w < 0) { p.classList.add('bm-para'); p.insertAdjacentHTML('afterend', sepHTML('scene-sep bm-sepx').replace('</div>', `<small class="bm-cap">${t('Te quedaste aquí')}</small></div>`)); if (scroll) p.scrollIntoView({ block: 'center', behavior: 'auto' }); return true; }
+  if (mk.w < 0) { p.classList.add('bm-para'); p.insertAdjacentHTML('afterend', `<div class="bm-sepx">${sepHTML('scene-sep')}<small class="bm-cap">${t('Guardado')}</small></div>`); if (scroll) p.scrollIntoView({ block: 'center', behavior: 'auto' }); return true; }
   const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('.pc-n') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); let n, pos = 0, wi = 0, target = null;
   while ((n = tw.nextNode()) && !target) { const re = /\S+/g; let q; while ((q = re.exec(n.nodeValue))) { if (wi === mk.w) { target = { n, a: q.index, b: q.index + q[0].length }; break; } wi++; } }
   if (target) { try { const rg = document.createRange(); rg.setStart(target.n, target.a); rg.setEnd(target.n, target.b); const sp = document.createElement('span'); sp.className = 'bm-word'; rg.surroundContents(sp); } catch (e) { /* queda marcado el párrafo */ } }
