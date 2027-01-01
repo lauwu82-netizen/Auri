@@ -1037,7 +1037,7 @@ async function sbRefresh(only) {                          // sube lo tuyo, trae 
       if (me && (q.all || q.soc.has('dm'))) ch = (await sbSyncMsgs()) || ch;
       if (me && q.all) ch = (await sbSyncMod()) || ch;
       if (me && q.all) ch = (await sbSyncPosts()) || ch; else if (!me && q.all) ch = (await sbPullPostsPublic()) || ch;
-      if (me && (q.all || [...q.soc].some(x => x !== 'dm'))) { const set = new Set(q.soc); ['comments', 'comment_likes'].some(x => set.has(x)) && ['comments', 'comment_likes'].forEach(x => set.add(x)); ['pcom', 'pcom_likes'].some(x => set.has(x)) && ['pcom', 'pcom_likes'].forEach(x => set.add(x)); ch = (await sbSyncSocial(q.all ? null : [...set])) || ch; }
+      if (me && (q.all || [...q.soc].some(x => x !== 'dm'))) { const set = new Set(q.soc); ['comments', 'comment_likes', 'comment_reacts'].some(x => set.has(x)) && ['comments', 'comment_likes', 'comment_reacts'].forEach(x => set.add(x)); ['pcom', 'pcom_likes'].some(x => set.has(x)) && ['pcom', 'pcom_likes'].forEach(x => set.add(x)); ch = (await sbSyncSocial(q.all ? null : [...set])) || ch; }
       const ae = document.activeElement && document.activeElement.tagName;
       if (ch && !W && ae !== 'INPUT' && ae !== 'TEXTAREA' && !/^#\/(write|story\/[^/]+\/\d)/.test(location.hash)) render();
     }
@@ -1285,9 +1285,10 @@ const rowSets = {                                            // tablas de pares 
   library: { path: '/rest/v1/library?select=*&limit=50000', table: 'library', id: r => r.user_id + '|' + r.story_id, mine: () => true, del: r => `user_id=eq.${r.user_id}&story_id=eq.${r.story_id}` },
   blocks: { path: '/rest/v1/blocks?select=*&limit=50000', table: 'blocks', id: r => r.blocked + '|' + r.kind, mine: () => true, del: r => `blocker=eq.${r.blocker}&blocked=eq.${r.blocked}&kind=eq.${r.kind}` },
   comment_likes: { path: '/rest/v1/comment_likes?select=*&limit=50000', table: 'comment_likes', id: r => r.comment_id + '|' + r.user_id, mine: (r, c) => r.user_id === c.me, del: r => `comment_id=eq.${r.comment_id}&user_id=eq.${r.user_id}` },
+  comment_reacts: { path: '/rest/v1/comment_reacts?select=*&limit=50000', table: 'comment_reacts', id: r => r.comment_id + '|' + r.user_id + '|' + r.kind, mine: (r, c) => r.user_id === c.me, del: r => `comment_id=eq.${r.comment_id}&user_id=eq.${r.user_id}&kind=eq.${r.kind}` },
   paragraph_comment_likes: { path: '/rest/v1/paragraph_comment_likes?select=*&limit=50000', table: 'paragraph_comment_likes', id: r => r.comment_id + '|' + r.user_id, mine: (r, c) => r.user_id === c.me, del: r => `comment_id=eq.${r.comment_id}&user_id=eq.${r.user_id}` }
 };
-const SOC_ORDER = ['follows', 'likes', 'subscriptions', 'favorites', 'library', 'blocks', 'comments', 'comment_likes', 'pcom', 'pcom_likes', 'user_data'];
+const SOC_ORDER = ['follows', 'likes', 'subscriptions', 'favorites', 'library', 'blocks', 'comments', 'comment_likes', 'comment_reacts', 'pcom', 'pcom_likes', 'user_data'];
 const SOC_TABLE = { pcom: 'paragraph_comments', pcom_likes: 'paragraph_comment_likes' };
 /* --- lo de este dispositivo, en el mismo formato que la nube --- */
 function socLocal(n, c) {
@@ -1296,11 +1297,12 @@ function socLocal(n, c) {
   else if (n === 'likes' || n === 'subscriptions') { const o = G.get(n === 'likes' ? 'likes' : 'subs', {}); for (const sid in o) { const su = sUuid(sid); if (!su) continue; for (const k of o[sid] || []) { const u = c.uid(k); if (u) { const r = { user_id: u, story_id: su }; put(r, rowSets[n].id(r), u === me); } } } }
   else if (n === 'favorites' || n === 'library') { for (const sid of (n === 'favorites' ? S.favs : S.lib) || []) { const su = sUuid(sid); if (su) { const r = { user_id: me, story_id: su }; put(r, rowSets[n].id(r), true); } } }
   else if (n === 'blocks') { for (const kind of ['block', 'mute']) for (const k of bl(S.user, kind === 'block' ? 'blocked' : 'muted')) { const u = c.uid(k); if (u) { const r = { blocker: me, blocked: u, kind }; put(r, rowSets.blocks.id(r), true); } } }
-  else if (n === 'comments' || n === 'comment_likes') {
+  else if (n === 'comments' || n === 'comment_likes' || n === 'comment_reacts') {
     const all = G.get('comments', {});
     for (const sid in all) { const su = sUuid(sid); if (!su) continue; for (const cm of all[sid] || []) { const u = c.uid(cm.by); if (!u) continue; const cu = idUuid(cm.id);
       if (n === 'comments') { const r = { id: cu, story_id: su, user_id: u, parent_id: cm.parent != null && cm.parent !== '' ? idUuid(cm.parent) : null, text: String(cm.text || '').slice(0, 2000) || '·', edited: !!cm.edited, chapter_pos: Number.isInteger(cm.ch) && cm.ch > 0 ? cm.ch : 0, created_at: idTime(cm.id) }; put(r, cu, u === me, r.text + '\u0001' + (r.edited ? 1 : 0)); }
-      else for (const k of cm.lk || []) { const lu = c.uid(k); if (lu) { const r = { comment_id: cu, user_id: lu }; put(r, rowSets.comment_likes.id(r), lu === me); } } } }
+      else if (n === 'comment_likes') for (const k of cm.lk || []) { const lu = c.uid(k); if (lu) { const r = { comment_id: cu, user_id: lu }; put(r, rowSets.comment_likes.id(r), lu === me); } }
+      else for (const kind of ['laugh', 'sad']) for (const k of (cm.rx || {})[kind] || []) { const lu = c.uid(k); if (lu) { const r = { comment_id: cu, user_id: lu, kind }; put(r, rowSets.comment_reacts.id(r), lu === me); } } } }
   }
   else if (n === 'pcom' || n === 'pcom_likes') {
     const all = G.get('pcom', {});
@@ -1332,8 +1334,10 @@ function socWrite(n, F, c, fin) {
   else if (n === 'blocks') { for (const [kind, nm] of [['block', 'blocked'], ['mute', 'muted']]) { const keep = bl(S.user, nm).filter(k => !c.uid(k)); store('auri.u.' + S.user + '.' + nm, [...keep, ...rows.filter(r => r.kind === kind).map(r => c.key(r.blocked)).filter(Boolean)]); } }
   else if (n === 'comments') {
     const lk = {}; (fin.comment_likes ? [...fin.comment_likes.values()] : []).forEach(x => { const k = c.key(x.row.user_id); if (k) (lk[x.row.comment_id] = lk[x.row.comment_id] || []).push(k); });
+    const rxm = {}; if (fin.comment_reacts) [...fin.comment_reacts.values()].forEach(x => { const k = c.key(x.row.user_id); if (k && (x.row.kind === 'laugh' || x.row.kind === 'sad')) { const m = rxm[x.row.comment_id] = rxm[x.row.comment_id] || {}; (m[x.row.kind] = m[x.row.kind] || []).push(k); } });
+    else { const old = G.get('comments', {}); for (const sid in old) for (const cm of old[sid] || []) if (cm.rx) rxm[idUuid(cm.id)] = cm.rx; }      // si las reacciones no se pudieron sincronizar (falta el SQL), se conservan las de este dispositivo
     const o = {}; rows.slice().sort((a, b) => uuidId(a.id).localeCompare(uuidId(b.id))).forEach(r => { const by = c.key(r.user_id); if (!by) return; const sid = sBack(r.story_id), id = Number(uuidId(r.id));
-      (o[sid] = o[sid] || []).push({ id, by, text: r.text, date: String(r.created_at || '').slice(0, 10), ...(r.chapter_pos > 0 ? { ch: r.chapter_pos } : {}), ...(r.parent_id ? { parent: Number(uuidId(r.parent_id)) } : {}), ...(r.edited ? { edited: true } : {}), ...(lk[r.id] ? { lk: lk[r.id] } : {}) }); });
+      (o[sid] = o[sid] || []).push({ id, by, text: r.text, date: String(r.created_at || '').slice(0, 10), ...(r.chapter_pos > 0 ? { ch: r.chapter_pos } : {}), ...(r.parent_id ? { parent: Number(uuidId(r.parent_id)) } : {}), ...(r.edited ? { edited: true } : {}), ...(lk[r.id] ? { lk: lk[r.id] } : {}), ...(rxm[r.id] ? { rx: rxm[r.id] } : {}) }); });
     store('auri.comments', o);
   }
   else if (n === 'pcom') {
@@ -1361,9 +1365,10 @@ async function sbSyncSocial(only) {
   if (SOC_BUSY) { SOC_ONLY = null; return false; } SOC_BUSY = true;
   try {
     await sbImgLocal(uk('chars'));                         // fotos de personajes: primero a Storage
-    const names = SOC_ORDER.filter(n => !only || only.includes(n)), K = uk('cloudsoc'), B = LS.get(K, {}), me = ses.uid;
+    let names = SOC_ORDER.filter(n => !only || only.includes(n)); const K = uk('cloudsoc'), B = LS.get(K, {}), me = ses.uid;
     const paths = { comments: '/rest/v1/comments?select=*&order=created_at&limit=50000', pcom: '/rest/v1/paragraph_comments?select=*&order=created_at&limit=50000', pcom_likes: rowSets.paragraph_comment_likes.path, user_data: '/rest/v1/user_data?select=*&limit=1000' };
     const res = await Promise.all(names.map(n => sbApi(paths[n] || rowSets[n].path)));
+    const ri = names.indexOf('comment_reacts'); if (ri >= 0 && (!res[ri].ok || !Array.isArray(res[ri].data))) { names.splice(ri, 1); res.splice(ri, 1); }      // aún no se corrió el SQL de reacciones: lo demás se sincroniza igual
     if (res.some(r => !r.ok || !Array.isArray(r.data))) return false;                  // sin conexión o sin permiso: no se toca nada
     // personas que aparecen en la nube y aún no conocemos
     let us = LS.get('auri.users', {}), ids = sbIds(us); const need = new Set();
@@ -1402,7 +1407,7 @@ function sbPseudo(pr, old) {                                   // copia local de
   return { ...old, uid: pr.id, cloud: true, remote: true, name: pr.name, username: pr.username || '', community: pr.community === 'en' ? 'en' : 'es', bio: pr.bio || '', avatar: pr.avatar || '', banner: pr.banner || '', role: pr.role || 'USER', scope: Array.isArray(pr.scope) ? pr.scope : [],
     vipUntil: pr.vip_until || undefined, nameColor: pr.name_color || undefined, cSkin: pr.chat_skin || undefined, bshape: pr.banner_shape || undefined, bfade: pr.banner_fade || undefined, frameWorn: !!pr.frame_worn, frameSel: pr.frame_sel == null ? undefined : pr.frame_sel, cosTop: pr.cos_top == null ? undefined : pr.cos_top, cosAdj: Array.isArray(pr.cos_adj) ? pr.cos_adj : undefined, pet: pr.pet || '', petF: pr.pet_f || '', ftitle: pr.ftitle || '', titleSel: pr.title_sel == null ? undefined : pr.title_sel, titles: Array.isArray(pr.titles) ? pr.titles : [], items: Array.isArray(pr.items) ? pr.items : [], badgesShown: Array.isArray(pr.badges_shown) ? pr.badges_shown : null, nameFont: pr.name_font || '', sealAdj: pr.seal_adj && typeof pr.seal_adj === 'object' ? pr.seal_adj : undefined, cosBot: pr.cos_bot && typeof pr.cos_bot === 'object' ? pr.cos_bot : undefined, shape: pr.photo_shape || '', halo: pr.halo || '', accent: pr.accent || '', mbti: pr.mbti || '', mbtiPct: pr.mbti_pct || '', mbtiTheme: !!pr.mbti_theme, hideLists: !!pr.hide_lists, frameTop: !!pr.frame_top, bows: Array.isArray(pr.bows) ? pr.bows : [], skins: Array.isArray(pr.skins) ? pr.skins : [], collab: !!pr.collab, showReading: !!pr.show_reading, modSince: pr.mod_since || undefined, admSince: pr.adm_since || undefined, onboarded: true, created: day(pr.created_at) || old.created, strikes: old.strikes || [] };
 }
-const SOC_G = { 'auri.likes': ['likes'], 'auri.follows': ['follows'], 'auri.comments': ['comments', 'comment_likes'], 'auri.pcom': ['pcom', 'pcom_likes'], 'auri.subs': ['subscriptions'] };
+const SOC_G = { 'auri.likes': ['likes'], 'auri.follows': ['follows'], 'auri.comments': ['comments', 'comment_likes', 'comment_reacts'], 'auri.pcom': ['pcom', 'pcom_likes'], 'auri.subs': ['subscriptions'] };
 let SB_SOC_T;
 function sbHook(k) {                                          // se llama cada vez que la app guarda algo: decide qué hay que sincronizar
   if (!cloud() || !sbSes() || SB_QUIET || !S.user) return;
@@ -6321,14 +6326,98 @@ const ICO_REPLY = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path
 const ICO_SEND = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>';
 const authLike = (x, s) => (x.lk || []).includes(s.owner) && x.by !== s.owner ? `<span class="c-authlike">${HEART}${t('Le gustó a la autoría')}</span>` : '';
 let MENUC = null;                                      // comentario con el menú «⋯» abierto
+/* --- Reacciones de comentarios (stickers de Auri) --- */
+const RX_SYM = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="rx-fur" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cbb0f3"/><stop offset="1" stop-color="#9570d6"/></linearGradient><linearGradient id="rx-belly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f1e9fd"/></linearGradient><filter id="rx-stk" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="9" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="w"/><feDropShadow in="w" dx="0" dy="3" stdDeviation="3" flood-color="#2b2033" flood-opacity=".28" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter><symbol id="rx-like" viewBox="-10 -10 220 220"><g transform="rotate(-5 100 100)"><g filter="url(#rx-stk)" transform="translate(100 104) scale(.78) translate(-120 -112)"><path d="M52 100 37 29Q35 20 43 25L100 58ZM188 100 203 29Q205 20 197 25L140 58Z" fill="url(#rx-fur)" stroke="#754caf" stroke-width="4" stroke-linejoin="round"/><path d="M57 94 46 39Q45 35 49 38L88 61ZM183 94 194 39Q195 35 191 38L152 61Z" fill="#efb8d7"/><path d="M46 116c0-45 33-73 74-73s74 28 74 73v38c0 36-30 58-74 58s-74-22-74-58z" fill="url(#rx-fur)" stroke="#754caf" stroke-width="4"/><path d="M72 135c0-22 19-40 48-40s48 18 48 40v20c0 19-19 32-48 32s-48-13-48-32z" fill="url(#rx-belly)"/><path d="M77 124H48m31 8H45m118-8h29m-29 8h32" stroke="#754caf" stroke-width="2" stroke-linecap="round"/><path d="M91 122C77 111 77 97 87 97 90 97 91 100 91 101 91 100 92 97 95 97 105 97 105 111 91 122Z" fill="#ff4f86" stroke="#c42a62" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="86" cy="103" rx="3" ry="2" fill="#fff" opacity=".8"/><path d="M149 122C135 111 135 97 145 97 148 97 149 100 149 101 149 100 150 97 153 97 163 97 163 111 149 122Z" fill="#ff4f86" stroke="#c42a62" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="144" cy="103" rx="3" ry="2" fill="#fff" opacity=".8"/><path d="M115 124q5-5 10 0-5 7-10 0" fill="#bf729f"/><path d="M120 130q-5 9-12 4M120 130q5 9 12 4" fill="none" stroke="#604770" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="76" cy="132" rx="11" ry="6.5" fill="#f59ab8" opacity=".55"/><ellipse cx="164" cy="132" rx="11" ry="6.5" fill="#f59ab8" opacity=".55"/><path d="M104 38c0-9 7-15 16-15s16 6 16 15" fill="none" stroke="#754caf" stroke-width="4" stroke-linecap="round"/><circle cx="120" cy="19" r="8" fill="#f1bfdc" stroke="#754caf" stroke-width="3"/></g></g></symbol><symbol id="rx-laugh" viewBox="-10 -10 220 220"><g transform="rotate(4 100 100)"><g filter="url(#rx-stk)" transform="translate(100 104) scale(.78) translate(-120 -112)"><path d="M52 100 37 29Q35 20 43 25L100 58ZM188 100 203 29Q205 20 197 25L140 58Z" fill="url(#rx-fur)" stroke="#754caf" stroke-width="4" stroke-linejoin="round"/><path d="M57 94 46 39Q45 35 49 38L88 61ZM183 94 194 39Q195 35 191 38L152 61Z" fill="#efb8d7"/><path d="M46 116c0-45 33-73 74-73s74 28 74 73v38c0 36-30 58-74 58s-74-22-74-58z" fill="url(#rx-fur)" stroke="#754caf" stroke-width="4"/><path d="M72 135c0-22 19-40 48-40s48 18 48 40v20c0 19-19 32-48 32s-48-13-48-32z" fill="url(#rx-belly)"/><path d="M77 124H48m31 8H45m118-8h29m-29 8h32" stroke="#754caf" stroke-width="2" stroke-linecap="round"/><path d="M79 116Q91 97 103 116" fill="none" stroke="#49365b" stroke-width="6" stroke-linecap="round"/><path d="M137 116Q149 97 161 116" fill="none" stroke="#49365b" stroke-width="6" stroke-linecap="round"/><path d="M99 128Q120 124 141 128Q139 158 120 158Q101 158 99 128Z" fill="#49365b" stroke="#49365b" stroke-width="3" stroke-linejoin="round"/><path d="M108 150Q120 140 132 150Q126 158 120 158Q114 158 108 150Z" fill="#f58aa8"/><path d="M115 121q5-5 10 0-5 7-10 0" fill="#bf729f"/><path d="M63 118c-7 9-9 14-9 18a9 9 0 0 0 18 0c0-4-2-9-9-18z" fill="#7cc8ff" stroke="#3f95d6" stroke-width="2"/><path d="M177 118c-7 9-9 14-9 18a9 9 0 0 0 18 0c0-4-2-9-9-18z" fill="#7cc8ff" stroke="#3f95d6" stroke-width="2"/><ellipse cx="76" cy="132" rx="11" ry="6.5" fill="#f59ab8" opacity=".55"/><ellipse cx="164" cy="132" rx="11" ry="6.5" fill="#f59ab8" opacity=".55"/><path d="M104 38c0-9 7-15 16-15s16 6 16 15" fill="none" stroke="#754caf" stroke-width="4" stroke-linecap="round"/><circle cx="120" cy="19" r="8" fill="#f1bfdc" stroke="#754caf" stroke-width="3"/></g></g></symbol><symbol id="rx-sad" viewBox="-10 -10 220 220"><g transform="rotate(-3 100 100)"><g filter="url(#rx-stk)" transform="translate(100 104) scale(.78) translate(-120 -112)"><path d="M52 100 37 29Q35 20 43 25L100 58ZM188 100 203 29Q205 20 197 25L140 58Z" fill="url(#rx-fur)" stroke="#754caf" stroke-width="4" stroke-linejoin="round"/><path d="M57 94 46 39Q45 35 49 38L88 61ZM183 94 194 39Q195 35 191 38L152 61Z" fill="#efb8d7"/><path d="M46 116c0-45 33-73 74-73s74 28 74 73v38c0 36-30 58-74 58s-74-22-74-58z" fill="url(#rx-fur)" stroke="#754caf" stroke-width="4"/><path d="M72 135c0-22 19-40 48-40s48 18 48 40v20c0 19-19 32-48 32s-48-13-48-32z" fill="url(#rx-belly)"/><path d="M77 124H48m31 8H45m118-8h29m-29 8h32" stroke="#754caf" stroke-width="2" stroke-linecap="round"/><ellipse cx="91" cy="111" rx="8" ry="11" fill="#49365b"/><circle cx="93.5" cy="107" r="3" fill="#fff"/><circle cx="88" cy="116" r="1.6" fill="#fff" opacity=".8"/><ellipse cx="149" cy="111" rx="8" ry="11" fill="#49365b"/><circle cx="151.5" cy="107" r="3" fill="#fff"/><circle cx="146" cy="116" r="1.6" fill="#fff" opacity=".8"/><path d="M76 101L104 91 " fill="none" stroke="#49365b" stroke-width="5" stroke-linecap="round"/><path d="M164 101L136 91 " fill="none" stroke="#49365b" stroke-width="5" stroke-linecap="round"/><path d="M115 124q5-5 10 0-5 7-10 0" fill="#bf729f"/><path d="M106 146Q120 132 134 146" fill="none" stroke="#604770" stroke-width="3.2" stroke-linecap="round"/><path d="M96 130c-6 8-8 12-8 16a8 8 0 0 0 16 0c0-4-2-8-8-16z" fill="#7cc8ff" stroke="#3f95d6" stroke-width="2"/><ellipse cx="76" cy="132" rx="11" ry="6.5" fill="#f59ab8" opacity=".35"/><ellipse cx="164" cy="132" rx="11" ry="6.5" fill="#f59ab8" opacity=".35"/><path d="M104 38c0-9 7-15 16-15s16 6 16 15" fill="none" stroke="#754caf" stroke-width="4" stroke-linecap="round"/><circle cx="120" cy="19" r="8" fill="#f1bfdc" stroke="#754caf" stroke-width="3"/></g></g></symbol></defs></svg>';
+const RX_KINDS = ['like', 'laugh', 'sad'], RX_NAME = { like: 'Me gusta', laugh: 'Me divierte', sad: 'Me entristece' };
+let RX_SUPP = 0, RX_OPEN = null;
+function rxEnsure() { if (!document.getElementById('rx-defs')) { const d = document.createElement('div'); d.id = 'rx-defs'; d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = RX_SYM; document.body.appendChild(d); } }
+const rxIco = (k, cls = '') => `<svg class="rx-ico ${cls}" viewBox="-10 -10 220 220" aria-hidden="true"><use href="#rx-${k}"/></svg>`;
+/** quién reaccionó con qué: { like: [claves], laugh: [...], sad: [...] } */
+const rxPeople = x => ({ like: x.lk || [], laugh: (x.rx || {}).laugh || [], sad: (x.rx || {}).sad || [] });
+const rxMine = x => { const p = rxPeople(x); return RX_KINDS.find(k => p[k].includes(S.user)) || ''; };
+function rxSummary(x) {
+  const p = rxPeople(x), tot = RX_KINDS.reduce((n, k) => n + p[k].length, 0); if (!tot) return '';
+  const top = RX_KINDS.filter(k => p[k].length).sort((a, b) => p[b].length - p[a].length).slice(0, 3);
+  return `<button type="button" class="c-rxsum" data-act="c-rx-list" data-id="${esc(x._sid || '')}" data-cid="${x.id}" aria-label="${esc(t('Ver quién reaccionó'))}"><span class="rx-stack">${top.map(k => rxIco(k)).join('')}</span><span class="c-n">${tot}</span></button>`;
+}
+/** Pone, cambia o quita mi reacción (una sola por persona y comentario) */
+function cReact(sid, cid, kind) {
+  let target = '', cch = 0, now = '';
+  updateComments(sid, l => l.map(c => { if (c.id !== cid) return c;
+    const had = rxMine(c), lk = (c.lk || []).filter(k => k !== S.user), rx = { laugh: ((c.rx || {}).laugh || []).filter(k => k !== S.user), sad: ((c.rx || {}).sad || []).filter(k => k !== S.user) };
+    now = kind && kind !== had ? kind : ''; target = c.by; cch = c.ch | 0;
+    if (now === 'like') lk.push(S.user); else if (now) rx[now].push(S.user);
+    const o = { ...c, lk }; if (!lk.length) delete o.lk;
+    if (rx.laugh.length || rx.sad.length) o.rx = { ...(rx.laugh.length ? { laugh: rx.laugh } : {}), ...(rx.sad.length ? { sad: rx.sad } : {}) }; else delete o.rx;
+    return o; }));
+  if (now && target) notify(target, 'clike', sid, now === 'like' ? '' : now, `${cch + 1}:${cid}`);
+  RXCLOSE(); KEEP = true; render();
+  const hb = document.querySelector(`.c-heart[data-cid="${cid}"]`); if (hb && now) { hb.classList.add('pulse'); setTimeout(() => hb.classList.remove('pulse'), 500); }
+}
+function RXCLOSE() { const o = document.getElementById('rx-pick'); if (o) o.remove(); RX_OPEN = null; }
+function rxPicker(btn) {
+  RXCLOSE(); rxEnsure(); const sid = btn.dataset.id, cid = +btn.dataset.cid, r = btn.getBoundingClientRect(), mine = (comments(sid).find(c => c.id === cid) || {});
+  const cur = rxMine(mine), d = document.createElement('div'); d.id = 'rx-pick'; d.className = 'rx-pick'; d.setAttribute('role', 'menu');
+  d.innerHTML = RX_KINDS.map(k => `<button type="button" role="menuitem" class="rx-opt${cur === k ? ' on' : ''}" data-rx="${k}" aria-label="${esc(t(RX_NAME[k]))}">${rxIco(k)}<span class="rx-tip">${esc(t(RX_NAME[k]))}</span></button>`).join('');
+  document.body.appendChild(d);
+  const w = d.offsetWidth, left = Math.max(8, Math.min(innerWidth - w - 8, r.left)), top = r.top - d.offsetHeight - 8;
+  d.style.left = left + 'px'; d.style.top = (top < 8 ? r.bottom + 8 : top) + 'px';
+  RX_OPEN = { sid, cid }; return d;
+}
+function rxListModal(sid, cid) {
+  const x = comments(sid).find(c => c.id === cid); if (!x) return; rxEnsure();
+  const p = rxPeople(x), tot = RX_KINDS.reduce((n, k) => n + p[k].length, 0); let tab = 'all';
+  const m = document.createElement('div'); m.className = 'modal sheet';
+  const paint = () => {
+    const rows = (tab === 'all' ? RX_KINDS.flatMap(k => p[k].map(u => [u, k])) : p[tab].map(u => [u, tab]));
+    m.innerHTML = `<div class="modal-box rx-list" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button><h2>${t('Reacciones')}</h2>
+    <div class="rx-tabs" role="tablist"><button type="button" role="tab" class="rx-tab${tab === 'all' ? ' on' : ''}" data-tab="all" aria-selected="${tab === 'all'}">${t('Todas')} <b>${tot}</b></button>${RX_KINDS.filter(k => p[k].length).map(k => `<button type="button" role="tab" class="rx-tab${tab === k ? ' on' : ''}" data-tab="${k}" aria-selected="${tab === k}" aria-label="${esc(t(RX_NAME[k]))}">${rxIco(k)} <b>${p[k].length}</b></button>`).join('')}</div>
+    <div class="rx-rows">${rows.map(([u, k]) => `<a class="rx-row" href="#/user/${encodeURIComponent(u)}" data-no>${framedAvatar(u, 's38')}<span class="rx-who"><strong${vcAttr(u)}>${esc(uName(u))}</strong><small>${esc(t(RX_NAME[k]))}</small></span>${rxIco(k, 'rx-sm')}</a>`).join('')}</div></div>`;
+    m.querySelectorAll('[data-no]').forEach(b => { b.onclick = () => m.remove(); });
+    m.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; paint(); }; });
+  };
+  m.addEventListener('click', e => { if (e.target === m) m.remove(); });
+  paint(); document.body.appendChild(m);
+}
+/* mantener presionado el corazón: sale la lista; se desliza y se suelta sobre la reacción */
+(() => {
+  let timer = 0, sx = 0, sy = 0, btn = null, shown = false;
+  const hit = (cx, cy) => { const e = document.elementFromPoint(cx, cy); return e && e.closest ? e.closest('.rx-opt') : null; };
+  const mark = (cx, cy) => { const o = hit(cx, cy); document.querySelectorAll('.rx-opt.hot').forEach(b => b !== o && b.classList.remove('hot')); if (o) o.classList.add('hot'); };
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest && e.target.closest('.c-heart[data-act="c-like"]');
+    if (!b) { if (RX_OPEN && !(e.target.closest && e.target.closest('#rx-pick'))) RXCLOSE(); return; }
+    if (typeof isGuest === 'function' && isGuest()) return;
+    btn = b; sx = e.clientX; sy = e.clientY; shown = false; clearTimeout(timer);
+    timer = setTimeout(() => { if (!btn) return; shown = true; RX_SUPP = Date.now(); rxPicker(btn); if (navigator.vibrate) { try { navigator.vibrate(12); } catch (x) { /* sin vibración */ } } }, 420);
+  });
+  document.addEventListener('pointermove', e => {
+    if (!btn) return;
+    if (!shown) { if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { clearTimeout(timer); btn = null; } return; }
+    mark(e.clientX, e.clientY);
+  });
+  const end = e => {
+    clearTimeout(timer); if (!btn) return; const b = btn; btn = null;
+    if (!shown) return; RX_SUPP = Date.now();
+    const o = hit(e.clientX, e.clientY); if (o && e.type === 'pointerup') cReact(b.dataset.id, +b.dataset.cid, o.dataset.rx); else if (e.type === 'pointercancel') RXCLOSE();
+    document.querySelectorAll('.rx-opt.hot').forEach(x => x.classList.remove('hot'));
+  };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.c-heart[data-act="c-like"]')) e.preventDefault(); });
+  document.addEventListener('click', e => {
+    if (Date.now() - RX_SUPP < 500 && e.target.closest && e.target.closest('.c-heart[data-act="c-like"]')) { e.stopPropagation(); e.preventDefault(); return; }
+    const o = e.target.closest && e.target.closest('#rx-pick .rx-opt'); if (o && RX_OPEN) { e.stopPropagation(); cReact(RX_OPEN.sid, RX_OPEN.cid, o.dataset.rx); return; }
+    if (RX_OPEN && !(e.target.closest && e.target.closest('#rx-pick'))) RXCLOSE();
+  }, true);
+})();
 function cmRow(x, s, sub, extra = '') {
-  const mine = x.by === S.user, lk = x.lk || [], liked = lk.includes(S.user), top = sub ? x.parent : x.id, role = t(ROLE_LABEL[roleOf(x.by)]);
+  const mine = x.by === S.user, mineRx = rxMine(x), top = sub ? x.parent : x.id, role = t(ROLE_LABEL[roleOf(x.by)]);
   const menu = MENUC === x.id ? `<div class="c-menu" role="menu">${mine ? `<button type="button" role="menuitem" data-act="c-edit" data-cid="${x.id}">${t('Editar')}</button>` : `<button type="button" role="menuitem" data-act="report-comment" data-id="${esc(s.id)}" data-cid="${x.id}">${t('Reportar')}</button>`}${mine || isAdmin() ? `<button type="button" role="menuitem" class="danger-link" data-act="c-del" data-id="${esc(s.id)}" data-cid="${x.id}">${t('Eliminar')}</button>` : ''}</div>` : '';
   return `<div class="comment ${sub ? 'reply' : ''} ${x.by === s.owner ? 'by-own' : ''}" id="cm-${x.id}">${framedAvatar(x.by, sub ? 's30' : 's38')}<div class="c-main">
     <div class="c-bubble"><div class="c-meta"><a href="#/user/${encodeURIComponent(x.by)}"><strong${vcAttr(x.by)}>${esc(uName(x.by))}</strong></a>${x.by === s.owner ? `<span class="c-badge own">${t('Autoría')}</span>` : ''}${role ? `<span class="c-badge staff">${esc(role)}</span>` : ''}${relSpan(x)}${x.edited ? `<span class="c-ed">· ${t('editado')}</span>` : ''}
       <span class="c-more-wrap"><button type="button" class="c-more" data-act="c-more" data-cid="${x.id}" aria-label="${esc(t('Más opciones'))}" aria-expanded="${MENUC === x.id}">⋯</button>${menu}</span></div>
     ${EDITC === x.id ? `<textarea id="c-edit-text" class="textarea" style="min-height:70px;margin-top:6px" maxlength="300">${esc(x.text)}</textarea><div class="c-actions"><button class="button sm" data-act="c-save" data-id="${esc(s.id)}" data-cid="${x.id}">${t('Guardar')}</button><button class="button ghost sm" data-act="c-cancel">${t('Cancelar')}</button></div>` : `<div class="c-text">${esc(x.text)}</div>`}</div>
-    ${EDITC === x.id ? '' : `<div class="c-actions"><button type="button" class="c-heart ${liked ? 'on' : ''}" data-act="c-like" data-id="${esc(s.id)}" data-cid="${x.id}" aria-pressed="${liked}" aria-label="${esc(liked ? t('Quitar me gusta') : t('Me gusta'))}">${HEART}<span class="c-n">${lk.length || ''}</span></button><button type="button" class="c-act" data-act="c-reply" data-top="${top}" data-pre="${sub ? esc('@' + uName(x.by) + ' ') : ''}">${ICO_REPLY}${t('Responder')}</button>${authLike(x, s)}</div>`}${extra}</div></div>`;
+    ${EDITC === x.id ? '' : `<div class="c-actions"><button type="button" class="c-heart ${mineRx ? 'on' : ''} ${mineRx && mineRx !== 'like' ? 'rx' : ''}" data-act="c-like" data-id="${esc(s.id)}" data-cid="${x.id}" aria-pressed="${!!mineRx}" aria-label="${esc(mineRx ? t('Quitar mi reacción') : t('Me gusta'))}">${mineRx && mineRx !== 'like' ? rxIco(mineRx, 'rx-btn') : HEART}</button>${rxSummary({ ...x, _sid: s.id })}<button type="button" class="c-act" data-act="c-reply" data-top="${top}" data-pre="${sub ? esc('@' + uName(x.by) + ' ') : ''}">${ICO_REPLY}${t('Responder')}</button>${authLike(x, s)}</div>`}${extra}</div></div>`;
 }
 function commentsHTML(s, ci = 0) {
   const all = comments(s.id, ci).filter(c => !hidesFrom(c.by)), tops = all.filter(c => !c.parent);
@@ -7246,7 +7335,7 @@ const notifWhat = n => { const ti = esc((findStory(n.storyId) || {}).title || t(
   const chap = /^\d+ cap/.test(n.chap) ? t('{n} capítulos nuevos', { n: parseInt(n.chap, 10) }) : t('el capítulo «{c}»', V);
   return { follow: t('empezó a seguirte'), like: t('le dio like a tu obra «{ti}»', V), comment: t('comentó en «{ti}»: “{x}”', V), review: n.chap ? t('envió «{c}» de «{x}» a revisión', V) : t('envió «{x}» a revisión', V),
     chapter: t('publicó {chap} en «{ti}»', { ti, chap }),
-    reply: t('respondió tu comentario en «{ti}»: “{x}”', V), clike: t('le dio like a tu comentario en «{ti}»', V),
+    reply: t('respondió tu comentario en «{ti}»: “{x}”', V), clike: n.extra === 'laugh' ? t('reaccionó con «Me divierte» a tu comentario en «{ti}»', V) : n.extra === 'sad' ? t('reaccionó con «Me entristece» a tu comentario en «{ti}»', V) : t('le dio like a tu comentario en «{ti}»', V),
     approved: n.chap ? t('aprobó el capítulo «{c}» de «{ti}»: ya se ve en la app 🎉', V) : t('aprobó tu obra «{ti}»: ya se ve en la app 🎉', V),
     rejected: n.chap ? t('rechazó el capítulo «{c}» de «{ti}». Motivo: {x}', V) : t('rechazó tu obra «{ti}». Motivo: {x}', V) }[n.type] || ''; };
 const SYS_T = ['strike', 'modinvite', 'sys'];
@@ -7260,7 +7349,7 @@ function sysNotif(n) {
 /** Aviso de capítulo nuevo: portada pequeña del libro (en vez de la foto de quien publica), para que el aviso no crezca */
 function notifCover(n) { const st = findStory(n.storyId), cv = st && st.cover && (safeImg(st.cover) || /^https?:\/\//i.test(st.cover)) ? st.cover : '';
   return `<span class="notif-cv">${cv ? `<img src="${esc(cv)}" alt="" loading="lazy">` : `<i>${esc(((st && st.title) || '📖').trim().charAt(0).toUpperCase() || '📖')}</i>`}</span>`; }
-const notifItem = n => SYS_T.includes(n.type) ? sysNotif(n) : `<a class="notif ${n.read ? '' : 'new'}" href="${esc(notifHref(n))}">${n.type === 'chapter' ? notifCover(n) : framedAvatar(n.from)}<div><strong${['approved', 'rejected'].includes(n.type) ? '' : vcAttr(n.from)}>${esc(['approved', 'rejected'].includes(n.type) ? t('Moderación') : uName(n.from))}</strong> ${notifWhat(n)}<div class="helper">${esc(fmtDate(n.date))}</div></div></a>`;
+const notifItem = n => SYS_T.includes(n.type) ? sysNotif(n) : `<a class="notif ${n.read ? '' : 'new'}" href="${esc(notifHref(n))}">${n.type === 'chapter' ? notifCover(n) : n.type === 'clike' && (n.extra === 'laugh' || n.extra === 'sad') ? `<span class="rx-av">${framedAvatar(n.from)}${rxIco(n.extra, 'rx-badge')}</span>` : framedAvatar(n.from)}<div><strong${['approved', 'rejected'].includes(n.type) ? '' : vcAttr(n.from)}>${esc(['approved', 'rejected'].includes(n.type) ? t('Moderación') : uName(n.from))}</strong> ${notifWhat(n)}<div class="helper">${esc(fmtDate(n.date))}</div></div></a>`;
 /** Ventanita superpuesta (no cambia de pantalla) con botón X; al abrirla se marcan como leídas */
 function notifPop() {
   const k = 'auri.notifs.' + S.user, list = LS.get(k, []);
@@ -8131,7 +8220,8 @@ document.addEventListener('click', e => {
     block: () => dialog(t('¿Bloquear a {n}?', { n: uName(id) }), t('No verás sus comentarios ni sus obras, dejarán de seguirse y no habrá avisos entre ustedes. Puedes desbloquearla en Ajustes.'), t('Bloquear'), t('Cancelar'), () => { blockUser(id); toast(t('Cuenta bloqueada')); KEEP = true; render(); }, true),
     unblock: () => { setBM('blocked', id, false); toast(t('Desbloqueada ✓')); KEEP = true; render(); },
     'c-more': () => { const c = +el.dataset.cid; MENUC = MENUC === c ? null : c; KEEP = true; render(); },
-    'c-like': () => { const cid = +el.dataset.cid; let added = false, target = '', cch = 0; updateComments(id, l => l.map(c => { if (c.id !== cid) return c; const lk = c.lk || []; added = !lk.includes(S.user); target = c.by; cch = c.ch | 0; return { ...c, lk: added ? [...lk, S.user] : lk.filter(x => x !== S.user) }; })); if (added && target) notify(target, 'clike', id, '', `${cch + 1}:${cid}`); KEEP = true; render(); const hb = document.querySelector(`.c-heart[data-cid="${cid}"]`); if (hb && added) { hb.classList.add('pulse'); setTimeout(() => hb.classList.remove('pulse'), 500); } },
+    'c-like': () => { cReact(id, +el.dataset.cid, rxMine(comments(id).find(c => c.id === +el.dataset.cid) || {}) ? '' : 'like'); },
+    'c-rx-list': () => rxListModal(el.dataset.id, +el.dataset.cid),
     'c-reply': () => { REPLYTO = +el.dataset.top; REPLYPRE = el.dataset.pre || ''; REPOPEN.add(REPLYTO); KEEP = true; render(); const i = $('#c-reply-text'); if (i && i.focus) { i.focus(); if (i.setSelectionRange) i.setSelectionRange(i.value.length, i.value.length); } },
     'c-reply-cancel': () => { REPLYTO = null; REPLYPRE = ''; KEEP = true; render(); },
     'c-replies': () => { const c = +el.dataset.cid; REPOPEN.has(c) ? REPOPEN.delete(c) : REPOPEN.add(c); KEEP = true; render(); },
