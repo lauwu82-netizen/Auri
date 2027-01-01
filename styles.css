@@ -2599,6 +2599,8 @@ html.lite .amb{display:none}
 .pet-run.still .pet-walk,.pet-run.still .pet-sleep,.pet-run.still .pet-zz{display:none}
 @keyframes petRun{0%{left:calc((100% - 48px)*.1)}25%{left:calc((100% - 48px)*.96)}40%{left:calc((100% - 48px)*.96)}65%{left:calc((100% - 48px)*.1)}100%{left:calc((100% - 48px)*.1)}}
 @keyframes petFlip{0%{transform:scaleX(1)}40%,100%{transform:scaleX(-1)}}
+.pet-run.left .pet-flip{animation-name:petFlipL}   /* dibujos que miran a la izquierda (el pez de Piscis): el espejo va al revés */
+@keyframes petFlipL{0%{transform:scaleX(-1)}40%,100%{transform:scaleX(1)}}
 @keyframes petStep{0%{background-position:33.333% 0}50%{background-position:66.667% 0}}
 @keyframes petWalkV{0%{visibility:visible}25%{visibility:hidden}40%{visibility:visible}65%{visibility:hidden}}
 @keyframes petIdleV{0%{visibility:hidden}25%{visibility:visible}40%{visibility:hidden}65%{visibility:visible}70%{visibility:hidden}}

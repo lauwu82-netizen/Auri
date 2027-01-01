@@ -3233,7 +3233,7 @@ const TERMS_BUY = `<ol>
 <li><b>Entrega inmediata.</b> Las gemas y monedas se acreditan en tu cuenta en cuanto PayPal confirma el pago. Al comprar pides que se entreguen de inmediato y aceptas que, cuando la ley de tu país lo permita, una vez entregadas pierdes el derecho a desistir de la compra. La excepción: si no has usado nada de lo que compraste, puedes pedir el reembolso dentro de las 48 horas siguientes a la compra.</li>
 <li><b>Cuentas suspendidas.</b> Si tu cuenta se cierra por incumplir las reglas de Auri, pierdes el saldo de gemas y monedas y no se devuelve.</li>
 <li><b>Disputas.</b> Si abres una disputa o un contracargo en PayPal, podemos retirar lo comprado mientras se resuelve. Te pedimos que nos escribas antes para resolverlo.</li>
-<li><b>Códigos de creadora.</b> Puedes apoyar a una creadora con su código. El código se aplica a tus compras con dinero real mientras dure la colaboración de esa creadora (después deja de funcionar), y la creadora recibe una parte de lo que pagas, sin costo extra para ti. Con el código de cada creadora, por tus primeras 3 compras recibes 20 gemas cian de bono en cada una. Desde la cuarta compra con ese código, el código sigue apoyando a la creadora, pero ya no da gemas de bono. No puedes usar tu propio código. Si una compra se reembolsa, se retira el bono de esa compra y la parte de la creadora. Podemos cambiar o terminar los códigos y el bono; lo que ya recibiste no cambia.</li>
+<li><b>Códigos de creador.</b> Puedes apoyar a un creador con su código. El código se aplica a tus compras con dinero real mientras dure la colaboración de ese creador (después deja de funcionar), y el creador recibe una parte de lo que pagas, sin costo extra para ti. Con el código de cada creador, por tus primeras 3 compras recibes 20 gemas cian de bono en cada una. Desde la cuarta compra con ese código, el código sigue apoyando al creador, pero ya no da gemas de bono. No puedes usar tu propio código. Si una compra se reembolsa, se retira el bono de esa compra y la parte del creador. Podemos cambiar o terminar los códigos y el bono; lo que ya recibiste no cambia.</li>
 <li><b>Cambios.</b> Los precios, paquetes y ofertas pueden cambiar. Lo que ya compraste no cambia.</li></ol>`;
 function showBuyTerms() {
   const m = document.createElement('div'); m.className = 'modal';
@@ -4642,12 +4642,13 @@ ZODIAC.forEach(([z]) => { PETS['zod-' + z] = ZPETS[z]; });
 const FPET_RANDOM = ['blanco', 'negro', 'calico', 'marron', 'gris', 'siames'], FPET_PLACE = { 1: 'morado', 2: 'azul', 3: 'rosa' };
 const fpetFor = place => 'fundador-' + (FPET_PLACE[place] || FPET_RANDOM[Math.floor(Math.random() * FPET_RANDOM.length)]);
 const isFPet = k => /^fundador-/.test(String(k || ''));
+const PET_LEFT = new Set(['zod-piscis']);                 // dibujos que miran a la izquierda al estar quietos
 let PETG = { e: '', t: 0 };
 function petHTML(e) {
   const k = (getUsers()[e] || {}).pet; if (!PETS[k]) return '';
   if (PETG.e !== e || Date.now() - PETG.t > 45000) PETG = { e, t: Date.now() };
   const hi = Date.now() - PETG.t < 4500, still = cfg('petStill') || document.documentElement.classList.contains('lite') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  return `<div class="pet-strip" aria-hidden="true"><div class="pet-run ${still ? 'still' : ''}" style="--pet:url('pets/${k}.png')"><div class="pet-hop">${hi ? `<span class="pet-hi">${t(PETS[k][1])}</span>` : ''}<div class="pet-flip"><i class="pet-s pet-idle"></i><i class="pet-s pet-walk"></i><i class="pet-s pet-sleep"></i></div><span class="pet-zz">z z</span></div></div></div>`;
+  return `<div class="pet-strip" aria-hidden="true"><div class="pet-run ${still ? 'still' : ''}${PET_LEFT.has(k) ? ' left' : ''}" style="--pet:url('pets/${k}.png')"><div class="pet-hop">${hi ? `<span class="pet-hi">${t(PETS[k][1])}</span>` : ''}<div class="pet-flip"><i class="pet-s pet-idle"></i><i class="pet-s pet-walk"></i><i class="pet-s pet-sleep"></i></div><span class="pet-zz">z z</span></div></div></div>`;
 }
 async function sbPushSeal() {
   const s = sbSes(); if (!cloud() || !s || PRES_OFF) return; const u = LS.get('auri.users', {})[String(s.email).toLowerCase()]; if (!u) return;
@@ -9191,20 +9192,21 @@ function shPrice(x) {
     : `<span class="sh-pr"><b>${fmtN(x.price)}</b> <i class="coin sm" aria-hidden="true"></i></span>`;
 }
 /* --- Panel de colaboración: cada colaboradora ve lo suyo; la Owner ve todo --- */
-let CODE_SUP, CODE_BUSY = false;                                   // código de creadora que apoya quien compra (undefined = sin cargar, null = ninguno)
+let CODE_SUP, CODE_BUSY = false;                                   // código de creador que apoya quien compra (undefined = sin cargar, null = ninguno)
 async function codeLoad() {
   if (CODE_SUP !== undefined || !cloud() || isGuest()) return; CODE_SUP = null;
   const r = await sbApi('/rest/v1/rpc/code_support_get', { method: 'POST', body: {} }).catch(() => ({}));
   CODE_SUP = r.ok && r.data && r.data.code ? r.data : null;
   if (/^#\/shop\/comprar/.test(location.hash)) { KEEP = true; render(); }
 }
-/** Recuadro para apoyar a una creadora en la pantalla de compra */
+/** Recuadro para apoyar a un creador en la pantalla de compra */
 function codeBox() {
   if (!cloud() || isGuest()) return ''; codeLoad();
-  return `<div class="panel code-box"><b>${t('Código de creadora')}</b>
+  return `<div class="panel code-box"><b>${t('Código de creador')}</b>
     ${CODE_SUP ? `<p class="helper" style="margin:4px 0 8px">${t('Apoyas a {n} con el código {c}.', { n: esc(CODE_SUP.name || ''), c: esc(CODE_SUP.code) })}${CODE_SUP.ends ? ' ' + t('Vale hasta el {d}.', { d: new Date(CODE_SUP.ends + 'T12:00:00').toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long' }) }) : ''}</p><button type="button" class="button ghost sm" data-act="code-clear">${t('Quitar código')}</button>`
     : `<div class="code-row"><input id="code-in" class="field" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="${esc(t('Escribe el código'))}"><button type="button" class="button secondary" data-act="code-apply">${t('Aplicar')}</button></div>`}
-    <p class="helper" style="margin:8px 0 0">${t('Con un código apoyas a quien lo creó. Con cada código, en tus primeras 3 compras recibes 20 gemas cian de bono en cada una; desde la cuarta con ese código sigue apoyando a la creadora, pero ya no da gemas de bono.')}</p></div>`;
+    <p class="helper" style="margin:8px 0 0">${t('¿No tienes un código? Búscalo en las redes de tu creador favorito: ahí anuncia el suyo.')}</p>
+    <p class="helper" style="margin:8px 0 0">${t('Con un código apoyas a quien lo creó. Con cada código, en tus primeras 3 compras recibes 20 gemas cian de bono en cada una; desde la cuarta con ese código sigue apoyando al creador, pero ya no da gemas de bono.')}</p></div>`;
 }
 let COLAB = null, COLAB_T = 0, COLAB_ERR = '';
 /* Estado de cuenta mensual de cada colaboradora (por mes, con detalle y descarga en CSV) */
@@ -9219,7 +9221,7 @@ function stmShift(k) {
 function stmCsv(uid) {
   const x = (STM.d || []).find(y => y.uid === uid); if (!x) return;
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const rows = [['creadora', 'fecha', 'tipo', 'detalle', 'movimiento', 'orden_paypal', 'usd_pagado', 'comision_paypal', 'porcentaje', 'le_corresponde']];
+  const rows = [['creador', 'fecha', 'tipo', 'detalle', 'movimiento', 'orden_paypal', 'usd_pagado', 'comision_paypal', 'porcentaje', 'le_corresponde']];
   (x.lines || []).forEach(l => rows.push([x.name, l.d, l.type === 'coleccion' ? 'colección' : 'código', l.what, l.entry === 'sale' ? 'venta' : 'reembolso', l.ref, l.usd, l.fee, l.pct, (l.entry === 'sale' ? '' : '-') + l.share]));
   (x.payouts || []).forEach(o => rows.push([x.name, o.d, 'pago', o.ref || o.method, 'pago hecho', '', '', '', '', '-' + o.amount]));
   rows.push([x.name, STM.m, 'resumen', 'ganado en el mes', '', '', '', '', '', (Number(x.col_share) + Number(x.code_share)).toFixed(2)]);
@@ -9245,7 +9247,7 @@ function colabStmt(c) {
   const col = Number(x.col_share), cod = Number(x.code_share), paidM = (x.payouts || []).reduce((a, o) => a + Number(o.amount), 0), bal = Number(x.earned_total) - Number(x.paid_total);
   const sg = l => (l.entry === 'sale' ? '' : '−') + usdF(l.share);
   return `<h3 class="set-group">${t('Estado de cuenta')}</h3>${nav}
-    <div class="set-list">${row(t('Colecciones'), usdF(col))}${row(t('Códigos de creadora'), usdF(cod))}${row(t('Ganado en el mes'), usdF(col + cod))}${row(t('Pagado en el mes'), usdF(paidM))}${row(t('Pendiente de pago (total)'), usdF(bal))}</div>
+    <div class="set-list">${row(t('Colecciones'), usdF(col))}${row(t('Códigos de creador'), usdF(cod))}${row(t('Ganado en el mes'), usdF(col + cod))}${row(t('Pagado en el mes'), usdF(paidM))}${row(t('Pendiente de pago (total)'), usdF(bal))}</div>
     <p class="helper">${bal >= Number(x.min) ? t('Ya llegó al mínimo para pagar ({m}).', { m: usdF(x.min) }) : t('El pago se hace cuando el saldo llega al mínimo ({m}).', { m: usdF(x.min) })}</p>
     ${(x.lines || []).length || (x.payouts || []).length ? `<details class="stm-det"><summary>${t('Ver el detalle')}</summary><div class="set-list">${(x.lines || []).map(l => row(`${esc(l.d)} · ${l.type === 'coleccion' ? t('Colección') : t('Código')} · ${esc(l.what)}${l.entry === 'sale' ? '' : ' · ' + t('reembolso')}<br><small>${esc(l.ref)} · ${usdF(l.usd)} − PayPal ${usdF(l.fee)} · ${l.pct}%</small>`, sg(l))).join('')}${(x.payouts || []).map(o => row(`${esc(o.d)} · ${t('Pago')} · ${esc(o.method)}${o.ref ? '<br><small>' + esc(o.ref) + '</small>' : ''}`, '−' + usdF(o.amount))).join('')}</div></details>` : `<p class="helper">${t('No hubo movimientos este mes.')}</p>`}
     <div class="code-row" style="margin-top:8px"><button type="button" class="button secondary" data-act="stm-csv" data-id="${esc(c.uid)}">${t('Descargar para hoja de cálculo (CSV)')}</button>${isOwner() ? `<button type="button" class="button ghost" data-act="stm-pay" data-id="${esc(c.uid)}" data-n="${esc(x.name)}">${t('Registrar pago')}</button>` : ''}</div>`;
@@ -9261,7 +9263,7 @@ async function colabLoad() {
 const colabOn = () => cloud() && !isGuest() && (isOwner() || isCollab());
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const colabMes = m => { const [y, mo] = String(m).split('-'); return `${t(MES[(+mo || 1) - 1])} ${y}`; };
-/** Colecciones de colaboración: ventas y lo que le corresponde a la creadora (sin saber quién compró) */
+/** Colecciones de colaboración: ventas y lo que le corresponde al creador (sin saber quién compró) */
 function colabCols(c) {
   const d = c.cl, row = (a, b) => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${a}</b></span><span class="colab-n">${b}</span></div>`;
   if (!d || !(d.cols || []).length) return `<h3 class="set-group">${t('Colecciones')}</h3><p class="helper">${t('Todavía no tienes colecciones. Se configuran con la dueña de Auri.')}</p>`;
@@ -9272,10 +9274,10 @@ function colabCols(c) {
     <p class="helper">${t('Cada fila: ventas · lo que te corresponde (porcentaje del neto después de la comisión de PayPal). No se muestra quién compró.')}</p>`;
 }
 const colabVig = d => { const f = x => new Date(x + 'T12:00:00').toLocaleDateString(uiLang() === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' }); return d.starts && d.ends ? t('del {a} al {b}', { a: f(d.starts), b: f(d.ends) }) : d.ends ? t('hasta el {b}', { b: f(d.ends) }) : t('desde el {a}', { a: f(d.starts) }); };
-/** Código de creadora: se elige aquí y se ve cuánta gente lo usa (sin saber quién) */
+/** Código de creador: se elige aquí y se ve cuánta gente lo usa (sin saber quién) */
 function colabCode(c) {
   const d = c.cd || {}, row = (a, b) => `<div class="set-item" style="cursor:default"><span class="set-txt"><b>${a}</b></span><span class="colab-n">${b}</span></div>`;
-  return `<h3 class="set-group">${t('Código de creadora')}</h3>
+  return `<h3 class="set-group">${t('Código de creador')}</h3>
     <div class="form-group"><label>${t('Tu código')}</label><div class="code-row"><input class="field" data-cc maxlength="20" autocapitalize="characters" value="${esc(d.code || '')}" placeholder="${esc(t('Letras y números, sin espacios'))}"><button type="button" class="button secondary" data-act="colab-code">${t('Guardar código')}</button></div></div>
     ${d.code ? `<p class="helper">${d.starts || d.ends ? t('Tu código vale {a}.', { a: colabVig(d) }) : t('Tu código todavía no tiene fechas: funciona siempre.')}</p>
     ${isOwner() ? `<div class="form-group"><label>${t('Vigencia del código (solo la dueña)')}</label><div class="code-row"><input type="date" class="field" data-cs value="${esc(d.starts || '')}" aria-label="${esc(t('Desde'))}"><input type="date" class="field" data-ce value="${esc(d.ends || '')}" aria-label="${esc(t('Hasta'))}"><button type="button" class="button secondary" data-act="colab-dates">${t('Guardar fechas')}</button></div></div>` : ''}
@@ -9522,7 +9524,7 @@ function shopSheet(sku) {
   const x = shopCatalog().find(y => y.sku === sku); if (!x) return;
   const have = shopBal().coins, miss = x.cost - have, own = shOwned(x), m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box sh-sheet" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button>
-    ${shPrev(x, true)}<span class="sh-ty">${esc(t(x.ty))}</span><h2>${esc(x.name)}</h2><p class="helper">${esc(t(x.desc))}</p>${shCred(x.sku)}${isOwner() ? `<label class="sh-own-cr"><span>${t('Creadora')}</span><select class="select" data-cr-sel><option value="">${t('Ninguna')}</option></select></label>` : ''}
+    ${shPrev(x, true)}<span class="sh-ty">${esc(t(x.ty))}</span><h2>${esc(x.name)}</h2><p class="helper">${esc(t(x.desc))}</p>${shCred(x.sku)}${isOwner() ? `<label class="sh-own-cr"><span>${t('Creador')}</span><select class="select" data-cr-sel><option value="">${t('Ninguna')}</option></select></label>` : ''}
     ${['marcos', 'paquetes', 'formas'].includes(x.cat) ? `<button type="button" class="button secondary" data-try>${t('Probar en mi perfil')}</button>` : ''}
     ${own ? `<p class="sh-note">${t('Ya lo tienes.')}</p><button type="button" class="button ghost" data-no>${t('Cerrar')}</button>`
       : miss > 0 ? `<div class="sh-miss"><b>${t('Te faltan {n} AuriCoins', { n: fmtN(miss) })}</b><small>${t('Tienes {h} y esto cuesta {p}.', { h: fmtN(have), p: fmtN(x.cost) })}</small><span class="ms-bar"><i style="width:${Math.min(100, Math.round(have / x.cost * 100))}%"></i></span></div>
