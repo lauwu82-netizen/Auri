@@ -1453,7 +1453,8 @@ async function sbSyncMsgs() {
     for (const k in d0) for (const m of d0[k]) if (m.by === S.user && !m.ok && !m.u) { const o = k.split('|').find(x => x !== S.user), ru = ids.uid(o); if (ru) out.push({ k, m, ru, o }); }
     out.sort((a, b) => a.m.id - b.m.id);
     for (const x of out) {
-      const su = x.m.sid ? sUuid(x.m.sid) : null, imgUrl = x.m.img ? await sbImgConv(x.m.img) : '';
+      const su = x.m.sid ? sUuid(x.m.sid) : null, imgUrl = x.m.img ? (IMG_RE.test(x.m.img) ? await sbUpDm(x.m.img) : x.m.img) : '';
+      if (x.m.img && !imgUrl) continue;                                      // la foto no subió (sin conexión o falta el almacén privado): se intenta de nuevo luego, nunca se manda en texto
       const r = await sbApi('/rest/v1/messages', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { sender: me, recipient: x.ru, text: x.m.text || '', story_id: su, img: imgUrl, ...(isUuid(x.m.re) ? { reply_to: x.m.re } : {}) } });
       if (r.net || r.status >= 500) break;                                   // sin conexión: se intenta de nuevo luego
       const all = G.get('dm', {}), l = all[x.k] || [], i = l.findIndex(z => z.id === x.m.id && z.by === S.user && !z.u); if (i < 0) continue;
@@ -1827,6 +1828,48 @@ function imgReplace(v, map) {                                  // cambia cada fo
   if (v && typeof v === 'object') { let ch = false; const o = {}; for (const k in v) { const [y, c] = imgReplace(v[k], map); ch = ch || c; o[k] = y; } return [ch ? o : v, ch]; }
   return [v, false];
 }
+/* --- Fotos de chat: almacén PRIVADO «dm». En el mensaje se guarda «dm:<carpeta>/<código>.<ext>» y se pide un enlace temporal al verlas --- */
+const DM_REF = /^dm:[0-9a-f-]{36}\/[0-9a-f]{40}\.(jpg|png|webp|gif)$/;
+const DM_SIGNED = new Map();                                   // ruta → { url, exp }
+const DM_UPP = new Map();
+function sbUpDm(d) {
+  if (DM_UPP.has(d)) return DM_UPP.get(d);
+  const pr = (async () => {
+    try {
+      const ses = sbSes(); if (!cloud() || !ses || !ses.uid) return null;
+      const m = IMG_RE.exec(d); if (!m) return null;
+      const blob = await (await fetch(d)).blob(); if (!blob.size || blob.size > 5242880) return null;
+      const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
+      const path = ses.uid + '/' + hex + '.' + (m[1].toLowerCase() === 'jpeg' ? 'jpg' : m[1].toLowerCase());
+      const tok = await sbToken(); if (!tok) return null;
+      const r = await fetch(SB_URL + '/storage/v1/object/dm/' + path, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'true' }, body: blob });
+      if (!r.ok) return null;
+      return 'dm:' + path;
+    } catch (e) { return null; }
+  })();
+  DM_UPP.set(d, pr); pr.then(u => { if (!u) DM_UPP.delete(d); });
+  return pr;
+}
+async function dmSign(ref) {
+  const c = DM_SIGNED.get(ref); if (c && c.exp > Date.now() + 60000) return c.url;
+  try {
+    const tok = await sbToken(); if (!tok || !DM_REF.test(ref)) return '';
+    const r = await fetch(SB_URL + '/storage/v1/object/sign/dm/' + ref.slice(3), { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 3600 }) });
+    if (!r.ok) return ''; const j = await r.json(); if (!j || !j.signedURL) return '';
+    const url = SB_URL + '/storage/v1' + j.signedURL; DM_SIGNED.set(ref, { url, exp: Date.now() + 3600000 }); return url;
+  } catch (e) { return ''; }
+}
+let DM_HY = 0;
+function dmHydrate() {
+  DM_HY = 0;
+  document.querySelectorAll('img[data-dm]:not([data-dmok])').forEach(im => {
+    const ref = im.dataset.dm; im.dataset.dmok = '1';
+    dmSign(ref).then(u => { if (u) { im.src = u; im.classList.add('loaded'); } else delete im.dataset.dmok; });
+  });
+}
+new MutationObserver(() => { if (!DM_HY) DM_HY = requestAnimationFrame(dmHydrate); }).observe(document.documentElement, { childList: true, subtree: true });
+const dmImgOk = u => typeof u === 'string' && (DM_REF.test(u) || safeImg(u));
+const dmImgTag = m => DM_REF.test(m.img) ? `<img class="dm-img" data-dm="${esc(m.img)}" ${DM_SIGNED.has(m.img) && DM_SIGNED.get(m.img).exp > Date.now() + 60000 ? `src="${esc(DM_SIGNED.get(m.img).url)}"` : 'src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="'} alt="${esc(t('Foto enviada'))}">` : `<img class="dm-img" src="${esc(m.img)}" alt="${esc(t('Foto enviada'))}">`;
 async function sbImgConv(v) { const map = new Map(); await imgCollect(v, map); return map.size ? imgReplace(v, map)[0] : v; }
 async function sbImgLocal(key) {                               // sube las fotos de un dato local y lo reescribe (leyendo de nuevo, por si cambió mientras se subía)
   if (!cloud() || !sbSes()) return false;
@@ -2172,7 +2215,7 @@ function dmBody(m) {
   if (m.sid) { const st = publishedStories().find(x => x.id === m.sid);
     return !st ? '<div class="dm-book gone">' + t('Esta obra ya no está disponible.') + '</div>' : st.mature && !matureOK(st) ? '<div class="dm-book gone">' + t('Obra +18 oculta por la configuración de contenido.') + '</div>'
       : `<a class="dm-book" href="#/story/${esc(st.id)}" data-dir="next"><span class="dm-cv">${coverHTML(st, 0)}</span><span class="dm-bt"><small>${t('Obra recomendada')}</small><b>${esc(st.title)}</b><em>${t('por {a}', { a: esc(st.author || '') })}</em><span class="pill">${t('Abrir')}</span></span></a>`; }
-  if (m.img && safeImg(m.img)) return `<img class="dm-img" src="${esc(m.img)}" alt="${esc(t('Foto enviada'))}">`;
+  if (m.img && dmImgOk(m.img)) return dmImgTag(m);
   const tx = String(m.text || ''), long = tx.length > 220 || tx.split('\n').length > 6, open = DM_OPEN.has(String(m.id));
   return `<span class="dm-txt${long && !open ? ' dm-cl' : ''}">${esc(tx)}</span>${long ? `<button type="button" class="dm-more" data-act="dm-more" data-id="${esc(String(m.id))}" hidden>${open ? t('Leer menos') : t('Leer más')}</button>` : ''}`;
 }
@@ -2224,7 +2267,7 @@ function dmMsgsHTML(to) {
   const th = dmHidden(to) ? [] : dmThread(to); if (!th.length) return '<p class="helper dm-empty">' + t('Aún no hay mensajes. Escribe el primero o recomienda una obra.') + '</p>';
   let out = '', lastDay = '', g = null;
   const flush = () => { if (!g) return; const mine = g.by === S.user, n = g.l.length;
-    const bs = g.l.map((m, i) => `<div class="cr-b ${(mine) !== !!cfg('dmSwap') ? 'me' : 'them'}${i === n - 1 ? ' tail' : ''}${m.img && safeImg(m.img) ? ' img' : ''}" data-mid="${esc(String(m.id))}">${dmQuote(m, th)}${dmBody(m)}${dmRx(m)}${i === n - 1 ? `<time class="cr-time">${hm(m.id)}</time>` : ''}</div>`).join('');
+    const bs = g.l.map((m, i) => `<div class="cr-b ${(mine) !== !!cfg('dmSwap') ? 'me' : 'them'}${i === n - 1 ? ' tail' : ''}${m.img && dmImgOk(m.img) ? ' img' : ''}" data-mid="${esc(String(m.id))}">${dmQuote(m, th)}${dmBody(m)}${dmRx(m)}${i === n - 1 ? `<time class="cr-time">${hm(m.id)}</time>` : ''}</div>`).join('');
     out += mine ? `<div class="dm-grp me"><div class="dm-bs" ${dmSkAttrs(S.user)}>${bs}</div></div>`
       : `<div class="dm-grp you"><b class="dm-nm"${vcAttr(g.by)}>${esc(uName(g.by))}</b><div class="dm-gr"><a class="dm-av" href="#/user/${encodeURIComponent(g.by)}" data-dir="next" aria-label="${esc(uName(g.by))}">${framedAvatar(g.by)}</a><div class="dm-bs" ${dmSkAttrs(g.by)}>${bs}</div></div></div>`;
     g = null; };
