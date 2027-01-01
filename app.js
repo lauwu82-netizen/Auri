@@ -368,6 +368,19 @@ const CQ = {
   'cq:rosas': ['Corona de rosas oscuras', 'top'], 'cq:corazondark': ['Corazón oscuro', 'top'], 'cq:collardark': ['Collar oscuro', 'bot'],      // pack San Valentín oscuro (pase de escritor)
   'cq:orquidea': ['Orquídea', 'top'], 'cq:luna': ['Luna plateada', 'top'], 'cq:origen': ['Cinta Origin', 'bot'],      // set Fundador (regalo del tutorial, primeros 3 meses)
   'cq:galaorejas': ['Orejas de gala', 'top'], 'cq:galapluma': ['Pluma de gala', 'top'], 'cq:galanube': ['Nube de la Gala', 'bot'],      // paquete de febrero «Gala de Auri» (VIP mensual o anual; no se vende en la tienda)
+  // Cottagecore (2 paquetes) y Furry (lobo y zorro): 2 arriba + 1 abajo; se venden en la tienda
+  'cq:cot-ramas': ['Cuernos de ramita', 'top'],
+  'cq:cot-boina': ['Boina de hongo', 'top'],
+  'cq:cot-bosque': ['Bosque flotante', 'bot'],
+  'cq:cot-mariposas': ['Mariposas del bosque', 'top'],
+  'cq:cot-bellota': ['Bellota con lazo', 'top'],
+  'cq:cot-alas': ['Alas de mariposa', 'bot'],
+  'cq:lobo-orejas': ['Orejas de lobo', 'top'],
+  'cq:lobo-cola': ['Cola de lobo', 'top'],
+  'cq:lobo-patas': ['Patitas de lobo', 'bot'],
+  'cq:zorro-orejas': ['Orejas de zorro', 'top'],
+  'cq:zorro-cola': ['Cola de zorro', 'top'],
+  'cq:zorro-patas': ['Patitas de zorro', 'bot'],
   // Colección zodiacal: por signo, dibujo (arriba izquierda) + símbolo (arriba derecha) + collar (abajo); se vende en la tienda
   'cq:zod-aries-d': ['Cuernos de Brasa', 'top'],
   'cq:zod-aries-s': ['Símbolo de Aries', 'top'],
@@ -446,6 +459,18 @@ const COS_IMG = {
   'cq:rosas': 'cos/img-3344.webp', 'cq:corazondark': 'cos/img-3343.webp', 'cq:collardark': 'cos/img-3345.webp',
   'cq:orquidea': 'cos/orquidea.webp', 'cq:luna': 'cos/luna.webp', 'cq:origen': 'cos/origen.webp',
   'cq:galaorejas': 'cos/gala-orejas.webp', 'cq:galapluma': 'cos/gala-pluma.webp', 'cq:galanube': 'cos/gala-abajo.webp',
+  'cq:cot-ramas': 'cos/cot-ramas.webp',
+  'cq:cot-boina': 'cos/cot-boina.webp',
+  'cq:cot-bosque': 'cos/cot-bosque.webp',
+  'cq:cot-mariposas': 'cos/cot-mariposas.webp',
+  'cq:cot-bellota': 'cos/cot-bellota.webp',
+  'cq:cot-alas': 'cos/cot-alas.webp',
+  'cq:lobo-orejas': 'cos/lobo-orejas.webp',
+  'cq:lobo-cola': 'cos/lobo-cola.webp',
+  'cq:lobo-patas': 'cos/lobo-patas.webp',
+  'cq:zorro-orejas': 'cos/zorro-orejas.webp',
+  'cq:zorro-cola': 'cos/zorro-cola.webp',
+  'cq:zorro-patas': 'cos/zorro-patas.webp',
   'cq:zod-aries-d': 'cos/zod-aries-d.webp',
   'cq:zod-aries-s': 'cos/zod-aries-s.webp',
   'cq:zod-aries-b': 'cos/zod-aries-b.webp',
@@ -496,7 +521,7 @@ const topKey = e => {                                    // adorno de arriba que
 /* Adornos de arriba: hasta 2, cada uno con su posición (x, y en % de la foto), giro (grados) y tamaño (1 = normal) */
 const ADJ_MAX = 2, ADJ_W = 46;
 const adjNum = (v, a, b, d) => { v = +v; return Number.isFinite(v) ? Math.round(Math.min(b, Math.max(a, v)) * 10) / 10 : d; };
-const CQ_ADJ = { 'cq:flores': { x: 50, y: -12, r: 0, s: 2.15 }, 'cq:mariposas': { x: 50, y: 16, r: 0, s: 2.4 }, 'cq:corazones': { x: 50, y: -8, r: 0, s: 2.2 }, 'cq:vichy': { x: 8, y: 6, r: -12, s: 1 }, 'cq:bombones': { x: 88, y: 16, r: 8, s: .95 }, 'cq:enamorado': { x: 50, y: -14, r: 0, s: 2.1 }, 'cq:rosas': { x: 50, y: -12, r: 0, s: 2.1 }, 'cq:corazondark': { x: 84, y: 12, r: 8, s: 1.5 }, 'cq:orquidea': { x: 28, y: 2, r: 0, s: 1.7 }, 'cq:luna': { x: 90, y: 8, r: 0, s: .8 }, 'cq:zod-aries-d': { x: 18.0, y: -3.8, r: 0, s: 1.04 }, 'cq:zod-aries-s': { x: 87.0, y: 1.4, r: 0, s: 0.83 }, 'cq:zod-tauro-d': { x: 13.9, y: 10.0, r: 0, s: 0.87 }, 'cq:zod-tauro-s': { x: 88.3, y: 5.0, r: 0, s: 0.77 }, 'cq:zod-geminis-d': { x: 13.0, y: 10.0, r: 0, s: 0.83 }, 'cq:zod-geminis-s': { x: 87.0, y: 3.2, r: 0, s: 0.83 }, 'cq:zod-cancer-d': { x: 18.0, y: 7.3, r: 0, s: 1.04 }, 'cq:zod-cancer-s': { x: 87.0, y: 2.6, r: 0, s: 0.83 }, 'cq:zod-leo-d': { x: 9.5, y: 10.0, r: 0, s: 0.67 }, 'cq:zod-leo-s': { x: 87.0, y: 5.0, r: 0, s: 0.83 }, 'cq:zod-virgo-d': { x: 15.0, y: 10.0, r: 0, s: 0.91 }, 'cq:zod-virgo-s': { x: 87.0, y: 1.7, r: 0, s: 0.83 }, 'cq:zod-libra-d': { x: 18.0, y: 3.8, r: 0, s: 1.04 }, 'cq:zod-libra-s': { x: 87.0, y: -2.5, r: 0, s: 0.83 }, 'cq:zod-escorpio-d': { x: 18.0, y: 6.5, r: 0, s: 1.04 }, 'cq:zod-escorpio-s': { x: 87.0, y: -1.0, r: 0, s: 0.83 }, 'cq:zod-sagitario-d': { x: 13.3, y: 10.0, r: 0, s: 0.84 }, 'cq:zod-sagitario-s': { x: 87.0, y: 5.0, r: 0, s: 0.82 }, 'cq:zod-capricornio-d': { x: 6.8, y: 10.0, r: 0, s: 0.56 }, 'cq:zod-capricornio-s': { x: 87.0, y: 3.0, r: 0, s: 0.83 }, 'cq:zod-acuario-d': { x: 8.1, y: 10.0, r: 0, s: 0.61 }, 'cq:zod-acuario-s': { x: 87.0, y: -5.1, r: 0, s: 0.83 }, 'cq:zod-piscis-d': { x: 18.0, y: 9.6, r: 0, s: 1.04 }, 'cq:zod-piscis-s': { x: 88.1, y: 5.0, r: 0, s: 0.78 } };
+const CQ_ADJ = { 'cq:cot-ramas': { x: 50, y: -4, r: 0, s: 2.5 }, 'cq:cot-boina': { x: 40, y: 6, r: -6, s: 1.7 }, 'cq:cot-mariposas': { x: 50, y: 22, r: 0, s: 2.5 }, 'cq:cot-bellota': { x: 86, y: 10, r: 0, s: 1.1 }, 'cq:lobo-orejas': { x: 50, y: -2, r: 0, s: 2.3 }, 'cq:lobo-cola': { x: 97, y: 84, r: 0, s: 1.7, b: 1 }, 'cq:zorro-orejas': { x: 50, y: -2, r: 0, s: 2.3 }, 'cq:zorro-cola': { x: 97, y: 84, r: 0, s: 1.7, b: 1 }, 'cq:flores': { x: 50, y: -12, r: 0, s: 2.15 }, 'cq:mariposas': { x: 50, y: 16, r: 0, s: 2.4 }, 'cq:corazones': { x: 50, y: -8, r: 0, s: 2.2 }, 'cq:vichy': { x: 8, y: 6, r: -12, s: 1 }, 'cq:bombones': { x: 88, y: 16, r: 8, s: .95 }, 'cq:enamorado': { x: 50, y: -14, r: 0, s: 2.1 }, 'cq:rosas': { x: 50, y: -12, r: 0, s: 2.1 }, 'cq:corazondark': { x: 84, y: 12, r: 8, s: 1.5 }, 'cq:orquidea': { x: 28, y: 2, r: 0, s: 1.7 }, 'cq:luna': { x: 90, y: 8, r: 0, s: .8 }, 'cq:zod-aries-d': { x: 18.0, y: -3.8, r: 0, s: 1.04 }, 'cq:zod-aries-s': { x: 87.0, y: 1.4, r: 0, s: 0.83 }, 'cq:zod-tauro-d': { x: 13.9, y: 10.0, r: 0, s: 0.87 }, 'cq:zod-tauro-s': { x: 88.3, y: 5.0, r: 0, s: 0.77 }, 'cq:zod-geminis-d': { x: 13.0, y: 10.0, r: 0, s: 0.83 }, 'cq:zod-geminis-s': { x: 87.0, y: 3.2, r: 0, s: 0.83 }, 'cq:zod-cancer-d': { x: 18.0, y: 7.3, r: 0, s: 1.04 }, 'cq:zod-cancer-s': { x: 87.0, y: 2.6, r: 0, s: 0.83 }, 'cq:zod-leo-d': { x: 9.5, y: 10.0, r: 0, s: 0.67 }, 'cq:zod-leo-s': { x: 87.0, y: 5.0, r: 0, s: 0.83 }, 'cq:zod-virgo-d': { x: 15.0, y: 10.0, r: 0, s: 0.91 }, 'cq:zod-virgo-s': { x: 87.0, y: 1.7, r: 0, s: 0.83 }, 'cq:zod-libra-d': { x: 18.0, y: 3.8, r: 0, s: 1.04 }, 'cq:zod-libra-s': { x: 87.0, y: -2.5, r: 0, s: 0.83 }, 'cq:zod-escorpio-d': { x: 18.0, y: 6.5, r: 0, s: 1.04 }, 'cq:zod-escorpio-s': { x: 87.0, y: -1.0, r: 0, s: 0.83 }, 'cq:zod-sagitario-d': { x: 13.3, y: 10.0, r: 0, s: 0.84 }, 'cq:zod-sagitario-s': { x: 87.0, y: 5.0, r: 0, s: 0.82 }, 'cq:zod-capricornio-d': { x: 6.8, y: 10.0, r: 0, s: 0.56 }, 'cq:zod-capricornio-s': { x: 87.0, y: 3.0, r: 0, s: 0.83 }, 'cq:zod-acuario-d': { x: 8.1, y: 10.0, r: 0, s: 0.61 }, 'cq:zod-acuario-s': { x: 87.0, y: -5.1, r: 0, s: 0.83 }, 'cq:zod-piscis-d': { x: 18.0, y: 9.6, r: 0, s: 1.04 }, 'cq:zod-piscis-s': { x: 88.1, y: 5.0, r: 0, s: 0.78 } };
 const adjDefault = k => CQ_ADJ[k] ? { k, ...CQ_ADJ[k] } : k === 'crown' ? { k, x: 27, y: -5, r: -27, s: 1 } : { k, x: 91, y: 4, r: 0, s: 1 };
 const adjOk = (e, k) => typeof k === 'string' && !!COS_IMG[k] && (CQ[k] ? CQ[k][1] === 'top' && cqOf(e).includes(k) : k === 'crown' ? roleOf(e) === 'OWNER' : /^bow:/.test(k) && bowsOf(e).includes(k.slice(4)));
 const adjClean = (e, l) => (Array.isArray(l) ? l : []).filter(o => o && adjOk(e, o.k)).slice(0, ADJ_MAX).map(o => { const d = adjDefault(o.k); return { k: o.k, x: adjNum(o.x, -40, 140, d.x), y: adjNum(o.y, -40, 140, d.y), r: adjNum(o.r, -180, 180, d.r), s: adjNum(o.s, .4, 3, d.s), ...(o.f ? { f: 1 } : {}), ...(o.b ? { b: 1 } : {}) }; });
@@ -6881,7 +6906,7 @@ ${isOwner() ? `<h3 class="ep-h">${EPI.spark}<span>${t('Pruebas de Auri')}</span>
 }
 /* --- Selector en fila: vista grande de lo elegido + filtros + una sola fila que se desliza a la derecha (sin pantallas larguísimas hacia abajo) --- */
 const RAILS = {};                                              // id → { f: filtro, x: posición del deslizado } (se conserva al volver a dibujar)
-const RAIL_CATS = { basic: 'Básicos', vip: 'VIP', event: 'Eventos', zod: 'Zodiaco', fund: 'Fundador' };
+const RAIL_CATS = { basic: 'Básicos', vip: 'VIP', event: 'Eventos', zod: 'Zodiaco', cott: 'Cottagecore', furry: 'Furry', fund: 'Fundador' };
 /** cfg: { id, items:[{k, cat, label, html, off?}], cur, prev?: () => html, prevLabel, onPick(item), hint } */
 function mountRail(box, cfg) {
   const st = RAILS[cfg.id] = RAILS[cfg.id] || { f: 'all', x: 0 };
@@ -6904,7 +6929,7 @@ function mountRail(box, cfg) {
   };
   paint();
 }
-const frCat = k => !k || ['own', 'top', 'top:dark', 'adm', 'mod'].includes(k) || k.startsWith('bow:') || k === 'crown' ? 'basic' : k.startsWith('cq:zod-') ? 'zod' : k.startsWith('cq:gala') ? 'vip' : 'event';
+const frCat = k => !k || ['own', 'top', 'top:dark', 'adm', 'mod'].includes(k) || k.startsWith('bow:') || k === 'crown' ? 'basic' : k.startsWith('cq:zod-') ? 'zod' : k.startsWith('cq:gala') ? 'vip' : k.startsWith('cq:cot-') ? 'cott' : /^cq:(lobo|zorro)-/.test(k) ? 'furry' : 'event';
 const petCat = k => k.startsWith('zod-') ? 'zod' : k.startsWith('fundador-') ? 'fund' : ['gato', 'perro', 'conejo', 'auri'].includes(k) ? 'basic' : 'event';
 /** Insignias y adornos: abajo (A de Auri, Top 50) y arriba (corona de Owner o cosméticos). Moderación y administración tienen la A fija */
 function openFrames() {
@@ -9127,6 +9152,11 @@ function shopCatalog() {                                 // lista de lo que se v
   const pk = (n, ks) => add('pack:coquette' + n, 'paquetes', t('Coquette · Pack {n}', { n }), ks.map(k => CQ[k][0]).join(', '), 300, ks, ks, 'Pack de adornos');
   pk(1, ['cq:flores', 'cq:mariposas', 'cq:joya']); pk(2, ['cq:corazones', 'cq:vichy', 'cq:perlas']);
   ZODIAC.forEach(([z, zn]) => { const ks = ['d', 's', 'b'].map(c => `cq:zod-${z}-${c}`), all = [...ks, 'sep:zod-' + z, 'pet:zod-' + z]; add('pack:zod-' + z, 'paquetes', t('Zodiaco · {n}', { n: t(zn) }), t('3 adornos de foto, 1 separador de escenas y 1 mascota 8-bit'), 500, all, all, 'Pack de adornos'); ks.forEach(k => add(k, 'marcos', CQ[k][0], CQ[k][1] === 'top' ? 'Adorno para arriba de tu foto' : 'Adorno para abajo de tu foto', 120, [k], [k], 'Adorno Zodiaco')); });
+  [['cot1', 'Cottagecore · Pack 1', ['cq:cot-ramas', 'cq:cot-boina', 'cq:cot-bosque'], 'Adorno Cottagecore'], ['cot2', 'Cottagecore · Pack 2', ['cq:cot-mariposas', 'cq:cot-bellota', 'cq:cot-alas'], 'Adorno Cottagecore'],
+    ['lobo', 'Furry · Lobo', ['cq:lobo-orejas', 'cq:lobo-cola', 'cq:lobo-patas'], 'Adorno Furry'], ['zorro', 'Furry · Zorro', ['cq:zorro-orejas', 'cq:zorro-cola', 'cq:zorro-patas'], 'Adorno Furry']].forEach(([id, nm, ks, ty]) => {
+    add('pack:' + id, 'paquetes', t(nm), ks.map(k => CQ[k][0]).join(', '), 300, ks, ks, 'Pack de adornos');
+    ks.forEach(k => add(k, 'marcos', CQ[k][0], CQ[k][1] === 'top' ? 'Adorno para arriba de tu foto' : 'Adorno para abajo de tu foto', 120, [k], [k], ty));
+  });
   ['cq:flores', 'cq:mariposas', 'cq:joya', 'cq:corazones', 'cq:vichy', 'cq:perlas'].forEach(k => add(k, 'marcos', CQ[k][0], CQ[k][1] === 'top' ? 'Adorno para arriba de tu foto' : 'Adorno para abajo de tu foto', 120, [k], [k], 'Adorno Coquette'));
   ['kawaii', 'retro', 'victoriano', 'futurista', 'antiguo', 'misterio', 'cuervo', 'michis', 'arcoiris'].forEach(k => add('skin:' + k, 'skins', CS_PACKS[k][0], CS_PACKS[k][1], 300, ['skin:' + k], ['skin:' + k], 'Skin de chat'));
   Object.keys(BOWS).forEach(k => add('bow:' + k, 'marcos', t('Lazo {c}', { c: t(BOWS[k][3]).toLowerCase() }), 'Moñito para tu foto de perfil', 100, ['bow:' + k], ['bow:' + k], 'Lazo para el perfil'));
@@ -9472,7 +9502,7 @@ function catView(cat) {
   ${c[0] === 'skins' ? `<p class="notice sh-note">${t('Las skins de chat sirven para chatear con otras personas y en los libros de chat. Las burbujas también se ven en las novelas visuales.')}</p>` : ''}
   ${items.length ? (() => {
     const zon = ['marcos', 'paquetes', 'mascotas'].includes(c[0]) && items.some(zSign), keep = x => !ZF || zSign(x) === ZF;
-    const secs = c[0] === 'marcos' ? [['Adorno Coquette', 'Adornos Coquette'], ['Adorno Zodiaco', 'Adornos del zodiaco'], ['Lazo para el perfil', 'Lazos'], ['Borde de la foto', 'Bordes de color']].map(([ty, h]) => [h, items.filter(x => x.ty === ty && keep(x))])
+    const secs = c[0] === 'marcos' ? [['Adorno Coquette', 'Adornos Coquette'], ['Adorno Cottagecore', 'Adornos Cottagecore'], ['Adorno Furry', 'Adornos Furry'], ['Adorno Zodiaco', 'Adornos del zodiaco'], ['Lazo para el perfil', 'Lazos'], ['Borde de la foto', 'Bordes de color']].map(([ty, h]) => [h, items.filter(x => x.ty === ty && keep(x))])
       : c[0] === 'paquetes' ? [['Packs del zodiaco', items.filter(x => zSign(x) && keep(x))], ['Packs Coquette', items.filter(x => !zSign(x) && !ZF)]]
       : c[0] === 'mascotas' && zon ? [['Mascotas del zodiaco', items.filter(x => zSign(x) && keep(x))], ['Otras mascotas', items.filter(x => !zSign(x) && !ZF)]] : [['', items.filter(x => !ZF || zSign(x) === ZF)]];
     const body = secs.map(([h, l]) => l.length ? (h ? `<div class="section-head sh-sec"><div><h2>${t(h)}</h2></div></div>` : '') + `<div class="sh-cgrid">${l.map(shCard).join('')}</div>` : '').join('');
