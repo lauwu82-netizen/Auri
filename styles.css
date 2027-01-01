@@ -6991,7 +6991,7 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 /* 192 · Paquetes Cottagecore y Furry: piezas de abajo */
 .orn-bot.bq.cot-bosque{left:-25%;bottom:-52%;width:150%}
 .fr.sm .orn-bot.bq.cot-bosque{left:-28%;bottom:-56%;width:156%}
-.orn-bot.bq.cot-alas{left:-45%;bottom:auto;top:50%;transform:translateY(-50%);width:190%;z-index:-1}
-.fr.sm .orn-bot.bq.cot-alas{left:-50%;width:200%}
+.orn-bot.bq.cot-alas{left:-45%;bottom:-12.8%;width:190%;z-index:-1}
+.fr.sm .orn-bot.bq.cot-alas{left:-50%;bottom:-16.1%;width:200%}
 .orn-bot.bq.lobo-patas,.orn-bot.bq.zorro-patas{left:-15%;bottom:-30%;width:130%}
 .fr.sm .orn-bot.bq.lobo-patas,.fr.sm .orn-bot.bq.zorro-patas{left:-19%;bottom:-33%;width:138%}
