@@ -6997,3 +6997,10 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .orn-bot.bq.lobo-patas,.orn-bot.bq.zorro-patas{left:-15%;bottom:-30%;width:130%}
 .fr.sm .orn-bot.bq.lobo-patas,.fr.sm .orn-bot.bq.zorro-patas{left:-19%;bottom:-33%;width:138%}
 .bm-sepx .scene-sep,.mm-sepx .scene-sep{margin:.5em auto .1em;width:100%}
+
+/* 193 · Gestión Owner de cosméticos */
+.sh-off{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:99px;font:600 10.5px var(--sans);background:hsl(var(--destructive,0 70% 55%)/.16);color:hsl(var(--destructive,0 70% 60%))}
+.sh-adm{margin:10px 0;padding:10px 12px;border:1px dashed hsl(var(--border));border-radius:12px}
+.sh-adm .helper{margin:4px 0 8px}
+.sh-adm-b{display:flex;gap:8px;flex-wrap:wrap}
+.sh-del.armed{background:hsl(0 70% 50%);color:#fff;border-color:transparent}

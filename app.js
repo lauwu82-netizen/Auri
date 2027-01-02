@@ -9149,12 +9149,13 @@ function buyView(kind) {
 }
 /* ---------- Tienda: cosméticos (precios en AuriCoins; los reales y las ofertas vienen de la tabla shop_items, SQL 92) ---------- */
 const SHOP_CATS = [['marcos', 'Marcos', 'frame'], ['paquetes', 'Paquetes', 'pack'], ['formas', 'Formas de foto', 'frame'], ['bordes', 'Formas de banner', 'bg'], ['skins', 'Skins de chat', 'bg'], ['mascotas', 'Mascotas', 'pet'], ['sprites', 'Sprites sorpresa', 'bg']];   // Marcos = todo lo que decora tu perfil (Coquette, lazos, formas y bordes)
+let SHOP_OFF = new Set();                                              // solo Owner: cosméticos desactivados (siguen visibles para ella con su etiqueta)
 let SHOP_DB = null, SHOP_MY = null, SHOP_DBT = 0, SHOP_CR = {};                        // tabla de precios y ofertas (null = aún no cargada o sin crear)
 function shopDb() {
   if (!rwOn() || Date.now() - SHOP_DBT < 30000) return; SHOP_DBT = Date.now();
   sbApi('/rest/v1/rpc/shop_offers_today', { method: 'POST', body: {} }).catch(() => ({})).then(() => sbApi('/rest/v1/rpc/shop_my_offers', { method: 'POST', body: {} }).then(m => { SHOP_MY = m.ok && Array.isArray(m.data) ? m.data : null; }).catch(() => { SHOP_MY = null; })).then(() => sbApi('/rest/v1/shop_items?select=sku,price,offer_price&active=eq.true')).then(r => {
     if (r.ok && Array.isArray(r.data) && r.data.length) { SHOP_DB = {}; r.data.forEach(x => { SHOP_DB[x.sku] = x; }); if (/^#\/shop/.test(location.hash)) { KEEP = true; render(); } }
-  }).then(() => sbApi('/rest/v1/rpc/shop_credits', { method: 'POST', body: {} }).then(c => { if (c.ok && Array.isArray(c.data)) { SHOP_CR = {}; c.data.forEach(y => { SHOP_CR[y.sku] = y; }); if (/^#\/shop/.test(location.hash)) { KEEP = true; render(); } } }).catch(() => {})).catch(() => { /* se quedan los precios de lista */ });
+  }).then(() => isOwner() ? sbApi('/rest/v1/rpc/owner_shop_state', { method: 'POST', body: {} }).then(o => { if (o.ok && o.data) { SHOP_OFF = new Set(o.data.inactive || []); if (/^#\/shop/.test(location.hash)) { KEEP = true; render(); } } }).catch(() => {}) : null).then(() => sbApi('/rest/v1/rpc/shop_credits', { method: 'POST', body: {} }).then(c => { if (c.ok && Array.isArray(c.data)) { SHOP_CR = {}; c.data.forEach(y => { SHOP_CR[y.sku] = y; }); if (/^#\/shop/.test(location.hash)) { KEEP = true; render(); } } }).catch(() => {})).catch(() => { /* se quedan los precios de lista */ });
 }
 function shopCatalog() {                                 // lista de lo que se vende, con precio y oferta
   const l = [], add = (sku, cat, name, desc, price, grants, prev, ty) => l.push({ sku, cat, name, desc, price, grants, prev, ty });
@@ -9187,7 +9188,7 @@ function shopCatalog() {                                 // lista de lo que se v
   Object.entries(HEADS).forEach(([k, [n, p]]) => add('head:' + k, 'lectura', n, 'Un encabezado distinto para cada capítulo que lees', p, ['head:' + k], ['head:' + k], 'Skin de capítulo'));
   Object.keys(RBG_SHOP).forEach(k => add('rbg:' + k, 'lectura', RBG_SHOP[k], 'Un fondo con dibujo para leer y para escribir. Si lo compras, también lo tienes en el editor', 100, ['rbg:' + k], ['rbg:' + k], 'Fondo de lectura y escritura'));
   ['stars', 'fireflies', 'petals'].forEach(k => add('amb:' + k, 'lectura', AMBS[k][0], 'Una animación suave mientras lees', 150, ['amb:' + k], ['amb:' + k], 'Ambiente de lectura'));
-  return l.filter(x => !SHOP_DB || SHOP_DB[x.sku]).map(x => { const d = SHOP_DB && SHOP_DB[x.sku]; if (d) { x.price = d.price; x.offer = d.offer_price && d.offer_price < d.price && (!SHOP_MY || SHOP_MY.includes(x.sku)) ? d.offer_price : 0; } else x.offer = 0; x.cost = x.offer || x.price; { const u = getUsers()[S.user] || {}, it = Array.isArray(u.items) ? u.items : [], miss = x.grants.filter(k => !it.includes(k)).length; if (x.grants.length > 1 && miss > 0 && miss < x.grants.length) { x.cost = Math.round(x.cost * miss / x.grants.length); x.part = miss; } } return x; });
+  return l.filter(x => !SHOP_DB || SHOP_DB[x.sku] || (isOwner() && SHOP_OFF.has(x.sku))).map(x => { const d = SHOP_DB && SHOP_DB[x.sku]; x.off = isOwner() && SHOP_OFF.has(x.sku); if (d) { x.price = d.price; x.offer = d.offer_price && d.offer_price < d.price && (!SHOP_MY || SHOP_MY.includes(x.sku)) ? d.offer_price : 0; } else x.offer = 0; x.cost = x.offer || x.price; { const u = getUsers()[S.user] || {}, it = Array.isArray(u.items) ? u.items : [], miss = x.grants.filter(k => !it.includes(k)).length; if (x.grants.length > 1 && miss > 0 && miss < x.grants.length) { x.cost = Math.round(x.cost * miss / x.grants.length); x.part = miss; } } return x; });
 }
 function shOwned(x) {
   const u = getUsers()[S.user] || {}, it = Array.isArray(u.items) ? u.items : [];
@@ -9344,7 +9345,7 @@ function shCred(sku) {
 }
 function shCard(x) {
   const own = shOwned(x);
-  return `<button type="button" class="sh-cos${own ? ' own' : ''}" data-act="shop-item" data-id="${esc(x.sku)}" aria-label="${esc(x.name)}">${shPrev(x)}<span class="sh-ty">${esc(t(x.ty))}</span><span class="sh-cn">${esc(x.name)}</span>${own ? `<span class="sh-pr">${t('Tuyo')}</span>` : shPrice(x)}${SHOP_CR[x.sku] && SHOP_CR[x.sku].name ? `<small class="sh-cr">${t('Hecho por')} ${esc(SHOP_CR[x.sku].name)}</small>` : ''}</button>`;
+  return `<button type="button" class="sh-cos${own ? ' own' : ''}" data-act="shop-item" data-id="${esc(x.sku)}" aria-label="${esc(x.name)}">${shPrev(x)}<span class="sh-ty">${esc(t(x.ty))}</span><span class="sh-cn">${esc(x.name)}</span>${x.off ? `<span class="sh-off">${t('Desactivado')}</span>` : ''}${own ? `<span class="sh-pr">${t('Tuyo')}</span>` : shPrice(x)}${SHOP_CR[x.sku] && SHOP_CR[x.sku].name ? `<small class="sh-cr">${t('Hecho por')} ${esc(SHOP_CR[x.sku].name)}</small>` : ''}</button>`;
 }
 function shOfferCard(x) {
   const pct = Math.round((1 - x.offer / x.price) * 100);
@@ -9563,7 +9564,8 @@ function shopSheet(sku) {
   const x = shopCatalog().find(y => y.sku === sku); if (!x) return;
   const have = shopBal().coins, miss = x.cost - have, own = shOwned(x), m = document.createElement('div'); m.className = 'modal sheet';
   m.innerHTML = `<div class="modal-box sh-sheet" role="dialog" aria-modal="true"><button class="icon-btn close-x" data-no aria-label="${esc(t('Cerrar'))}">✕</button>
-    ${shPrev(x, true)}<span class="sh-ty">${esc(t(x.ty))}</span><h2>${esc(x.name)}</h2><p class="helper">${esc(t(x.desc))}</p>${shCred(x.sku)}${isOwner() ? `<label class="sh-own-cr"><span>${t('Creador')}</span><select class="select" data-cr-sel><option value="">${t('Ninguna')}</option></select></label>` : ''}
+    ${shPrev(x, true)}<span class="sh-ty">${esc(t(x.ty))}</span><h2>${esc(x.name)}</h2><p class="helper">${esc(t(x.desc))}</p>${shCred(x.sku)}${isOwner() ? `<label class="sh-own-cr"><span>${t('Creador')}</span><select class="select" data-cr-sel><option value="">${t('Ninguna')}</option></select></label>
+    <div class="sh-adm"><b>${t('Solo Owner')}</b><p class="helper">${x.off ? t('Está desactivado: nadie puede comprarlo.') : t('Desactivar: nadie podrá comprarlo, pero quien ya lo tiene lo conserva.')}</p><div class="sh-adm-b"><button type="button" class="button secondary sm" data-adm="${x.off ? 'on' : 'off'}">${x.off ? t('Reactivar') : t('Desactivar')}</button><button type="button" class="button ghost sm sh-del" data-adm="del">${t('Eliminar para siempre')}</button></div></div>` : ''}
     ${['marcos', 'paquetes', 'formas'].includes(x.cat) ? `<button type="button" class="button secondary" data-try>${t('Probar en mi perfil')}</button>` : ''}
     ${own ? `<p class="sh-note">${t('Ya lo tienes.')}</p><button type="button" class="button ghost" data-no>${t('Cerrar')}</button>`
       : miss > 0 ? `<div class="sh-miss"><b>${t('Te faltan {n} AuriCoins', { n: fmtN(miss) })}</b><small>${t('Tienes {h} y esto cuesta {p}.', { h: fmtN(have), p: fmtN(x.cost) })}</small><span class="ms-bar"><i style="width:${Math.min(100, Math.round(have / x.cost * 100))}%"></i></span></div>
@@ -9572,6 +9574,16 @@ function shopSheet(sku) {
   m.addEventListener('click', async ev => {
     if (ev.target === m || ev.target.closest('[data-no]')) { m.remove(); return; }
     if (ev.target.closest('[data-try]')) { m.remove(); shopTry(x.sku); return; }
+    const ad = ev.target.closest('[data-adm]');
+    if (ad && isOwner()) {
+      const kind = ad.dataset.adm;
+      if (kind === 'del' && ad.dataset.arm !== '1') { ad.dataset.arm = '1'; ad.classList.add('armed'); ad.textContent = t('Toca otra vez: se borra de todas las cuentas'); setTimeout(() => { if (ad.isConnected) { ad.dataset.arm = ''; ad.classList.remove('armed'); ad.textContent = t('Eliminar para siempre'); } }, 6000); return; }
+      m.querySelectorAll('[data-adm]').forEach(b => { b.disabled = true; });
+      const r = kind === 'del' ? await sbApi('/rest/v1/rpc/owner_shop_purge', { method: 'POST', body: { p_sku: x.sku } }) : await sbApi('/rest/v1/rpc/owner_shop_set_active', { method: 'POST', body: { p_sku: x.sku, p_active: kind === 'on' } });
+      if (!r.ok) { m.querySelectorAll('[data-adm]').forEach(b => { b.disabled = false; }); toast(rpcMsg(r)); return; }
+      toast(kind === 'del' ? t('Eliminado para siempre. Cuentas afectadas: {n}.', { n: (r.data && r.data.accounts) || 0 }) : kind === 'on' ? t('Reactivado.') : t('Desactivado.'));
+      m.remove(); SHOP_DBT = 0; shopDb(); if (kind === 'del') passRefresh(); return;
+    }
     const g = ev.target.closest('[data-go]'); if (!g) return; g.disabled = true;
     const r = await sbApi('/rest/v1/rpc/shop_buy', { method: 'POST', body: { p_sku: x.sku } });
     m.remove(); if (!r.ok) { toast(rpcMsg(r)); return; }
