@@ -7822,7 +7822,7 @@ function bmApply(scroll) {                              // dibuja la cinta y sub
   document.querySelectorAll('.bm-p').forEach(e => e.classList.remove('bm-p', 'bm-para')); document.querySelectorAll('.bm-sepx').forEach(e => e.remove());
   const m = location.hash.match(/^#\/story\/([^/]+)\/(\d+)/); if (!m) return false; const mk = bmOf(m[1]); if (!mk || mk.idx !== +m[2] - 1) return false;
   const p = document.querySelector('.rf .reader-text p[data-bi="' + mk.pi + '"]'); if (!p) return false; p.classList.add('bm-p');
-  if (mk.w < 0) { p.classList.add('bm-para'); p.insertAdjacentHTML('afterend', `<div class="bm-sepx">${sepHTML('scene-sep')}<small class="bm-cap">${t('Guardado')}</small></div>`); if (scroll) p.scrollIntoView({ block: 'center', behavior: 'auto' }); return true; }
+  if (mk.w < 0) { p.classList.add('bm-para'); p.insertAdjacentHTML('afterend', `<div class="bm-sepx">${sepHTML('scene-sep')}<small class="bm-cap">${t('Te quedaste aquí')}</small></div>`); if (scroll) p.scrollIntoView({ block: 'center', behavior: 'auto' }); return true; }
   const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('.pc-n') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); let n, pos = 0, wi = 0, target = null;
   while ((n = tw.nextNode()) && !target) { const re = /\S+/g; let q; while ((q = re.exec(n.nodeValue))) { if (wi === mk.w) { target = { n, a: q.index, b: q.index + q[0].length }; break; } wi++; } }
   if (target) { try { const rg = document.createRange(); rg.setStart(target.n, target.a); rg.setEnd(target.n, target.b); const sp = document.createElement('span'); sp.className = 'bm-word'; rg.surroundContents(sp); } catch (e) { /* queda marcado el párrafo */ } }
@@ -8061,7 +8061,7 @@ function render() {
     if (nx && b === MUSIC.sid && nx.music && nx.music === MUSIC.url) MUSIC.ch = String(c); else closeMusic(); }
   if (HLC) { const hid = HLC; HLC = ''; const cm0 = comments(b).find(x => String(x.id) === hid); if (cm0) { setTimeout(() => { const el = document.getElementById('cm-' + hid); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('cm-hl'); setTimeout(() => el.classList.remove('cm-hl'), 3200); } }, 120); } else toast(t('Ese comentario ya no está.')); }
   else if (!KEEP) { if (nav) { window.scrollTo(0, 0); if (a === 'story' && c) restoreReadPos(b, +c - 1); } else window.scrollTo(0, keepY); }
-  imgGuard(app); figSync(0); chatAuto(); isleSync(); bmApply(false); bioFit(); rfLeft(); KEEP = false; autoGrow(); if (nav) { if (dir === 'swipe') fadeInfo(); else enterView(app, dir); } animateBars(); carInit(); flowInit(); ftInit(); swipeInit(); collageInit(); dmAfter();
+  imgGuard(app); figSync(0); chatAuto(); isleSync(); bmApply(false); mmSeps(); bioFit(); rfLeft(); KEEP = false; autoGrow(); if (nav) { if (dir === 'swipe') fadeInfo(); else enterView(app, dir); } animateBars(); carInit(); flowInit(); ftInit(); swipeInit(); collageInit(); dmAfter();
   if (nav) autoMusic(a, b, c);
   if (nav && a === 'story' && c && c !== 'fin') { if (S.user && /^\d+$/.test(c)) { const p0 = (S.pos || {})[b], i0 = +c - 1; if (!p0 || p0.idx !== i0) savePos(b, i0, 0); } pcHintOnce(); readingPing(b); viewPing(b); chtStart(b, c); }
   if (nav && a === 'vnr') vnrBoot(b, c);
@@ -8093,15 +8093,24 @@ const MM_MAX = 300;
 const mmList = () => { const l = LS.get(uk('moments'), []); return Array.isArray(l) ? l : []; };
 const mmFind = (sid, ci, pi) => { const raw = pcPara(sid, ci, pi); if (raw === undefined) return null; const q = pQ(raw); return mmList().find(x => x.sid === sid && x.ci === ci && x.pi === pi && x.q === q) || null; };
 function mmPill(b, saved) { b.className = 'pc-pill pc-mm' + (saved ? ' on' : ''); b.setAttribute('aria-pressed', String(saved)); b.innerHTML = '<i class="mm-ic" aria-hidden="true"></i>' + (saved ? t('Guardado') : t('Guardar')); }
+function mmSeps() {                                      // separador con «Guardado» debajo de los párrafos que guardaste en este capítulo
+  document.querySelectorAll('.mm-sepx').forEach(e => e.remove());
+  const m = (location.hash || '').match(/^#\/story\/([^/]+)\/(\d+)/); if (!m) return;
+  const sid = decodeURIComponent(m[1]), ci = +m[2] - 1;
+  mmList().filter(x => x.sid === sid && x.ci === ci).forEach(x => {
+    const p = document.querySelector('.rf .reader-text p[data-pi="' + x.pi + '"]'); if (!p || !mmFind(sid, ci, x.pi) || (p.nextElementSibling && p.nextElementSibling.classList.contains('mm-sepx'))) return;
+    p.insertAdjacentHTML('afterend', `<div class="mm-sepx">${sepHTML('scene-sep')}<small class="bm-cap">${t('Guardado')}</small></div>`);
+  });
+}
 function mmToggle(pi, btn) {
   const m = (location.hash || '').match(/^#\/story\/([^/]+)\/(\d+)/); if (!m) return;
   const sid = decodeURIComponent(m[1]), ci = +m[2] - 1, raw = pcPara(sid, ci, pi); if (raw === undefined) return;
   const l = mmList(), have = mmFind(sid, ci, pi);
-  if (have) { LS.set(uk('moments'), l.filter(x => x.id !== have.id)); mmPill(btn, false); return toast(t('Quitado de Mis momentos.')); }
+  if (have) { LS.set(uk('moments'), l.filter(x => x.id !== have.id)); mmPill(btn, false); mmSeps(); return toast(t('Quitado de Mis momentos.')); }
   if (l.length >= MM_MAX) return toast(t('Ya tienes {n} momentos guardados. Quita alguno para guardar más.', { n: MM_MAX }));
   const s = findStory(sid);
   l.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), sid, ci, pi, q: pQ(raw), text: raw.replace(/\s+/g, ' ').trim().slice(0, 600), bt: s ? s.title : '', at: Date.now() });
-  LS.set(uk('moments'), l); mmPill(btn, true); toast(t('Guardado en Mis momentos.'));
+  LS.set(uk('moments'), l); mmPill(btn, true); mmSeps(); toast(t('Guardado en Mis momentos.'));
 }
 function momentsView() {
   const back = '<a class="button ghost sm" href="#/profile" data-dir="prev">' + t('‹ Mi perfil') + '</a>';
