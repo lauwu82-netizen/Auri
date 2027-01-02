@@ -7004,3 +7004,8 @@ html[data-paper=on] .read-prev{position:relative;overflow:hidden}html[data-paper
 .sh-adm .helper{margin:4px 0 8px}
 .sh-adm-b{display:flex;gap:8px;flex-wrap:wrap}
 .sh-del.armed{background:hsl(0 70% 50%);color:#fff;border-color:transparent}
+
+.comp-box h2{margin:0 0 8px}
+.comp-opts{display:grid;gap:10px;margin-top:14px}
+.comp-opts .button{display:flex;flex-direction:column;align-items:center;gap:2px;height:auto;padding:12px 14px;text-align:center}
+.comp-opts .button small{font:500 12px var(--sans);opacity:.85;white-space:normal}

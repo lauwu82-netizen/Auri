@@ -686,6 +686,21 @@ function showGiftOverlay() {                            // al entrar, quien tien
   o.querySelector('[data-claim]').onclick = async () => { const r = await giftClaim(g.id); if (r) { o.querySelector('[data-err]').textContent = r; return; } o.querySelector('.end-emoji').textContent = '✨'; o.querySelector('h1').textContent = t('¡Es tuyo!'); o.classList.add('worn'); setTimeout(() => { o.classList.add('bye'); setTimeout(() => { o.remove(); GIFTOV = null; KEEP = true; render(); }, 380); }, 1100); };
   document.body.appendChild(o);
 }
+/* --- Compensación cuando la Owner retira un cosmético para siempre (SQL 194) --- */
+function compView(id) {
+  const back = `<a class="button ghost sm" href="#/notifications" data-dir="prev">${t('‹ Notificaciones')}</a>`;
+  setTimeout(async () => {
+    const box = document.getElementById('comp-box'); if (!box) return;
+    const r = await sbApi('/rest/v1/rpc/comp_get', { method: 'POST', body: { p_id: id } });
+    if (!r.ok || !r.data) { box.innerHTML = `<p class="helper">${esc(rpcMsg(r))}</p>`; return; }
+    const c = r.data;
+    if (c.status !== 'pending') { box.innerHTML = `<p class="sh-note">${c.status === 'refund' ? t('Ya elegiste el reembolso. Tus AuriCoins ya están en tu cuenta.') : c.status === 'redesign' ? t('Ya elegiste la versión rediseñada. Te avisaremos cuando esté lista.') : t('Ya recibiste la versión rediseñada.')}</p>`; return; }
+    box.innerHTML = `<h2>${esc(t('Retiramos «{name}» de la tienda', { name: c.name }))}</h2><p class="helper">${t('Tuvimos que retirarlo. Elige cómo prefieres que lo compensemos. En cualquiera de los dos casos recibes {b} AuriCoins extra por las molestias.', { b: c.bonus })}</p>
+      <div class="comp-opts"><button type="button" class="button" data-act="comp-pick" data-id="${esc(id)}" data-c="refund"><span>${t('Reembolso')} · ${fmtN(c.refund + c.bonus)} <i class="coin sm" aria-hidden="true"></i></span><small>${t('{a} de lo que pagaste + {b} extra', { a: fmtN(c.refund), b: c.bonus })}</small></button>
+      <button type="button" class="button secondary" data-act="comp-pick" data-id="${esc(id)}" data-c="redesign"><span>${t('Versión rediseñada')} · +${c.bonus} <i class="coin sm" aria-hidden="true"></i></span><small>${t('Recibirás el mismo cosmético con un diseño nuevo cuando esté listo')}</small></button></div>`;
+  }, 0);
+  return `<main class="page story-layout">${back}<section class="panel comp-box" id="comp-box"><p class="helper">${t('Cargando…')}</p></section></main>`;
+}
 function giftView() {
   giftSweep(); const L = giftsAll(), g = L.find(x => x.to === S.user && x.status === 'pending'), got = L.some(x => x.to === S.user && x.status === 'claimed');
   return `<main class="page story-layout"><div class="section-head" style="margin-top:0"><div><span class="eyebrow">${t('🎁 Regalo')}</span><h2 style="margin-top:8px">${t('Marco exclusivo Top 50')}</h2></div></div>
@@ -8040,6 +8055,7 @@ function render() {
   else if (a === 'moderation') app.innerHTML = shell('/moderation', modView(b));
   else if (a === 'images') app.innerHTML = shell('', imagesMineView());
   else if (a === 'gift') app.innerHTML = shell('', giftView());
+  else if (a === 'compensacion') app.innerHTML = shell('', compView(b));
   else if (a === 'stats') app.innerHTML = shell('', statsView());
   else if (a === 'moments') app.innerHTML = shell('', momentsView());
   else if (a === 'aispend') { app.innerHTML = shell('', aiSpendView()); aiSpendLoad(); }
@@ -8270,6 +8286,7 @@ document.addEventListener('click', e => {
     'adm-mod': () => { if (!isOwner() || !canAct(id)) return; dialog(t('¿Invitar a {n} a la moderación?', { n: uName(id) }), t('Recibirá una invitación y deberá aceptarla y confirmar que es mayor de edad.'), t('Enviar invitación'), t('Cancelar'), async () => { const r = await inviteMod(id); toast(r || t('Invitación enviada ✓')); }); },
     'adm-admin': () => { if (!isOwner() || !canAct(id)) return; dialog(t('¿Ascender a {n} a administración?', { n: uName(id) }), t('Recibirá una invitación que puede aceptar o rechazar. Si acepta, podrá publicar anuncios, revisar capítulos y descender moderadores, pero no ascender a nadie.'), t('Enviar invitación'), t('Cancelar'), async () => { const r = await inviteRole(id, 'ADMIN'); toast(r || t('Invitación enviada ✓')); }); },
     'adm-revoke': () => { const r0 = roleOf(id); dialog(r0 === 'ADMIN' ? t('¿Quitar la administración a {n}?', { n: uName(id) }) : t('¿Quitar la moderación a {n}?', { n: uName(id) }), r0 === 'ADMIN' ? t('Perderá sus permisos de administración y su marco, y seguirá como moderador/a.') : t('Perderá los permisos y el marco de moderación.'), t('Quitar'), t('Cancelar'), async () => { const r = await revokeMod(id); toast(r || t('Rol retirado')); KEEP = true; render(); }, true); },
+    'comp-pick': async () => { el.disabled = true; const r = await sbApi('/rest/v1/rpc/comp_choose', { method: 'POST', body: { p_id: el.dataset.id, p_choice: el.dataset.c } }); if (!r.ok) { el.disabled = false; return toast(rpcMsg(r)); } toast(t('Listo. Se sumaron {n} AuriCoins a tu cuenta.', { n: (r.data && r.data.coins) || 0 })); passRefresh(); render(); },
     'inv-accept': () => openAcceptMod(el.dataset.nid),
     'inv-decline': () => { declineInvite(el.dataset.nid); toast(t('Invitación rechazada')); KEEP = true; render(); },
     'owner-frame': () => { if (!isOwner()) return; const us = getUsers(); us[S.user].frameOn = us[S.user].frameOn === false; G.set('users', us); KEEP = true; render(); },
@@ -9579,9 +9596,9 @@ function shopSheet(sku) {
       const kind = ad.dataset.adm;
       if (kind === 'del' && ad.dataset.arm !== '1') { ad.dataset.arm = '1'; ad.classList.add('armed'); ad.textContent = t('Toca otra vez: se borra de todas las cuentas'); setTimeout(() => { if (ad.isConnected) { ad.dataset.arm = ''; ad.classList.remove('armed'); ad.textContent = t('Eliminar para siempre'); } }, 6000); return; }
       m.querySelectorAll('[data-adm]').forEach(b => { b.disabled = true; });
-      const r = kind === 'del' ? await sbApi('/rest/v1/rpc/owner_shop_purge', { method: 'POST', body: { p_sku: x.sku } }) : await sbApi('/rest/v1/rpc/owner_shop_set_active', { method: 'POST', body: { p_sku: x.sku, p_active: kind === 'on' } });
+      const r = kind === 'del' ? await sbApi('/rest/v1/rpc/owner_shop_purge', { method: 'POST', body: { p_sku: x.sku, p_name: x.name } }) : await sbApi('/rest/v1/rpc/owner_shop_set_active', { method: 'POST', body: { p_sku: x.sku, p_active: kind === 'on' } });
       if (!r.ok) { m.querySelectorAll('[data-adm]').forEach(b => { b.disabled = false; }); toast(rpcMsg(r)); return; }
-      toast(kind === 'del' ? t('Eliminado para siempre. Cuentas afectadas: {n}.', { n: (r.data && r.data.accounts) || 0 }) : kind === 'on' ? t('Reactivado.') : t('Desactivado.'));
+      toast(kind === 'del' ? t('Eliminado para siempre. Cuentas afectadas: {n}. Avisos de compensación enviados: {c}.', { n: (r.data && r.data.accounts) || 0, c: (r.data && r.data.compensations) || 0 }) : kind === 'on' ? t('Reactivado.') : t('Desactivado.'));
       m.remove(); SHOP_DBT = 0; shopDb(); if (kind === 'del') passRefresh(); return;
     }
     const g = ev.target.closest('[data-go]'); if (!g) return; g.disabled = true;
